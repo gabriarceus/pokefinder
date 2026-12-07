@@ -192,6 +192,26 @@ void main() {
       );
     });
 
+    test('formats known move and known move type triggers', () {
+      const knownMove = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.levelUp,
+        knownMove: 'ancient-power',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(knownMove, l10n: enL10n),
+        'Knows Ancient Power',
+      );
+
+      const knownMoveType = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.levelUp,
+        knownMoveType: 'fairy',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(knownMoveType, l10n: enL10n),
+        'Knows a Fairy-type move',
+      );
+    });
+
     test('formats upside down evolution (e.g. Malamar)', () {
       const withLevel = EvolutionTriggerDetail(
         triggerType: EvolutionTriggerType.levelUp,
@@ -405,6 +425,24 @@ void main() {
       expect(
         EvolutionTriggerFormatter.format(beauty, l10n: l10n),
         'Bellezza elevata',
+      );
+
+      const mtCoronet = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.levelUp,
+        location: 'mt-coronet',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(mtCoronet, l10n: l10n),
+        'Sali di livello a Monte Corona',
+      );
+
+      const fairyMoveType = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.levelUp,
+        knownMoveType: 'fairy',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(fairyMoveType, l10n: l10n),
+        'Conosce una mossa di tipo Folletto',
       );
     });
   });

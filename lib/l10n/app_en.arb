@@ -1,4 +1,4 @@
-﻿{
+{
   "@@locale": "en",
   "searchTextField": "Search Pokémon",
   "searchButton": "Search",
@@ -83,7 +83,6 @@
   "damageClassStatus": "Status",
   "heldItems": "Wild Held Items",
   "heldItemsEmpty": "No wild items held",
-  "rarity": "Rarity",
   "locationAreaEncounters": "Location Encounters",
   "gameIndices": "Game Versions",
   "spriteToggleShiny": "Toggle Shiny View",
@@ -230,7 +229,6 @@
   "routeNotFoundMessage": "The requested Pokémon or page could not be found.",
   "goHome": "Go to Home",
   "editSearchButton": "Edit Search",
-  "defaultFormRollback": "Reset to default form",
   "errorSuggestions": "Failed to load suggestions.",
   "cryPlayTooltip": "Play cry",
   "cryStopTooltip": "Stop cry",
@@ -320,7 +318,6 @@
   "clearCacheConfirmation": "Are you sure you want to clear the cache? Downloaded data and images will need to be reloaded.",
   "cancel": "Cancel",
   "clear": "Clear",
-  "genus": "Category",
   "captureRate": "Capture Rate",
   "baseHappiness": "Base Friendship",
   "habitat": "Habitat",
@@ -370,8 +367,13 @@
       "move": { "type": "String" }
     }
   },
+  "evolutionTriggerMoveType": "Knows a {type}-type move",
+  "@evolutionTriggerMoveType": {
+    "placeholders": {
+      "type": { "type": "String" }
+    }
+  },
   "evolutionTriggerOther": "Special Condition",
-  "abilityDetail": "Ability Info",
   "abilityEffect": "In-Battle Effect",
   "abilityShortEffect": "Summary",
   "allGameVersions": "All Versions",

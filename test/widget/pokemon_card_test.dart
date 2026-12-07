@@ -269,7 +269,7 @@ void main() {
 
           expect(find.text('#037'), findsOneWidget);
           expect(find.text('Vulpix'), findsOneWidget);
-          expect(find.text('🌍 Forme regionali'), findsOneWidget);
+          expect(find.text('🌍 Regionale'), findsOneWidget);
 
           final semanticsFinder = find.descendant(
             of: find.byType(PokemonCard),

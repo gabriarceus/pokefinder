@@ -530,6 +530,27 @@ Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.
 - **Deviations from plan:** The Pokédex typing test drives the listener with a synthetic stale state instead of the real 250 ms debounce (the debounce itself is covered in `pokedex_bloc_test`); the pull-to-refresh test asserts the physics contract rather than dispatching a gesture. `RecentHistoryShelf` keeps its existing 4-digit `dexNumberDisplay` because the audit treats its numbering as already correct. `CHANGELOG.md` is deferred to Checkpoint 12 per §5. Coverage was run even though no coverage/script file changed.
 - **Commit:** the single local commit on `feat/improvements` whose subject is "Fix UI lifecycles, routing and accessibility" (SHA visible in `git log`, not self-referenceable).
 
+### Checkpoint 8 — Localization Fixes and ARB Cleanup (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `8a0655e`; working tree clean.
+- **What was done:**
+  - Added the `evolutionTriggerMoveType` ARB key (EN `Knows a {type}-type move`, IT `Conosce una mossa di tipo {type}`) and switched `EvolutionTriggerFormatter` to it, removing the hardcoded English `"move"` from the Italian template.
+  - `EvolutionTriggerFormatter._locationName` and `_moveName` now delegate to `translateLocationSlug` / `translateMoveSlug`, so `mt-coronet` resolves to `Monte Corona` and route/floor aliases stay consistent with the rest of the UI.
+  - `translateLocationSlug` checks exact database matches (with aliases) before stripping the ignored `-area` suffix, so `fight-area`, `resort-area` and `survival-area` render as `Area Sfida`, `Area Svago` and `Area Provviste`; route and floor expansion still works for `kanto-route-1-area`, `trophy-garden-area` and `mt-coronet-1f`.
+  - `translateType` falls back to `toDisplayCase()` instead of `capitalize()`, and `toDisplayCase()` now lowercases the tail of each word, so unknown uppercase slugs become `Mystery Item` rather than `MYSTERY ITEM` or raw hyphenated text.
+  - `translateGameVersion`, `translateGeneration`, `translateHabitat`, `_translate` and `translateLocationSlug` normalize with `.toLowerCase().trim()` for both lookup and fallback; the orphaned doc comment above `translateGeneration` was removed.
+  - Stripped the UTF-8 BOM from `app_en.arb`, `app_it.arb` and `locations_db.dart`; removed the unused `rarity`, `genus` and `abilityDetail` keys (plus `defaultFormRollback`, left unused by Checkpoint 6); applied the §7 Italian copy corrections for `teamNameHint`, `moveBadgeTutor`, `moveBadgeLevel`, `defaultForm`, `gameLegendsArceus`, `spriteTitle` and `formBadgeRegionalIndicator`.
+  - Regenerated `app_localizations*.dart` with `fvm flutter gen-l10n`; `untranslated_messages.txt` is `{}`.
+  - 6 new tests plus two updated copy assertions: `toDisplayCase` uppercase tail, EN/IT known-move and move-type triggers, `mt-coronet` in Italian, area-suffixed locations, uppercase/whitespace lookup and fallback for every slug translator, BOM-free ARB/database files, and the Italian sprite/regional-badge labels.
+- **Changed files:**
+  - `lib/`: `l10n/{app_en.arb,app_it.arb,locations_db.dart,translation_helper.dart}` (plus regenerated `app_localizations*.dart`), `src/1_presentation/helpers/evolution_trigger_formatter.dart`, `src/3_domain/helpers/string_casing_extensions.dart`.
+  - `test/`: `domain/string_casing_extensions_test.dart`, `presentation/helpers/evolution_trigger_formatter_test.dart`, `presentation/sprite_gallery_widget_test.dart`, `widget/{pokemon_card,translation_coverage,translation_helper}_test.dart`.
+  - `docs/improvements/plan.md` (progress log).
+- **Verification output:** `fvm dart format` on all touched Dart files; `fvm flutter analyze --fatal-infos` → No issues found; `fvm flutter test` → 852/852 passed (846 baseline + 6 new); `bash scripts/coverage.sh 70` → 90.4% total line coverage; `bash scripts/verify.sh` → all checks passed; `fvm flutter gen-l10n` → `untranslated_messages.txt` is `{}`; `fvm dart run build_runner build` → no generated diff.
+- **Review outcome:** Independent fresh-context subagent review: no Blocker/Major, 3 Minor, 4 Nits. Fixed: M1 (normalization now also applies to fallback text, not only lookup); M2 (added Italian uppercase known-slug assertions for location, ability and game version, so the lowercase-lookup regression is actually protected); M3 (BOM check now covers all four `*_db.dart` files and uses a range-safe prefix comparison). Kept: N1 (`_typeName` duplicates the tiny `translateTypeOrNull` fallback rather than adding a new indirection), N2 (`Knows a {type}-type move` is the §7-mandated copy), N3 (future `generation-x` handling is out of scope), N4 (moving the file-content test to a non-widget folder is deferred to Checkpoint 10 test hygiene).
+- **Deviations from plan:** Removed the extra unused `defaultFormRollback` key, as Checkpoint 6 explicitly deferred it to this cleanup. Coverage was run even though no coverage/script file changed.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Fix localization fallbacks and clean up ARB files" (SHA visible in `git log`, not self-referenceable).
+
 <!--
 Template for each checkpoint session:
 

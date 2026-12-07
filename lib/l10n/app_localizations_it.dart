@@ -137,7 +137,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get defaultForm => 'Forma Default';
+  String get defaultForm => 'Forma predefinita';
 
   @override
   String get yes => 'Sì';
@@ -183,11 +183,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String moveBadgeLevel({required int level}) {
-    return 'Lvl $level';
+    return 'Liv. $level';
   }
 
   @override
-  String get moveBadgeTutor => 'Tutor';
+  String get moveBadgeTutor => 'Esperto';
 
   @override
   String get moveDetailPower => 'Potenza';
@@ -223,9 +223,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get heldItemsEmpty => 'Nessuno strumento selvatico';
 
   @override
-  String get rarity => 'Rarità';
-
-  @override
   String get locationAreaEncounters => 'Aree d\'incontro';
 
   @override
@@ -235,7 +232,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get spriteToggleShiny => 'Mostra Shiny';
 
   @override
-  String get spriteTitle => 'Galleria delle sprite';
+  String get spriteTitle => 'Galleria degli sprite';
 
   @override
   String get galleryArtworkDefault => 'Artwork ufficiale';
@@ -491,7 +488,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get gameTheCrownTundra => 'Le terre innevate della corona';
 
   @override
-  String get gameLegendsArceus => 'Leggende: Arceus';
+  String get gameLegendsArceus => 'Leggende Pokémon: Arceus';
 
   @override
   String get gameScarlet => 'Scarlatto';
@@ -639,9 +636,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get editSearchButton => 'Modifica ricerca';
 
   @override
-  String get defaultFormRollback => 'Ripristina forma predefinita';
-
-  @override
   String get errorSuggestions => 'Impossibile caricare i suggerimenti.';
 
   @override
@@ -750,7 +744,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get formBadgeMegaIndicator => '⚡ Mega';
 
   @override
-  String get formBadgeRegionalIndicator => '🌍 Forme regionali';
+  String get formBadgeRegionalIndicator => '🌍 Regionale';
 
   @override
   String get formBadgeGmaxIndicator => '💥 Gigamax';
@@ -859,9 +853,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get clear => 'Svuota';
 
   @override
-  String get genus => 'Categoria';
-
-  @override
   String get captureRate => 'Tasso di cattura';
 
   @override
@@ -944,10 +935,12 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get evolutionTriggerOther => 'Condizione speciale';
+  String evolutionTriggerMoveType({required String type}) {
+    return 'Conosce una mossa di tipo $type';
+  }
 
   @override
-  String get abilityDetail => 'Info Abilità';
+  String get evolutionTriggerOther => 'Condizione speciale';
 
   @override
   String get abilityEffect => 'Effetto in Battaglia';
@@ -1254,7 +1247,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get teamNameLabel => 'Nome squadra';
 
   @override
-  String get teamNameHint => 'Es. Partenza Kanto';
+  String get teamNameHint => 'Es. Starter di Kanto';
 
   @override
   String get teamNameEmpty => 'Inserisci un nome';

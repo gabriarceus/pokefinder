@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokefinder/l10n/abilities_db.dart';
@@ -65,6 +68,31 @@ void main() {
     });
   });
 
+  group('ARB hygiene', () {
+    test('files start without a UTF-8 BOM and parse as JSON', () {
+      for (final path in [
+        'lib/l10n/app_en.arb',
+        'lib/l10n/app_it.arb',
+        'lib/l10n/locations_db.dart',
+        'lib/l10n/abilities_db.dart',
+        'lib/l10n/moves_db.dart',
+        'lib/l10n/items_db.dart',
+      ]) {
+        final bytes = File(path).readAsBytesSync();
+        expect(
+          bytes.take(3).toList(),
+          isNot(equals([0xEF, 0xBB, 0xBF])),
+          reason: '$path starts with a UTF-8 BOM',
+        );
+      }
+
+      for (final path in ['lib/l10n/app_en.arb', 'lib/l10n/app_it.arb']) {
+        final content = utf8.decode(File(path).readAsBytesSync());
+        expect(() => jsonDecode(content), returnsNormally, reason: path);
+      }
+    });
+  });
+
   group('translateItem', () {
     testWidgets('resolves known items in Italian', (tester) async {
       await pumpTestWidget(
@@ -115,6 +143,10 @@ void main() {
               Text(context.translateMove('mystery-move-xyz')),
               Text(context.translateItem('mystery-item-xyz')),
               Text(context.translateLocation('mystery-location-xyz')),
+              Text(context.translateType('mystery-type-xyz')),
+              Text(context.translateGameVersion('mystery-game-xyz')),
+              Text(context.translateGeneration('mystery-generation-xyz')),
+              Text(context.translateHabitat('mystery-habitat-xyz')),
             ],
           ),
         );
@@ -124,9 +156,39 @@ void main() {
         expect(find.text('Mystery Move Xyz'), findsOneWidget);
         expect(find.text('Mystery Item Xyz'), findsOneWidget);
         expect(find.text('Mystery Location Xyz'), findsOneWidget);
+        expect(find.text('Mystery Type Xyz'), findsOneWidget);
+        expect(find.text('Mystery Game Xyz'), findsOneWidget);
+        expect(find.text('Mystery Generation Xyz'), findsOneWidget);
+        expect(find.text('Mystery Habitat Xyz'), findsOneWidget);
         expect(find.textContaining('-xyz'), findsNothing);
         expect(find.textContaining('MYSTERY'), findsNothing);
       }
+    });
+
+    testWidgets('uppercase unknown input never renders in caps', (
+      tester,
+    ) async {
+      await pumpTestWidget(
+        tester,
+        locale: const Locale('en'),
+        builder: (context) => Column(
+          children: [
+            Text(context.translateAbility('MYSTERY-ABILITY')),
+            Text(context.translateMove('MYSTERY-MOVE')),
+            Text(context.translateItem('MYSTERY-ITEM')),
+            Text(context.translateLocation('MYSTERY-LOCATION')),
+            Text(context.translateType('MYSTERY-TYPE')),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mystery Ability'), findsOneWidget);
+      expect(find.text('Mystery Move'), findsOneWidget);
+      expect(find.text('Mystery Item'), findsOneWidget);
+      expect(find.text('Mystery Location'), findsOneWidget);
+      expect(find.text('Mystery Type'), findsOneWidget);
+      expect(find.textContaining('MYSTERY'), findsNothing);
     });
   });
 }

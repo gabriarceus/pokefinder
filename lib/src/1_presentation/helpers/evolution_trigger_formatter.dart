@@ -1,8 +1,7 @@
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/l10n/items_db.dart';
-import 'package:pokefinder/l10n/locations_db.dart';
-import 'package:pokefinder/l10n/moves_db.dart';
 import 'package:pokefinder/l10n/translation_fallback.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/3_domain/entities/evolution_chain.dart';
 import 'package:pokefinder/src/3_domain/helpers/string_casing_extensions.dart';
 
@@ -23,29 +22,14 @@ class EvolutionTriggerFormatter {
     return slug.toDisplayCase();
   }
 
-  /// Localizes a move [slug] through the moves database for Italian,
-  /// falling back to title case (never a raw slug).
-  static String _moveName(String slug, AppLocalizations l10n) {
-    if (_isItalian(l10n)) {
-      final translation = usableTranslationOrNull(
-        movesDb[slug.toLowerCase().trim()],
-      );
-      if (translation != null) return translation;
-    }
-    return slug.toDisplayCase();
-  }
+  /// Localizes a move [slug] through the shared move translator.
+  static String _moveName(String slug, AppLocalizations l10n) =>
+      translateMoveSlug(slug, l10n.localeName);
 
-  /// Localizes a location [slug] through an exact database lookup for
-  /// Italian, falling back to title case (never a raw slug).
-  static String _locationName(String slug, AppLocalizations l10n) {
-    if (_isItalian(l10n)) {
-      final translation = usableTranslationOrNull(
-        locationsDb[slug.toLowerCase().trim()],
-      );
-      if (translation != null) return translation;
-    }
-    return slug.toDisplayCase();
-  }
+  /// Localizes a location [slug] through the shared location translator,
+  /// including its aliases, so `mt-coronet` resolves to "Monte Corona".
+  static String _locationName(String slug, AppLocalizations l10n) =>
+      translateLocationSlug(slug, l10n.localeName);
 
   /// Localizes a Pokémon [typeName] through [l10n], falling back to title
   /// case for unrecognized values.
@@ -183,7 +167,7 @@ class EvolutionTriggerFormatter {
     // 11. Move type
     if (detail.knownMoveType != null) {
       final typeName = _typeName(detail.knownMoveType!, l10n);
-      return l10n.evolutionTriggerMove(move: '$typeName move');
+      return l10n.evolutionTriggerMoveType(type: typeName);
     }
 
     // 12. Party species without minLevel (e.g. Mantyke)

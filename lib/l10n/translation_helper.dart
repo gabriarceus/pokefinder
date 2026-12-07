@@ -34,7 +34,7 @@ String _translate(
 ) {
   final key = slug.toLowerCase().trim();
   return usableTranslationOrNull(dbByLocale[languageCode]?[key]) ??
-      slug.toDisplayCase();
+      key.toDisplayCase();
 }
 
 /// Returns the display name of the move [slug] in [languageCode].
@@ -49,11 +49,17 @@ final _floorPattern = RegExp(r'^(.+)-(b?\d+f)$');
 /// Every part of the slug is translated or the whole title-cased English name
 /// is returned: a half-translated name is worse than an untranslated one.
 String translateLocationSlug(String slug, String languageCode) {
-  final english = slug.toDisplayCase();
+  final rawKey = slug.toLowerCase().trim();
+  final english = rawKey.toDisplayCase();
   final db = _locationsByLocale[languageCode];
   if (db == null) return english;
 
-  final key = _stripIgnoredSuffixes(slug.toLowerCase().trim());
+  final exact = usableTranslationOrNull(db[_resolveAlias(rawKey)]);
+  if (exact != null) {
+    return exact;
+  }
+
+  final key = _stripIgnoredSuffixes(rawKey);
   final route = _routePattern.firstMatch(key);
   if (route != null) {
     final region = usableTranslationOrNull(db[_resolveAlias(route.group(1)!)]);
@@ -226,36 +232,36 @@ extension TranslationExtension on BuildContext {
       translateLocationSlug(rawName, _languageCode);
 
   String translateGameVersion(String gameName) {
-    final name = _gameNames[gameName.toLowerCase().trim()];
-    return name != null
-        ? name(AppLocalizations.of(this))
-        : gameName.toDisplayCase();
+    final key = gameName.toLowerCase().trim();
+    final name = _gameNames[key];
+    return name != null ? name(AppLocalizations.of(this)) : key.toDisplayCase();
   }
 
-  /// Returns the localized name of the Pokémon [typeName], or null when the
-  /// value is not a recognized type.
   /// Returns the localized label of a `generation-<roman>` slug (`Gen 1`),
   /// falling back to display case for an unknown slug.
   String translateGeneration(String slug) {
-    final number = _generationNumbers[slug.replaceFirst('generation-', '')];
-    if (number == null) return slug.toDisplayCase();
+    final key = slug.toLowerCase().trim();
+    final number = _generationNumbers[key.replaceFirst('generation-', '')];
+    if (number == null) return key.toDisplayCase();
     return AppLocalizations.of(this).generationNum(number: number);
   }
 
   /// Returns the localized name of a species habitat slug, falling back to
   /// display case for an unknown slug.
-  String translateHabitat(String slug) =>
-      _habitatNames[slug]?.call(AppLocalizations.of(this)) ??
-      slug.toDisplayCase();
+  String translateHabitat(String slug) {
+    final key = slug.toLowerCase().trim();
+    return _habitatNames[key]?.call(AppLocalizations.of(this)) ??
+        key.toDisplayCase();
+  }
 
   String? translateTypeOrNull(String typeName) {
     return AppLocalizations.of(this).translateTypeOrNull(typeName);
   }
 
-  /// Returns the localized name of the Pokémon [typeName], falling back to a
-  /// capitalized form of the raw value when the type is not recognized.
+  /// Returns the localized name of the Pokémon [typeName], falling back to
+  /// display case when the type is not recognized.
   String translateType(String typeName) {
-    return translateTypeOrNull(typeName) ?? typeName.capitalize();
+    return translateTypeOrNull(typeName) ?? typeName.toDisplayCase();
   }
 
   String translateDamageClass(DamageClass? damageClass) {

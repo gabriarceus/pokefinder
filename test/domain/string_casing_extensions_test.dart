@@ -32,5 +32,10 @@ void main() {
     test('keeps empty segments produced by consecutive hyphens', () {
       expect('kanto--route'.toDisplayCase(), 'Kanto  Route');
     });
+
+    test('lowercases the tail so uppercase input never stays ALL-CAPS', () {
+      expect('MYSTERY-ITEM'.toDisplayCase(), 'Mystery Item');
+      expect('PORYGON-Z'.toDisplayCase(), 'Porygon Z');
+    });
   });
 }

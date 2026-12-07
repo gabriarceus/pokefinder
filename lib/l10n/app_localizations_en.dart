@@ -222,9 +222,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heldItemsEmpty => 'No wild items held';
 
   @override
-  String get rarity => 'Rarity';
-
-  @override
   String get locationAreaEncounters => 'Location Encounters';
 
   @override
@@ -634,9 +631,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editSearchButton => 'Edit Search';
 
   @override
-  String get defaultFormRollback => 'Reset to default form';
-
-  @override
   String get errorSuggestions => 'Failed to load suggestions.';
 
   @override
@@ -852,9 +846,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clear => 'Clear';
 
   @override
-  String get genus => 'Category';
-
-  @override
   String get captureRate => 'Capture Rate';
 
   @override
@@ -937,10 +928,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get evolutionTriggerOther => 'Special Condition';
+  String evolutionTriggerMoveType({required String type}) {
+    return 'Knows a $type-type move';
+  }
 
   @override
-  String get abilityDetail => 'Ability Info';
+  String get evolutionTriggerOther => 'Special Condition';
 
   @override
   String get abilityEffect => 'In-Battle Effect';

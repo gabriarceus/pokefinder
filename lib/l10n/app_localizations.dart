@@ -494,12 +494,6 @@ abstract class AppLocalizations {
   /// **'No wild items held'**
   String get heldItemsEmpty;
 
-  /// No description provided for @rarity.
-  ///
-  /// In en, this message translates to:
-  /// **'Rarity'**
-  String get rarity;
-
   /// No description provided for @locationAreaEncounters.
   ///
   /// In en, this message translates to:
@@ -1295,12 +1289,6 @@ abstract class AppLocalizations {
   /// **'Edit Search'**
   String get editSearchButton;
 
-  /// No description provided for @defaultFormRollback.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset to default form'**
-  String get defaultFormRollback;
-
   /// No description provided for @errorSuggestions.
   ///
   /// In en, this message translates to:
@@ -1709,12 +1697,6 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get clear;
 
-  /// No description provided for @genus.
-  ///
-  /// In en, this message translates to:
-  /// **'Category'**
-  String get genus;
-
   /// No description provided for @captureRate.
   ///
   /// In en, this message translates to:
@@ -1859,17 +1841,17 @@ abstract class AppLocalizations {
   /// **'Knows {move}'**
   String evolutionTriggerMove({required String move});
 
+  /// No description provided for @evolutionTriggerMoveType.
+  ///
+  /// In en, this message translates to:
+  /// **'Knows a {type}-type move'**
+  String evolutionTriggerMoveType({required String type});
+
   /// No description provided for @evolutionTriggerOther.
   ///
   /// In en, this message translates to:
   /// **'Special Condition'**
   String get evolutionTriggerOther;
-
-  /// No description provided for @abilityDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Ability Info'**
-  String get abilityDetail;
 
   /// No description provided for @abilityEffect.
   ///

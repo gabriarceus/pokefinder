@@ -133,6 +133,28 @@ void main() {
       expect(find.text('Giardino Trofeo'), findsOneWidget);
     });
 
+    testWidgets('Translates locations whose slug ends in an area word', (
+      tester,
+    ) async {
+      await pumpTestWidget(
+        tester,
+        locale: const Locale('it'),
+        builder: (context) => Column(
+          children: [
+            Text(context.translateLocation('fight-area')),
+            Text(context.translateLocation('resort-area')),
+            Text(context.translateLocation('survival-area')),
+            Text(context.translateLocation('mt-coronet')),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Area Sfida'), findsOneWidget);
+      expect(find.text('Area Svago'), findsOneWidget);
+      expect(find.text('Area Provviste'), findsOneWidget);
+      expect(find.text('Monte Corona'), findsOneWidget);
+    });
+
     testWidgets(
       'Translates non-route locations using database lookup in Italian',
       (tester) async {
@@ -251,6 +273,35 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Fire'), findsOneWidget);
+    });
+
+    testWidgets('Normalizes casing and whitespace before lookup and fallback', (
+      tester,
+    ) async {
+      await pumpTestWidget(
+        tester,
+        locale: const Locale('it'),
+        builder: (context) => Column(
+          children: [
+            Text(context.translateGeneration(' GENERATION-IV ')),
+            Text(context.translateHabitat(' WATERS-EDGE ')),
+            Text(context.translateType('MYSTERY-TYPE')),
+            Text(context.translateGameVersion('MYSTERY-GAME')),
+            Text(context.translateLocation('FIGHT-AREA')),
+            Text(context.translateAbility('OVERGROW')),
+            Text(context.translateGameVersion('OMEGA-RUBY-ALPHA-SAPPHIRE')),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gen 4'), findsOneWidget);
+      expect(find.text("Riva dell'acqua"), findsOneWidget);
+      expect(find.text('Mystery Type'), findsOneWidget);
+      expect(find.text('Mystery Game'), findsOneWidget);
+      expect(find.text('Area Sfida'), findsOneWidget);
+      expect(find.text('Erbaiuto'), findsOneWidget);
+      expect(find.text('Rubino Omega/Zaffiro Alpha'), findsOneWidget);
     });
   });
 }
