@@ -77,9 +77,6 @@ class PokemonTeam extends Equatable {
   /// Whether the team holds the maximum number of members.
   bool get isFull => members.length >= kTeamMaxMembers;
 
-  /// Whether another member can be added.
-  bool get canAdd => members.length < kTeamMaxMembers;
-
   /// Serializes this team to a lightweight JSON map.
   Map<String, dynamic> toJson() => {
     'id': id,

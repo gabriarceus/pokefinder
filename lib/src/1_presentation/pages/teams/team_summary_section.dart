@@ -207,14 +207,10 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
                       ],
                     ),
                   ),
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: IconButton(
-                      tooltip: t.retryButton,
-                      icon: const Icon(Icons.refresh_rounded),
-                      onPressed: () => _cubit.retry(i),
-                    ),
+                  IconButton(
+                    tooltip: t.retryButton,
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: () => _cubit.retry(i),
                   ),
                 ],
               ),

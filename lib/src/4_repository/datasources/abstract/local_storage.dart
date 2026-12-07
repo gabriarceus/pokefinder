@@ -39,4 +39,7 @@ abstract class LocalStorage {
 
   /// Returns the approximate storage size in bytes.
   Future<int> getByteSize();
+
+  /// Releases the resources held by this storage.
+  Future<void> dispose();
 }

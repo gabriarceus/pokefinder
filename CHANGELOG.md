@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file, following the “Keep a Changelog” standard.
 
+## [Unreleased]
+
+### Added
+
+- Hardened recovery and resilience: corrupt API cache recovery, nullable PokeAPI payload parsing, typed network and storage failures, stale-response guards, and safe audio playback and persisted-state parsing.
+- A 24-hour Pokémon catalog memo with shared concurrent loads, plus dependency-injection disposal for the network and storage singletons.
+- Strict static analysis, a locale-independent coverage gate that ignores generated files, and a macOS iOS build check in CI.
+
+### Changed
+
+- Detail, evolution, Pokédex, teams, comparison, settings and router screens now handle forms, localized search, deep links, SnackBars, and small or scaled layouts more reliably.
+- Shared grid, empty-state, card and surface components keep screens consistent.
+- Android release signing fails fast, and iOS dev and prod builds expose distinct names with English and Italian localizations.
+
+### Fixed
+
+- Malformed persisted favorites, history, preferences and teams no longer wipe valid records; playback and cache failures no longer wedge loading or hide network errors.
+- Localized form and evolution names, Italian copy, slug translators and log redaction.
+
+### Removed
+
+- `flutter_spinkit`, unused domain and widget code, and stale configuration.
+
 ## [1.0.0-rc2] - 2026-11-14
 
 ### Added

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1199,6 +1200,129 @@ void main() {
         ).called(1);
       },
     );
+
+    test(
+      'reloads the in-memory index after the 24 hour catalog lifetime',
+      () async {
+        var now = DateTime.utc(2026, 1, 1);
+        final timed = PokemonRepositoryImpl(
+          cache,
+          EnLogger(),
+          clock: Clock(() => now),
+        );
+        var indexReads = 0;
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            forceRefresh: false,
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          indexReads++;
+          return (
+            data: indexJson([
+              {
+                'name': 'bulbasaur',
+                'url': 'https://pokeapi.co/api/v2/pokemon/1/',
+              },
+            ]),
+            isStale: false,
+          );
+        });
+
+        await timed.getPokemonIndex();
+        now = now.add(const Duration(hours: 23));
+        await timed.getPokemonIndex();
+        expect(indexReads, 1);
+
+        now = now.add(const Duration(hours: 2));
+        await timed.getPokemonIndex();
+        expect(indexReads, 2);
+      },
+    );
+
+    test('serves the memoized catalog when an expired refresh fails', () async {
+      var now = DateTime.utc(2026, 1, 1);
+      final timed = PokemonRepositoryImpl(
+        cache,
+        EnLogger(),
+        clock: Clock(() => now),
+      );
+      var indexReads = 0;
+      void stubIndex({required bool fail}) {
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            forceRefresh: false,
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          indexReads++;
+          if (fail) throw Exception('offline');
+          return (
+            data: indexJson([
+              {
+                'name': 'bulbasaur',
+                'url': 'https://pokeapi.co/api/v2/pokemon/1/',
+              },
+            ]),
+            isStale: false,
+          );
+        });
+      }
+
+      stubIndex(fail: false);
+      await timed.getPokemonIndex();
+      now = now.add(const Duration(hours: 25));
+      stubIndex(fail: true);
+
+      final failed = rightOf(await timed.getPokemonIndex());
+      expect(failed.entries.single.name, 'bulbasaur');
+      expect(failed.isStale, isTrue);
+
+      now = now.add(const Duration(minutes: 1));
+      final backedOff = rightOf(await timed.getPokemonIndex());
+      expect(backedOff.isStale, isTrue);
+      expect(indexReads, 2);
+    });
+
+    test('concurrent Pokémon loads share one catalog request', () async {
+      final pokemonPayload =
+          Completer<({Map<String, dynamic> data, bool isStale})>();
+      when(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonUrl('venusaur'),
+          forceRefresh: false,
+        ),
+      ).thenAnswer((_) => pokemonPayload.future);
+      final indexPayload =
+          Completer<({Map<String, dynamic> data, bool isStale})>();
+      when(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          forceRefresh: false,
+          evictable: false,
+        ),
+      ).thenAnswer((_) => indexPayload.future);
+
+      final first = repository.getPokemon(PokemonName('venusaur'));
+      final second = repository.getPokemon(PokemonName('venusaur'));
+      pokemonPayload.complete((data: rawPokemonJson(), isStale: false));
+      await pumpEventQueue();
+
+      verify(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          forceRefresh: false,
+          evictable: false,
+        ),
+      ).called(1);
+
+      indexPayload.complete((data: indexJson(const []), isStale: false));
+      final results = await Future.wait([first, second]);
+
+      expect(results.every((result) => result.isRight()), isTrue);
+    });
 
     test(
       'returns UnexpectedFailure when the cache throws unexpectedly',

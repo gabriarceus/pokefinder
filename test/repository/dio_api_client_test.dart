@@ -20,6 +20,14 @@ void main() {
   group('DioApiClient error mapping', () {
     final requestOptions = RequestOptions(path: '/pokemon/test');
 
+    test('dispose closes the underlying client', () async {
+      when(() => dio.close(force: true)).thenReturn(null);
+
+      await client.dispose();
+
+      verify(() => dio.close(force: true)).called(1);
+    });
+
     test('maps connection timeout', () async {
       when(() => dio.get<dynamic>(any())).thenThrow(
         DioException(

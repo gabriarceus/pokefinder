@@ -9,6 +9,7 @@ import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokedex_filter_bottom_sheet.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card_skeleton.dart';
+import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_grid_delegate.dart';
 import 'package:pokefinder/src/2_application/bloc/comparison_cubit/comparison_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/pokedex_bloc/pokedex_bloc.dart';
 
@@ -236,23 +237,6 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
   }
 }
 
-int _crossAxisCount(double width) {
-  if (width < 340) return 1;
-  if (width < 600) return 2;
-  if (width < 900) return 3;
-  if (width < 1200) return 4;
-  return 5;
-}
-
-SliverGridDelegate _gridDelegate(double width) {
-  return SliverGridDelegateWithFixedCrossAxisCount(
-    crossAxisCount: _crossAxisCount(width),
-    childAspectRatio: 0.85,
-    crossAxisSpacing: 12,
-    mainAxisSpacing: 12,
-  );
-}
-
 class _CatalogView extends StatelessWidget {
   const _CatalogView({required this.state});
 
@@ -309,7 +293,7 @@ class _CatalogView extends StatelessWidget {
               SliverPadding(
                 padding: const EdgeInsets.all(12),
                 sliver: SliverGrid.builder(
-                  gridDelegate: _gridDelegate(constraints.maxWidth),
+                  gridDelegate: pokemonGridDelegate(constraints.maxWidth),
                   itemCount: state.filteredEntries.length,
                   itemBuilder: (context, index) =>
                       PokemonCard(entry: state.filteredEntries[index]),
@@ -333,7 +317,7 @@ class _LoadingGrid extends StatelessWidget {
         return GridView.builder(
           padding: const EdgeInsets.all(12),
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: _gridDelegate(constraints.maxWidth),
+          gridDelegate: pokemonGridDelegate(constraints.maxWidth),
           itemCount: 12,
           itemBuilder: (context, index) => const PokemonCardSkeleton(),
         );

@@ -13,16 +13,6 @@ void main() {
     });
   });
 
-  group('capitalizeWords', () {
-    test('capitalizes every word', () {
-      expect('viridian forest'.capitalizeWords(), 'Viridian Forest');
-    });
-
-    test('collapses repeated spaces by dropping empty segments', () {
-      expect('viridian   forest'.capitalizeWords(), 'Viridian Forest');
-    });
-  });
-
   group('toDisplayCase', () {
     test('replaces hyphens with spaces and capitalizes each word', () {
       expect('ultra-sun'.toDisplayCase(), 'Ultra Sun');

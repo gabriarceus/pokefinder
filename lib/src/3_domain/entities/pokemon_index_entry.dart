@@ -20,7 +20,6 @@ class PokemonIndexEntry extends Equatable {
     this.regionalGroup,
     this.hasAlternateForms = false,
     this.availableFormCategories = const [],
-    this.customDisplayName,
     this.introductionGeneration,
     this.speciesGeneration,
   });
@@ -57,9 +56,6 @@ class PokemonIndexEntry extends Equatable {
 
   /// List of form categories available for this canonical species.
   final List<PokemonFormCategory> availableFormCategories;
-
-  /// Custom override for display title formatting.
-  final String? customDisplayName;
 
   /// Franchise generation when this form or species debuted.
   final int? introductionGeneration;
@@ -134,7 +130,6 @@ class PokemonIndexEntry extends Equatable {
 
   /// Returns localized display name for [languageCode].
   String getDisplayName({String languageCode = 'en'}) =>
-      customDisplayName ??
       PokemonFormClassifier.formatDisplayName(
         name: name,
         parentSpeciesName: effectiveParentSpeciesName,
@@ -205,7 +200,6 @@ class PokemonIndexEntry extends Equatable {
     Object? regionalGroup = _unset,
     bool? hasAlternateForms,
     List<PokemonFormCategory>? availableFormCategories,
-    Object? customDisplayName = _unset,
     Object? introductionGeneration = _unset,
     Object? speciesGeneration = _unset,
   }) {
@@ -230,9 +224,6 @@ class PokemonIndexEntry extends Equatable {
       hasAlternateForms: hasAlternateForms ?? this.hasAlternateForms,
       availableFormCategories:
           availableFormCategories ?? this.availableFormCategories,
-      customDisplayName: identical(customDisplayName, _unset)
-          ? this.customDisplayName
-          : customDisplayName as String?,
       introductionGeneration: identical(introductionGeneration, _unset)
           ? this.introductionGeneration
           : introductionGeneration as int?,
@@ -255,7 +246,6 @@ class PokemonIndexEntry extends Equatable {
     regionalGroup,
     hasAlternateForms,
     availableFormCategories,
-    customDisplayName,
     effectiveIntroductionGeneration,
     effectiveSpeciesGeneration,
   ];

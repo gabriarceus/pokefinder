@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/widgets/detail/surface_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
@@ -154,9 +155,9 @@ class _AboutPageState extends State<AboutPage> {
 
               // Section: Data & Attribution
               SectionTitle(t.aboutDataSource),
-              Card(
-                elevation: 0,
+              SurfaceCard(
                 color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: 12,
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   leading: const Icon(Icons.cloud_download_outlined),
@@ -176,9 +177,9 @@ class _AboutPageState extends State<AboutPage> {
 
               // Section: Disclaimer
               SectionTitle(t.aboutDisclaimer),
-              Card(
-                elevation: 0,
+              SurfaceCard(
                 color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: 12,
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   padding: const EdgeInsets.all(16),

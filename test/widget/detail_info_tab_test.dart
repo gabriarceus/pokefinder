@@ -59,13 +59,11 @@ void main() {
             root: EvolutionNode(
               speciesId: 487,
               speciesName: 'giratina',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/487/',
               spriteUrl: 'https://example.com/487.png',
               evolvesTo: [
                 EvolutionNode(
                   speciesId: 2,
                   speciesName: 'ivysaur',
-                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/2/',
                   spriteUrl: 'https://example.com/2.png',
                   triggers: [
                     EvolutionTriggerDetail(

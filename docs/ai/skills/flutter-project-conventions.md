@@ -71,8 +71,10 @@ Dio → `PokeApiCache` → `PokemonRepositoryImpl` → bloc. Fallible calls retu
   URL and type. Its epoch prevents an in-flight request from writing after `clear()`.
   `forceRefresh` tries the network first and reads cached data only on failure.
 - `getPokemonIndex` returns a `PokemonIndex` record (`entries`, `isStale`). The repository
-  memoizes a fresh enriched index. A stale offline index is served without memoizing it, so
-  the next call retries the network, and `PokedexState.isStale` shows the offline banner.
+  memoizes a fresh enriched index for 24 hours and shares one concurrent catalog load. An
+  expired catalog is served as stale when the refresh fails, with a short retry delay. A stale
+  offline index is served without memoizing it, so the next call retries the network, and
+  `PokedexState.isStale` shows the offline banner.
 - The index is cached with `evictable: false`: `HiveLocalStorage` never evicts it.
 - Forms come from the index grouped by `effectiveParentSpeciesId`; the Pokémon resource's
   `forms` array is not the full species catalogue. `PokemonFormClassifier.hasRealForm` uses

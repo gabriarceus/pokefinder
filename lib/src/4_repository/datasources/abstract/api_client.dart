@@ -10,6 +10,9 @@ abstract class ApiClient {
   /// Throws an [ApiException] if the request fails, carrying the HTTP status
   /// code when one is available.
   Future<T> get<T>(String endpoint);
+
+  /// Releases the resources held by this client.
+  Future<void> dispose();
 }
 
 /// Raised when an API client returns an empty or null body.

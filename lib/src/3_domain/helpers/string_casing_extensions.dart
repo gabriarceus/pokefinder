@@ -7,15 +7,6 @@ extension StringCasingExtensions on String {
     return '${this[0].toUpperCase()}${substring(1)}';
   }
 
-  /// Capitalizes the first letter of every space-separated word, dropping
-  /// empty segments so repeated spaces collapse into single spaces.
-  String capitalizeWords() {
-    return split(' ')
-        .where((word) => word.isNotEmpty)
-        .map((word) => word.capitalize())
-        .join(' ');
-  }
-
   /// Replaces hyphens with spaces and title-cases every resulting word,
   /// lowering the remaining characters. Turns API slugs (e.g. "ultra-sun")
   /// into display text (e.g. "Ultra Sun") and never leaves ALL-CAPS words

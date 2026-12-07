@@ -89,8 +89,11 @@ class PokeTextField extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        final screenWidth = MediaQuery.of(context).size.width;
+        final screenWidth = MediaQuery.sizeOf(context).width;
         final availableWidth = (screenWidth - 48).clamp(200.0, 400.0);
+        final entriesByName = {
+          for (final entry in allEntries) entry.name: entry,
+        };
 
         return Align(
           alignment: Alignment.topLeft,
@@ -108,13 +111,7 @@ class PokeTextField extends StatelessWidget {
                 itemCount: options.length,
                 itemBuilder: (BuildContext context, int index) {
                   final String option = options.elementAt(index);
-                  PokemonIndexEntry? matchedEntry;
-                  for (final entry in allEntries) {
-                    if (entry.name == option) {
-                      matchedEntry = entry;
-                      break;
-                    }
-                  }
+                  final matchedEntry = entriesByName[option];
 
                   final colorScheme = Theme.of(context).colorScheme;
 

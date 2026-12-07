@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
+import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_grid_delegate.dart';
 import 'package:pokefinder/src/2_application/bloc/favorites_cubit/favorites_cubit.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -68,18 +69,9 @@ class FavoritesPage extends StatelessWidget {
             )
           : LayoutBuilder(
               builder: (context, constraints) {
-                final crossAxisCount = (constraints.maxWidth / 180)
-                    .floor()
-                    .clamp(2, 6);
-
                 return GridView.builder(
                   padding: const EdgeInsets.all(12),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    childAspectRatio: 0.72,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
+                  gridDelegate: pokemonGridDelegate(constraints.maxWidth),
                   itemCount: sortedList.length,
                   itemBuilder: (context, index) {
                     final item = sortedList[index];

@@ -103,59 +103,63 @@ class _HomePageState extends State<HomePage> {
                     constraints: const BoxConstraints(
                       maxWidth: _kContentMaxWidth,
                     ),
-                    child: BlocBuilder<HomeBloc, HomeBlocState>(
-                      builder: (context, state) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            PokeTextField(
-                              controller: _controller,
-                              focusNode: _focusNode,
-                              allEntries: state.pokemonIndex,
-                              nameIndexFailure: state.indexFailure,
-                              errorText: state.searchFailure?.localizedMessage(
-                                context,
-                              ),
-                              onRetryIndex: () =>
-                                  context.read<HomeBloc>().add(LoadIndex()),
-                              onChanged: (input) => context
-                                  .read<HomeBloc>()
-                                  .add(SearchInputChanged(input)),
-                              onSubmitted: _submitSearch,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: state.userInput.trim().isEmpty
-                                  ? null
-                                  : _submitSearch,
-                              child: Text(t.searchButton),
-                            ),
-                            const SizedBox(height: 12),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                _focusNode.unfocus();
-                                context.push(AppRoutes.pokedex);
-                              },
-                              icon: const Icon(Icons.catching_pokemon),
-                              label: Text(t.browsePokedex),
-                            ),
-                            RecentHistoryShelf(
-                              onSelectQuery: (query) {
-                                _controller.text = query;
-                                _submitSearch(query);
-                              },
-                            ),
-                            if (!hasHistory) ...[
-                              const SizedBox(height: 48),
-                              Center(
-                                child: ExcludeSemantics(
-                                  child: PokeBallWidget(size: pokeballSize),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        BlocBuilder<HomeBloc, HomeBlocState>(
+                          builder: (context, state) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                PokeTextField(
+                                  controller: _controller,
+                                  focusNode: _focusNode,
+                                  allEntries: state.pokemonIndex,
+                                  nameIndexFailure: state.indexFailure,
+                                  errorText: state.searchFailure
+                                      ?.localizedMessage(context),
+                                  onRetryIndex: () =>
+                                      context.read<HomeBloc>().add(LoadIndex()),
+                                  onChanged: (input) => context
+                                      .read<HomeBloc>()
+                                      .add(SearchInputChanged(input)),
+                                  onSubmitted: _submitSearch,
                                 ),
-                              ),
-                            ],
-                          ],
-                        );
-                      },
+                                const SizedBox(height: 16),
+                                FilledButton(
+                                  onPressed: state.userInput.trim().isEmpty
+                                      ? null
+                                      : _submitSearch,
+                                  child: Text(t.searchButton),
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    _focusNode.unfocus();
+                                    context.push(AppRoutes.pokedex);
+                                  },
+                                  icon: const Icon(Icons.catching_pokemon),
+                                  label: Text(t.browsePokedex),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        RecentHistoryShelf(
+                          onSelectQuery: (query) {
+                            _controller.text = query;
+                            _submitSearch(query);
+                          },
+                        ),
+                        if (!hasHistory) ...[
+                          const SizedBox(height: 48),
+                          Center(
+                            child: ExcludeSemantics(
+                              child: PokeBallWidget(size: pokeballSize),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),

@@ -55,6 +55,11 @@ class DioApiClient implements ApiClient {
     }
   }
 
+  /// Closes the underlying HTTP client.
+  @override
+  @disposeMethod
+  Future<void> dispose() async => _dio.close(force: true);
+
   String _sanitizeErrorMessage(DioException e) {
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||

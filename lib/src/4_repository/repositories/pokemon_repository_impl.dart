@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:hive_ce/hive.dart';
@@ -11,19 +12,36 @@ typedef _Json = Map<String, dynamic>;
 
 @LazySingleton(as: IPokemonRepository, env: [Environment.prod])
 class PokemonRepositoryImpl implements IPokemonRepository {
-  PokemonRepositoryImpl(this._cache, this._logger);
+  PokemonRepositoryImpl(
+    this._cache,
+    this._logger, {
+    Clock clock = const Clock(),
+  }) : _clock = clock;
 
   static const _prefix = 'PokemonRepositoryImpl';
 
+  /// How long the memoized index catalog stays valid.
+  static const _kCatalogMaxAge = Duration(hours: 24);
+
+  /// Delay before retrying a failed refresh of an expired catalog.
+  static const _kCatalogRetryDelay = Duration(minutes: 5);
+
   final PokeApiCache _cache;
   final EnLogger _logger;
+  final Clock _clock;
 
-  /// Enriched index catalog, retained until refreshed or cleared.
+  /// Enriched index catalog, retained until refreshed, expired or cleared.
   ///
   /// `/pokemon/{name}` lists only a Pokémon's own resource in `forms`, so the
   /// catalog is the only place that knows every form of a species. It is read
   /// by the Pokédex grid and by every form list, hence a single snapshot.
   List<PokemonIndexEntry>? _catalog;
+  DateTime? _catalogLoadedAt;
+
+  /// When the next refresh is allowed after serving the expired catalog
+  /// because the refresh failed.
+  DateTime? _catalogRetryAfter;
+  Future<List<PokemonIndexEntry>?>? _catalogLoad;
   int _catalogEpoch = 0;
 
   @override
@@ -255,8 +273,22 @@ class PokemonRepositoryImpl implements IPokemonRepository {
     bool forceRefresh = false,
   }) async {
     final memoized = _catalog;
-    if (!forceRefresh && memoized != null) {
+    final loadedAt = _catalogLoadedAt;
+    final now = _clock.now();
+    if (!forceRefresh &&
+        memoized != null &&
+        loadedAt != null &&
+        now.difference(loadedAt) < _kCatalogMaxAge) {
       return right((entries: memoized, isStale: false));
+    }
+    // An expired catalog is still usable: do not retry a failed refresh on
+    // every Pokémon load.
+    final retryAfter = _catalogRetryAfter;
+    if (!forceRefresh &&
+        memoized != null &&
+        retryAfter != null &&
+        now.isBefore(retryAfter)) {
+      return right((entries: memoized, isStale: true));
     }
 
     final epoch = _catalogEpoch;
@@ -266,18 +298,44 @@ class PokemonRepositoryImpl implements IPokemonRepository {
       forceRefresh: forceRefresh,
       evictable: false,
     );
-    return result.map((index) {
-      // A stale offline copy is served but not kept, so the next call
-      // tries the network again.
-      if (!index.isStale && epoch == _catalogEpoch) _catalog = index.entries;
-      return index;
-    });
+    return result.fold(
+      (failure) {
+        // A failed refresh must not drop a catalog that is still usable;
+        // alternate forms would disappear until the next successful load.
+        if (memoized == null || epoch != _catalogEpoch) return left(failure);
+        _catalogRetryAfter = _clock.now().add(_kCatalogRetryDelay);
+        return right((entries: memoized, isStale: true));
+      },
+      (index) {
+        _catalogRetryAfter = null;
+        // A stale offline copy is served but not kept, so the next call
+        // tries the network again.
+        if (!index.isStale && epoch == _catalogEpoch) {
+          _catalog = index.entries;
+          _catalogLoadedAt = _clock.now();
+        }
+        return right(index);
+      },
+    );
   }
 
   /// The memoized catalog, or null when it cannot be loaded.
   ///
   /// A stale cached copy counts: it is still the best form list available.
-  Future<List<PokemonIndexEntry>?> _loadCatalog() async {
+  /// Concurrent callers share one load instead of parsing the same index
+  /// once per Pokémon.
+  Future<List<PokemonIndexEntry>?> _loadCatalog() {
+    final running = _catalogLoad;
+    if (running != null) return running;
+
+    final load = _loadCatalogOnce();
+    _catalogLoad = load;
+    return load.whenComplete(() {
+      if (identical(_catalogLoad, load)) _catalogLoad = null;
+    });
+  }
+
+  Future<List<PokemonIndexEntry>?> _loadCatalogOnce() async {
     final result = await getPokemonIndex();
     return result.fold((failure) {
       _logger.warning(
@@ -412,7 +470,6 @@ class PokemonRepositoryImpl implements IPokemonRepository {
     return EvolutionNode(
       speciesId: id,
       speciesName: link.species.name,
-      speciesUrl: link.species.url,
       spriteUrl: PokeApiUrlHelper.officialArtworkUrl(id),
       triggers: triggers,
       evolvesTo: link.evolvesTo.map(_toEvolutionNode).toList(),
@@ -457,7 +514,10 @@ class PokemonRepositoryImpl implements IPokemonRepository {
 
   @override
   Future<Either<PokemonFailure, Unit>> clearCache() async {
+    final pendingCatalogLoad = _catalogLoad;
     _catalog = null;
+    _catalogLoadedAt = null;
+    _catalogRetryAfter = null;
     _catalogEpoch++;
     try {
       await _cache.clear();
@@ -466,6 +526,12 @@ class PokemonRepositoryImpl implements IPokemonRepository {
       return left(_toFailure(error));
     } finally {
       _catalog = null;
+      _catalogLoadedAt = null;
+      _catalogRetryAfter = null;
+      // Only drop the load that existed before the clear: a loader that
+      // started while the cache was clearing is already invalidated by the
+      // epoch and should stay joinable instead of triggering a duplicate.
+      if (identical(_catalogLoad, pendingCatalogLoad)) _catalogLoad = null;
       _catalogEpoch++;
     }
   }

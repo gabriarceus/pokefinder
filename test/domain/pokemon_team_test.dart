@@ -167,7 +167,7 @@ void main() {
       expect(team.members.length, equals(kTeamMaxMembers));
     });
 
-    test('isFull and canAdd reflect the 6-member cap', () {
+    test('isFull reflects the 6-member cap', () {
       final empty = PokemonTeam(
         id: 'team-1',
         name: 'Empty',
@@ -175,7 +175,6 @@ void main() {
         updatedAt: DateTime.utc(2026, 1, 1),
       );
       expect(empty.isFull, isFalse);
-      expect(empty.canAdd, isTrue);
 
       final full = empty.copyWith(
         members: [
@@ -187,7 +186,6 @@ void main() {
         ],
       );
       expect(full.isFull, isTrue);
-      expect(full.canAdd, isFalse);
     });
   });
 }

@@ -113,7 +113,7 @@ class _AddToTeamSheet extends StatelessWidget {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
         ),
         child: BlocBuilder<TeamsCubit, TeamsState>(
           builder: (context, state) {

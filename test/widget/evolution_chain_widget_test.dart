@@ -41,13 +41,11 @@ void main() {
     root: EvolutionNode(
       speciesId: 1,
       speciesName: 'bulbasaur',
-      speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/1/',
       spriteUrl: 'https://example.com/1.png',
       evolvesTo: [
         EvolutionNode(
           speciesId: 2,
           speciesName: 'ivysaur',
-          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/2/',
           spriteUrl: 'https://example.com/2.png',
           triggers: [
             EvolutionTriggerDetail(
@@ -59,7 +57,6 @@ void main() {
             EvolutionNode(
               speciesId: 3,
               speciesName: 'venusaur',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/3/',
               spriteUrl: 'https://example.com/3.png',
               triggers: [
                 EvolutionTriggerDetail(
@@ -79,13 +76,11 @@ void main() {
     root: EvolutionNode(
       speciesId: 133,
       speciesName: 'eevee',
-      speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/133/',
       spriteUrl: 'https://example.com/133.png',
       evolvesTo: [
         EvolutionNode(
           speciesId: 134,
           speciesName: 'vaporeon',
-          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/134/',
           spriteUrl: 'https://example.com/134.png',
           triggers: [
             EvolutionTriggerDetail(
@@ -97,7 +92,6 @@ void main() {
         EvolutionNode(
           speciesId: 135,
           speciesName: 'jolteon',
-          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/135/',
           spriteUrl: 'https://example.com/135.png',
           triggers: [
             EvolutionTriggerDetail(
@@ -325,13 +319,11 @@ void main() {
         root: EvolutionNode(
           speciesId: 680,
           speciesName: 'doublade',
-          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/680/',
           spriteUrl: 'https://example.com/680.png',
           evolvesTo: [
             EvolutionNode(
               speciesId: 681,
               speciesName: 'aegislash',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/681/',
               spriteUrl: 'https://example.com/681.png',
               triggers: [
                 EvolutionTriggerDetail(
@@ -374,13 +366,11 @@ void main() {
         root: EvolutionNode(
           speciesId: 265,
           speciesName: 'wurmple',
-          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/265/',
           spriteUrl: 'https://example.com/265.png',
           evolvesTo: [
             EvolutionNode(
               speciesId: 266,
               speciesName: 'silcoon',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/266/',
               spriteUrl: 'https://example.com/266.png',
               triggers: [
                 EvolutionTriggerDetail(
@@ -392,7 +382,6 @@ void main() {
                 EvolutionNode(
                   speciesId: 267,
                   speciesName: 'beautifly',
-                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/267/',
                   spriteUrl: 'https://example.com/267.png',
                   triggers: [
                     EvolutionTriggerDetail(
@@ -406,7 +395,6 @@ void main() {
             EvolutionNode(
               speciesId: 268,
               speciesName: 'cascoon',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/268/',
               spriteUrl: 'https://example.com/268.png',
               triggers: [
                 EvolutionTriggerDetail(
@@ -418,7 +406,6 @@ void main() {
                 EvolutionNode(
                   speciesId: 269,
                   speciesName: 'dustox',
-                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/269/',
                   spriteUrl: 'https://example.com/269.png',
                   triggers: [
                     EvolutionTriggerDetail(
@@ -461,13 +448,11 @@ void main() {
         root: EvolutionNode(
           speciesId: 840,
           speciesName: 'applin',
-          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/840/',
           spriteUrl: 'https://example.com/840.png',
           evolvesTo: [
             EvolutionNode(
               speciesId: 841,
               speciesName: 'flapple',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/841/',
               spriteUrl: 'https://example.com/841.png',
               triggers: [
                 EvolutionTriggerDetail(
@@ -479,7 +464,6 @@ void main() {
             EvolutionNode(
               speciesId: 842,
               speciesName: 'appletun',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/842/',
               spriteUrl: 'https://example.com/842.png',
               triggers: [
                 EvolutionTriggerDetail(
@@ -491,7 +475,6 @@ void main() {
             EvolutionNode(
               speciesId: 1011,
               speciesName: 'dipplin',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/1011/',
               spriteUrl: 'https://example.com/1011.png',
               triggers: [
                 EvolutionTriggerDetail(
@@ -503,7 +486,6 @@ void main() {
                 EvolutionNode(
                   speciesId: 1019,
                   speciesName: 'hydrapple',
-                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/1019/',
                   spriteUrl: 'https://example.com/1019.png',
                   triggers: [
                     EvolutionTriggerDetail(
@@ -544,13 +526,11 @@ void main() {
           root: EvolutionNode(
             speciesId: 439,
             speciesName: 'mime-jr',
-            speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/439/',
             spriteUrl: 'https://example.com/439.png',
             evolvesTo: [
               EvolutionNode(
                 speciesId: 122,
                 speciesName: 'mr-mime',
-                speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/122/',
                 spriteUrl: 'https://example.com/122.png',
                 triggers: [
                   EvolutionTriggerDetail(

@@ -228,7 +228,6 @@ void main() {
         parentSpeciesName: 'charizard',
         formCategory: PokemonFormCategory.mega,
         regionalGroup: PokemonRegionalGroup.alola,
-        customDisplayName: 'Custom',
         introductionGeneration: 6,
         speciesGeneration: 1,
       );
@@ -238,7 +237,6 @@ void main() {
         parentSpeciesId: null,
         parentSpeciesName: null,
         regionalGroup: null,
-        customDisplayName: null,
         introductionGeneration: null,
         speciesGeneration: null,
       );
@@ -247,7 +245,6 @@ void main() {
       expect(cleared.parentSpeciesId, isNull);
       expect(cleared.parentSpeciesName, isNull);
       expect(cleared.regionalGroup, isNull);
-      expect(cleared.customDisplayName, isNull);
       expect(cleared.introductionGeneration, isNull);
       expect(cleared.speciesGeneration, isNull);
       expect(cleared.formCategory, PokemonFormCategory.mega);

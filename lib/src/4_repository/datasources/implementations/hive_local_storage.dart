@@ -255,4 +255,26 @@ class HiveLocalStorage implements LocalStorage {
     }
     return totalBytes;
   }
+
+  /// Closes the Hive box so a disposed instance releases its file handle.
+  @override
+  @disposeMethod
+  Future<void> dispose() async {
+    // Join an in-flight open first, so it cannot register a box after the
+    // close below and leave the file handle held.
+    final opening = _openingBox;
+    _openingBox = null;
+    if (opening != null) {
+      try {
+        await opening;
+      } catch (_) {
+        // A failed open has nothing to close.
+      }
+    }
+    final box = _box;
+    _box = null;
+    _accessOrder.clear();
+    _pinnedKeys.clear();
+    if (box != null && box.isOpen) await box.close();
+  }
 }

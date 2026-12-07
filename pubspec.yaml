@@ -12,7 +12,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  intl: any
+  intl: ^0.20.0
 
   # UI & Navigation
   go_router: ^18.1.4
@@ -30,7 +30,7 @@ dependencies:
 
   # Networking, Storage & Serialization
   dio: ^5.9.2
-  hive_ce: ^2.10.1
+  hive_ce: ^2.23.3
   json_annotation: ^4.12.0
   path_provider: ^2.1.5
 
@@ -42,7 +42,7 @@ dependencies:
   # Native audio libraries required by just_audio_media_kit on iOS.
   # Not imported from Dart: do not drop it as an unused dependency.
   media_kit_libs_ios_audio: ^1.1.4
-  meta: ^1.12.0
+  meta: ^1.19.0
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
 
@@ -55,9 +55,9 @@ dev_dependencies:
   network_image_mock: ^2.0.1
 
   # Code Generation
-  build_runner: ^2.3.3
+  build_runner: ^2.16.1
   injectable_generator: ^3.1.3
-  json_serializable: ^6.8.0
+  json_serializable: ^6.15.2
 
   # Tooling & Build Scripts
   path: ^1.9.1

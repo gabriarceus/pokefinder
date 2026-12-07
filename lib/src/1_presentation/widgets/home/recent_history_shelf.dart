@@ -35,89 +35,84 @@ class RecentHistoryShelf extends StatelessWidget {
     final shelfHeight = 150.0 + 60.0 * (textScale - 1);
     final cardWidth = 100.0 + 40.0 * (textScale - 1);
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 500),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasSearches) ...[
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    t.recentSearches,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasSearches) ...[
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  t.recentSearches,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                TextButton(
-                  onPressed: () {
-                    context.read<RecentHistoryCubit>().clearRecentSearches();
-                  },
-                  child: Text(t.clear),
-                ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: historyState.recentSearches.map((query) {
-                return InputChip(
-                  label: Text(query),
-                  onPressed: () => onSelectQuery(query),
-                  onDeleted: () {
-                    context.read<RecentHistoryCubit>().removeRecentSearch(
-                      query,
-                    );
-                  },
-                  deleteIcon: const Icon(Icons.close, size: 14),
-                );
-              }).toList(),
-            ),
-          ],
-          if (hasPokemon) ...[
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    t.recentlyViewed,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    context.read<RecentHistoryCubit>().clearRecentPokemon();
-                  },
-                  child: Text(t.clear),
-                ),
-              ],
-            ),
-            SizedBox(
-              height: shelfHeight,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: historyState.recentPokemon.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final item = historyState.recentPokemon[index];
-                  return _RecentPokemonCard(item: item, width: cardWidth);
-                },
               ),
-            ),
-          ],
+              TextButton(
+                onPressed: () {
+                  context.read<RecentHistoryCubit>().clearRecentSearches();
+                },
+                child: Text(t.clear),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: historyState.recentSearches.map((query) {
+              return InputChip(
+                label: Text(query),
+                onPressed: () => onSelectQuery(query),
+                onDeleted: () {
+                  context.read<RecentHistoryCubit>().removeRecentSearch(query);
+                },
+                deleteIcon: const Icon(Icons.close, size: 14),
+              );
+            }).toList(),
+          ),
         ],
-      ),
+        if (hasPokemon) ...[
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  t.recentlyViewed,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  context.read<RecentHistoryCubit>().clearRecentPokemon();
+                },
+                child: Text(t.clear),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: shelfHeight,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: historyState.recentPokemon.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final item = historyState.recentPokemon[index];
+                return _RecentPokemonCard(item: item, width: cardWidth);
+              },
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

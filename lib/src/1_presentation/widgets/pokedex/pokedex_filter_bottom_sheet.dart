@@ -27,27 +27,6 @@ class PokedexFilterBottomSheet extends StatelessWidget {
     );
   }
 
-  static const List<PokemonType> _standardTypes = [
-    PokemonType.normal,
-    PokemonType.fire,
-    PokemonType.water,
-    PokemonType.grass,
-    PokemonType.electric,
-    PokemonType.ice,
-    PokemonType.fighting,
-    PokemonType.poison,
-    PokemonType.ground,
-    PokemonType.flying,
-    PokemonType.psychic,
-    PokemonType.bug,
-    PokemonType.rock,
-    PokemonType.ghost,
-    PokemonType.dragon,
-    PokemonType.dark,
-    PokemonType.steel,
-    PokemonType.fairy,
-  ];
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -161,7 +140,7 @@ class PokedexFilterBottomSheet extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final type in _standardTypes)
+                          for (final type in TypeMatchupChart.battleTypes)
                             TypeChip(
                               type: type,
                               selected: filters.selectedTypes.contains(type),

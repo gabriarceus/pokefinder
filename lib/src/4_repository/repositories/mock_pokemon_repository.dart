@@ -380,14 +380,12 @@ class MockPokemonRepository implements IPokemonRepository {
         root: EvolutionNode(
           speciesId: 1,
           speciesName: 'bulbasaur',
-          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/1/',
           spriteUrl:
               'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png',
           evolvesTo: [
             EvolutionNode(
               speciesId: 2,
               speciesName: 'ivysaur',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/2/',
               spriteUrl:
                   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/2.png',
               triggers: [
@@ -400,7 +398,6 @@ class MockPokemonRepository implements IPokemonRepository {
                 EvolutionNode(
                   speciesId: 3,
                   speciesName: 'venusaur',
-                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/3/',
                   spriteUrl:
                       'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/3.png',
                   triggers: [

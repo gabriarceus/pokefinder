@@ -30,6 +30,15 @@ void main() {
     } catch (_) {}
   });
 
+  test('dispose closes the cache box', () async {
+    await storage.write('key', {'id': 1});
+    expect(Hive.isBoxOpen('data_cache'), isTrue);
+
+    await storage.dispose();
+
+    expect(Hive.isBoxOpen('data_cache'), isFalse);
+  });
+
   test('writes and reads back payload with metadata', () async {
     const key = 'test_key';
     const payload = {'name': 'pikachu', 'id': 25};
