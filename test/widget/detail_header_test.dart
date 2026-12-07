@@ -25,13 +25,22 @@ Widget _header({
   );
 }
 
-GoRouter _routerWithHeader(Widget header) {
+GoRouter _routerWithHeader(Widget header, {double? textScale}) {
   return GoRouter(
     initialLocation: '/',
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => Scaffold(body: header),
+        builder: (context, state) {
+          final body = Scaffold(body: header);
+          if (textScale == null) return body;
+          return MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: body,
+          );
+        },
       ),
       GoRoute(
         path: '/matchups',
@@ -129,6 +138,35 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('DetailHeader responsive name row', () {
+    testWidgets('grows the number row instead of clipping at 2.0 text scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await _pumpRouter(
+        tester,
+        _routerWithHeader(_header(type1: PokemonType.fire), textScale: 2.0),
+      );
+
+      expect(tester.takeException(), isNull);
+
+      final numberRow = find.byWidgetPredicate(
+        (w) =>
+            w is Semantics && (w.properties.label ?? '') == 'Bulbasaur, #001',
+      );
+      expect(numberRow, findsOneWidget);
+      // The old fixed 44 dp row clipped the number at a 2.0 text scale.
+      expect(tester.getSize(numberRow).height, greaterThan(44.0));
+      expect(find.text('#001'), findsOneWidget);
     });
   });
 }

@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 
+/// Width at or below which the secondary actions move into an overflow menu.
+///
+/// Five 48 dp action buttons plus the navigator leading widget overflow a
+/// 320 dp phone once the offline indicator is visible.
+const _kCompactActionsWidth = 360.0;
+
 /// Collapsing app bar of the detail page.
 ///
 /// Shows [background] when expanded and keeps the toolbar and [bottom]
@@ -45,6 +51,20 @@ class DetailAppBar extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final isDarkForeground =
         foregroundColor.computeLuminance() < backgroundColor.computeLuminance();
+    final isCompact = MediaQuery.sizeOf(context).width <= _kCompactActionsWidth;
+    final share = onShare;
+    final compare = onCompare;
+    final team = onTeam;
+    final secondaryItems = <PopupMenuEntry<VoidCallback>>[
+      if (share != null) PopupMenuItem(value: share, child: Text(t.shareLink)),
+      if (compare != null)
+        PopupMenuItem(
+          value: compare,
+          child: Text(isInComparison ? t.compareRemove : t.compareAdd),
+        ),
+      if (team != null)
+        PopupMenuItem(value: team, child: Text(t.teamAddMember)),
+    ];
     return SliverAppBar(
       pinned: true,
       expandedHeight: expandedHeight,
@@ -60,7 +80,7 @@ class DetailAppBar extends StatelessWidget {
           Tooltip(
             message: t.staleDataNotice,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              padding: EdgeInsets.symmetric(horizontal: isCompact ? 0 : 8.0),
               child: Icon(
                 Icons.cloud_off_rounded,
                 color: foregroundColor.withValues(alpha: 0.75),
@@ -76,28 +96,36 @@ class DetailAppBar extends StatelessWidget {
             tooltip: t.spriteToggleShiny,
             onPressed: onToggleShiny,
           ),
-        if (onShare != null)
-          IconButton(
-            icon: const Icon(Icons.link_rounded),
-            tooltip: t.shareLink,
-            onPressed: onShare,
-          ),
-        if (onCompare != null)
-          IconButton(
-            icon: Icon(
-              isInComparison
-                  ? Icons.playlist_add_check_rounded
-                  : Icons.compare_arrows_rounded,
+        if (isCompact && secondaryItems.isNotEmpty)
+          PopupMenuButton<VoidCallback>(
+            tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+            onSelected: (callback) => callback(),
+            itemBuilder: (context) => secondaryItems,
+          )
+        else ...[
+          if (share != null)
+            IconButton(
+              icon: const Icon(Icons.link_rounded),
+              tooltip: t.shareLink,
+              onPressed: share,
             ),
-            tooltip: isInComparison ? t.compareRemove : t.compareAdd,
-            onPressed: onCompare,
-          ),
-        if (onTeam != null)
-          IconButton(
-            icon: const Icon(Icons.group_add_rounded),
-            tooltip: t.teamAddMember,
-            onPressed: onTeam,
-          ),
+          if (compare != null)
+            IconButton(
+              icon: Icon(
+                isInComparison
+                    ? Icons.playlist_add_check_rounded
+                    : Icons.compare_arrows_rounded,
+              ),
+              tooltip: isInComparison ? t.compareRemove : t.compareAdd,
+              onPressed: compare,
+            ),
+          if (team != null)
+            IconButton(
+              icon: const Icon(Icons.group_add_rounded),
+              tooltip: t.teamAddMember,
+              onPressed: team,
+            ),
+        ],
         if (onToggleFavorite != null)
           IconButton(
             icon: Icon(

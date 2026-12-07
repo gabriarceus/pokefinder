@@ -42,6 +42,7 @@ void main() {
     Size? physicalSize,
     double? textScaleFactor,
     String pokemon = 'bulbasaur',
+    Locale locale = const Locale('en'),
   }) async {
     if (physicalSize != null) {
       tester.view.physicalSize = physicalSize;
@@ -56,6 +57,7 @@ void main() {
       final router = createAppRouter(initialLocation: '/pokemon/$pokemon');
       await tester.pumpApp(
         router: router,
+        locale: locale,
         cubits: TestAppCubits(
           preferences: getIt<PreferencesCubit>(),
           language: getIt<LanguageCubit>(),
@@ -137,6 +139,25 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('shows the full Italian tab labels on a compact phone', (
+      tester,
+    ) async {
+      await pumpDetailApp(
+        tester,
+        physicalSize: const Size(320, 568),
+        locale: const Locale('it'),
+      );
+
+      final labelFinder = find.text('Statistiche');
+      expect(labelFinder, findsOneWidget);
+      // The default 16 dp label padding clipped "Statistiche" on a 320 dp
+      // phone. The tabs keep a tight 4 dp padding so the label fits; test
+      // fonts are Ahem (square glyphs), so width measurement cannot prove it.
+      final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+      expect(tabBar.labelPadding, const EdgeInsets.symmetric(horizontal: 4));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Detail Accessibility & Semantics', () {

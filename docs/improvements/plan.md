@@ -459,6 +459,31 @@ Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.
 - **Deviations from plan:** No per-form generation data exists, so "Gen 7–9 Megas" is implemented as a curated post-Generation 6 species set mapped to Generation 9 (Legends: Z-A / Mega Dimension). Coverage was run even though no coverage/script file changed.
 - **Commit:** the single local commit on `feat/improvements` whose subject is "Fix domain form classification, search and sprite gallery" (SHA visible in `git log`, not self-referenceable).
 
+### Checkpoint 5 — Detail Screen Core, Evolution Chain, and `flutter_spinkit` Removal (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `ee215a6`; working tree clean.
+- **What was done:**
+  - `EvolutionChainWidget`: tapped nodes route to `PokemonFormClassifier.resolveParentSpeciesName(node.speciesId, fallback: node.speciesName)`, so `aegislash` opens `aegislash-shield` (and the other suffix-required species) instead of 404ing.
+  - Root-branched chains render every branch through the recursive `_buildChainRow`, so Stage 3 descendants (Wurmple -> Beautifly/Dustox, Applin -> Hydrapple) are no longer dropped; each branch keeps its `SurfaceCard` and a horizontal scroll. The obsolete `_EvolutionStepRow` (and its `fromNode`) was removed.
+  - Evolution node names go through `context.translatePokemonName`, rendering `Mr. Mime`, `Mime Jr.`, `Porygon-Z` and `Type: Null` cleanly; the `BlocProvider` is keyed on `evolutionChainUrl`; `excludeSemantics` plus an explicit `onTap` removes the duplicated announcement without losing the screen-reader tap action.
+  - `DetailPage` passes `artworkDefault`/`artworkShiny` to `DetailHeader`, so shiny mode keeps the 475 px official artwork. `DetailHeader` now uses an `AnimatedSwitcher`, not `AnimatedCrossFade`, so only the visible artwork is requested (no download of the shiny image before the first toggle).
+  - `DetailHeader`'s name row is a `ConstrainedBox(minHeight: 44)` under a `Column` with an `Expanded` sprite area, so `#001` grows at 2.0x text scale instead of being clipped by a fixed 44 dp row.
+  - `SpriteBoxImage` short-circuits `sprite.isEmpty` (no `Image.network('')`) and scales its fallback icon with the box (`size * 0.34`, capped at 48).
+  - `DetailAppBar` moves Share/Compare/Team into a localized `PopupMenuButton` when the width is `<= 360 dp`, keeping Shiny, Favorite and the stale indicator in the toolbar, so `isStale: true` fits at 320 dp and 2.0x text scale.
+  - `_DetailTabBar` uses a 4 dp label padding so Italian "Statistiche" fits the 320 dp bar.
+  - The form-failure `SnackBar` sets `persist: false` and its Retry action guards `context.mounted` before reading the bloc.
+  - Replaced `SpinKitPouringHourGlassRefined` with Material 3 `CircularProgressIndicator`; `flutter_spinkit` was removed from `pubspec.yaml`/`pubspec.lock` and `fvm flutter pub get` was run.
+  - 12 new tests: suffix routing, Wurmple/Applin Stage 3 recursion, official display names + exact semantics label/tap action, provider reload on URL change, artwork default/shiny, name row growth at 2.0x, `DetailAppBar` at 320 dp/2.0x with a real leading `BackButton` and overflow menu items, `SpriteBoxImage` empty-URL and icon scaling, Italian tab padding, SnackBar `persist: false`, and Retry after the detail page is popped.
+- **Changed files:**
+  - `lib/`: `src/1_presentation/pages/detail/{_app_bar,_loading,detail_page}.dart`, `src/1_presentation/pages/detail/widgets/detail_header.dart`, `src/1_presentation/widgets/detail/{evolution_chain_widget,sprite_box_image}.dart`.
+  - `pubspec.yaml`, `pubspec.lock` (`flutter_spinkit` removed).
+  - `test/`: `widget/{evolution_chain_widget,detail_header,detail_widgets,detail_preferences,responsive_detail_page,comparison_page,sprite_box_image}_test.dart`, `integration/critical_journeys_test.dart`.
+  - `docs/improvements/plan.md` (progress log).
+- **Verification output:** `fvm dart format` on all touched Dart files; `fvm flutter analyze --fatal-infos` → No issues found; `fvm flutter test` → 816/816 passed (804 baseline + 12 new); `bash scripts/coverage.sh 70` → 89.4% total line coverage; `bash scripts/verify.sh` → all checks passed; `fvm flutter pub get` after the dependency removal. No ARB or annotated class changed, so `gen-l10n` and `build_runner` were not needed.
+- **Review outcome:** Independent fresh-context review: no Blocker/Major, 5 Minor. Fixed: M2 (`DetailHeader` mounted both artwork images and downloaded shiny on every open → `AnimatedSwitcher` with the selected asset only), M3 (compact breakpoint excluded exactly 360 dp → `<= 360`), M4 (app bar test lacked the real leading `BackButton` → pushed route under `GoRouter` and asserted it), M5 (duplicate-announcement test used `contains` → exact labels; added the `ValueKey(evolutionChainUrl)` reload test; added a `SpriteBoxImage` icon-scaling test). Kept: M1 (`spriteDefault`/`spriteShiny` names stay, since `SpriteBoxImage` is the generic artwork box and renaming is churn). The Italian tab-test asserts the tight label padding structurally because widget tests use the Ahem font, which cannot measure the real "Statistiche" width.
+- **Deviations from plan:** `_EvolutionStepRow` was deleted outright rather than only losing its `fromNode` parameter, because the recursive `_buildChainRow` now renders every branch row. Coverage was run even though no coverage/script file changed.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Fix detail screen, evolution chain and drop flutter_spinkit" (SHA visible in `git log`, not self-referenceable).
+
 <!--
 Template for each checkpoint session:
 

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +7,7 @@ import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart'
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/helpers/evolution_trigger_formatter.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/detail/surface_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/failure_retry_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_cubit.dart';
@@ -35,6 +36,7 @@ class EvolutionChainWidget extends StatelessWidget {
     }
 
     return BlocProvider(
+      key: ValueKey(evolutionChainUrl),
       create: (context) => createEvolutionCubit(evolutionChainUrl!),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,9 +93,12 @@ class _EvolutionTreeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // If the root evolves to multiple branches directly (e.g. Eevee, Tyrogue, Applin)
+    // If the root evolves to multiple branches directly (e.g. Eevee, Tyrogue,
+    // Applin), list each branch vertically. Every branch is recursive, so a
+    // Stage 3 descendant (Wurmple -> Silcoon -> Beautifly) still renders.
     if (rootNode.evolvesTo.length > 1) {
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _PokemonNodeCard(
             node: rootNode,
@@ -104,22 +109,31 @@ class _EvolutionTreeView extends StatelessWidget {
             textColor: textColor,
           ),
           const SizedBox(height: 12),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: rootNode.evolvesTo.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final branch = rootNode.evolvesTo[index];
-              return _EvolutionStepRow(
-                fromNode: rootNode,
-                toNode: branch,
-                currentSpeciesName: currentSpeciesName,
-                typeColor: typeColor,
-                textColor: textColor,
-              );
-            },
-          ),
+          for (final branch in rootNode.evolvesTo)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SurfaceCard(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _TriggerArrow(
+                          trigger: branch.triggers.firstOrNull,
+                          typeColor: typeColor,
+                        ),
+                        _buildChainRow(context, branch),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       );
     }
@@ -205,86 +219,49 @@ class _EvolutionTreeView extends StatelessWidget {
   }
 }
 
-class _EvolutionStepRow extends StatelessWidget {
-  const _EvolutionStepRow({
-    required this.fromNode,
-    required this.toNode,
-    required this.currentSpeciesName,
-    required this.typeColor,
-    required this.textColor,
-  });
-
-  final EvolutionNode fromNode;
-  final EvolutionNode toNode;
-  final String currentSpeciesName;
-  final Color typeColor;
-  final Color textColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-        child: Row(
-          children: [
-            Expanded(
-              child: _TriggerBadge(
-                trigger: toNode.triggers.firstOrNull,
-                typeColor: typeColor,
-              ),
-            ),
-            const Icon(Icons.arrow_forward_rounded, size: 18),
-            const SizedBox(width: 12),
-            _PokemonNodeCard(
-              node: toNode,
-              isCurrent:
-                  toNode.speciesName.toLowerCase() ==
-                  currentSpeciesName.toLowerCase(),
-              typeColor: typeColor,
-              textColor: textColor,
-              compact: true,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _PokemonNodeCard extends StatelessWidget {
   const _PokemonNodeCard({
     required this.node,
     required this.isCurrent,
     required this.typeColor,
     required this.textColor,
-    this.compact = false,
   });
 
   final EvolutionNode node;
   final bool isCurrent;
   final Color typeColor;
   final Color textColor;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final displayName = node.speciesName.capitalize();
+    final displayName = context.translatePokemonName(
+      name: node.speciesName,
+      id: node.speciesId,
+      speciesName: node.speciesName,
+    );
+    // Route to the default `/pokemon/` slug: species whose PokeAPI resource
+    // requires a form suffix (`aegislash-shield`) would 404 when requested by
+    // their plain species name.
+    final defaultSlug = PokemonFormClassifier.resolveParentSpeciesName(
+      node.speciesId,
+      fallback: node.speciesName,
+    );
+    void openDetail() => context.push(AppRoutes.pokemon(defaultSlug));
 
     return Semantics(
       button: !isCurrent,
       selected: isCurrent,
+      excludeSemantics: true,
       label: isCurrent
           ? '$displayName, ${context.t().currentPokemon}'
           : displayName,
+      // The ink well below is excluded, so the node needs its own action.
+      onTap: isCurrent ? null : openDetail,
       child: InkWell(
-        onTap: () {
-          if (!isCurrent) {
-            context.push(AppRoutes.pokemon(node.speciesName));
-          }
-        },
+        onTap: isCurrent ? null : openDetail,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          width: compact ? 88 : 100,
+          width: 100,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: isCurrent
@@ -302,14 +279,14 @@ class _PokemonNodeCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: compact ? 48 : 64,
-                height: compact ? 48 : 64,
+                width: 64,
+                height: 64,
                 child: Image.network(
                   node.spriteUrl,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => Icon(
                     Icons.catching_pokemon,
-                    size: compact ? 32 : 40,
+                    size: 40,
                     color: textColor.withValues(alpha: 0.4),
                   ),
                 ),
@@ -373,35 +350,6 @@ class _TriggerArrow extends StatelessWidget {
             color: typeColor.withValues(alpha: 0.7),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TriggerBadge extends StatelessWidget {
-  const _TriggerBadge({required this.trigger, required this.typeColor});
-
-  final EvolutionTriggerDetail? trigger;
-  final Color typeColor;
-
-  @override
-  Widget build(BuildContext context) {
-    if (trigger == null) return const SizedBox.shrink();
-
-    final label = EvolutionTriggerFormatter.format(trigger!, l10n: context.t());
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: typeColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: typeColor,
-        ),
       ),
     );
   }

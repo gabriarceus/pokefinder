@@ -250,7 +250,7 @@ void main() {
       });
     });
 
-    testWidgets('renders placeholder icon when sprite URL is empty', (
+    testWidgets('renders placeholder icon for an empty sprite URL', (
       tester,
     ) async {
       when(
@@ -267,8 +267,34 @@ void main() {
       await settle(tester);
 
       expect(find.text('Bulbasaur'), findsOneWidget);
-      // The sprite box must resolve an unloadable image to a placeholder icon,
-      // never to a raw hole or an exception.
+      // An empty URL never reaches `Image.network`; the box shows the
+      // placeholder icon instead of a raw hole or an exception.
+      expect(
+        find.descendant(
+          of: find.byType(SpriteBoxImage),
+          matching: find.byType(Image),
+        ),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+    });
+
+    testWidgets('resolves an unloadable sprite URL to the placeholder icon', (
+      tester,
+    ) async {
+      when(
+        () => repository.getPokemon(any()),
+      ).thenAnswer((_) async => right(buildPokemon(sprite: 'broken.png')));
+      final cubit = ComparisonCubit(logger, repository)
+        ..addEntry(_bulbasaurEntry.summary);
+
+      await pumpHarness(
+        tester,
+        comparisonCubit: cubit,
+        child: const ComparisonPage(),
+      );
+      await settle(tester);
+
       final image = tester.widget<Image>(
         find.descendant(
           of: find.byType(SpriteBoxImage),

@@ -6,8 +6,8 @@ import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 
-/// Height of the name and number row.
-const _kNameRowHeight = 44.0;
+/// Minimum height of the name and number row.
+const _kMinNameRowHeight = 44.0;
 
 /// Name, number, type chips and sprite of the displayed Pokémon form.
 ///
@@ -78,82 +78,81 @@ class DetailHeader extends StatelessWidget {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // No lower bound: the header lives in a `FlexibleSpaceBar` background,
-        // so it can be handed less room than the sprite would like (a short
-        // landscape screen, a large text scale, or mid-collapse). A hard floor
-        // made the column overflow there. The sprite shrinks instead; while the
-        // app bar is collapsed the sprite is behind the toolbar anyway.
-        final spriteSize = (constraints.maxHeight - _kNameRowHeight - 8).clamp(
-          0.0,
-          160.0,
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: _kNameRowHeight,
-              child: Semantics(
-                header: true,
-                excludeSemantics: true,
-                label: '$displayFormName, $number',
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(displayFormName, style: nameStyle),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(number, style: nameStyle),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The row grows with the text scale instead of clipping the number.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _kMinNameRowHeight),
+          child: Semantics(
+            header: true,
+            excludeSemantics: true,
+            label: '$displayFormName, $number',
+            child: Row(
               children: [
-                // One line, scrollable if it does not fit: a `Wrap` grew to two
-                // lines at a 2.0 text scale and pushed the header past the
-                // height the collapsing app bar gives it.
                 Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      spacing: 8,
-                      children: [for (final type in types) tappableChip(type)],
-                    ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(displayFormName, style: nameStyle),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Semantics(
-                  image: true,
-                  excludeSemantics: true,
-                  label: '$displayFormName, $shinyLabel',
-                  child: AnimatedCrossFade(
-                    duration: const Duration(milliseconds: 300),
-                    crossFadeState: showShiny
-                        ? CrossFadeState.showSecond
-                        : CrossFadeState.showFirst,
-                    firstChild: SpriteBoxImage(
-                      sprite: spriteDefault,
-                      size: spriteSize,
-                    ),
-                    secondChild: SpriteBoxImage(
-                      sprite: spriteShiny,
-                      size: spriteSize,
-                    ),
-                  ),
-                ),
+                Text(number, style: nameStyle),
               ],
             ),
-          ],
-        );
-      },
+          ),
+        ),
+        const SizedBox(height: 8),
+        // The sprite takes the height left after the name row, up to 160 dp.
+        // No lower bound: the header can be handed less room than the sprite
+        // would like (a short landscape screen, a large text scale, or
+        // mid-collapse). The sprite shrinks instead; while the app bar is
+        // collapsed the sprite is behind the toolbar anyway.
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final spriteSize = constraints.maxHeight.clamp(0.0, 160.0);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // One line, scrollable if it does not fit: a `Wrap` grew to
+                  // two lines at a 2.0 text scale and pushed the header past
+                  // the height the collapsing app bar gives it.
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          for (final type in types) tappableChip(type),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    image: true,
+                    excludeSemantics: true,
+                    label: '$displayFormName, $shinyLabel',
+                    // `AnimatedSwitcher`, not `AnimatedCrossFade`: the latter
+                    // mounts both children, downloading the shiny artwork on
+                    // every detail open even before the user toggles it.
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: SpriteBoxImage(
+                        key: ValueKey(showShiny),
+                        sprite: showShiny ? spriteShiny : spriteDefault,
+                        size: spriteSize,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

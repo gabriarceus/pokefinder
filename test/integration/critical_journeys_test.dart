@@ -428,6 +428,7 @@ void main() {
       expect(find.text('Venusaur'), findsWidgets);
       final retry = find.widgetWithText(SnackBarAction, 'Retry');
       expect(retry, findsOneWidget);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
       await mockNetworkImagesFor(() async {
         await tester.tap(retry);
         await settle(tester);
@@ -440,6 +441,57 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('retry after leaving the screen never touches stale context', (
+      tester,
+    ) async {
+      final venusaur = buildPokemon(
+        id: 3,
+        name: 'venusaur',
+        forms: [
+          const PokemonForm(name: 'venusaur', url: 'form/3/'),
+          _megaForm,
+        ],
+      );
+      when(() => repository.getPokemon(any())).thenAnswer((invocation) async {
+        final name = invocation.positionalArguments.first as PokemonName;
+        if (name.rightOrCrash() != _megaForm.name) return Right(venusaur);
+        return const Left(NetworkUnavailableFailure());
+      });
+      await pumpAppWithRouter(
+        tester,
+        initialLocation: AppRoutes.pokemon('venusaur'),
+      );
+      final megaCard = find.descendant(
+        of: find.byType(AlternateFormsWidget),
+        matching: find.text('Mega Venusaur'),
+      );
+      await tester.scrollUntilVisible(
+        megaCard,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(DetailTabScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(megaCard);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final retry = find.widgetWithText(SnackBarAction, 'Retry');
+      expect(retry, findsOneWidget);
+
+      // Leave the detail screen while the action snackbar is still visible.
+      await tester.tap(find.byType(BackButton));
+      await settle(tester);
+      expect(find.byType(PokemonDetailPage), findsNothing);
+
+      await tester.tap(retry);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('selects alternate form successfully', (tester) async {

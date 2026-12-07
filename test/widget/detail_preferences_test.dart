@@ -11,6 +11,7 @@ import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_info_tab.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dart';
+import 'package:pokefinder/src/1_presentation/widgets/detail/sprite_box_image.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
@@ -125,6 +126,35 @@ void main() {
         expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
       },
     );
+
+    testWidgets('header uses the official artwork for both shiny modes', (
+      tester,
+    ) async {
+      await pumpDetailApp(tester, pokemon: 'bulbasaur');
+
+      final switcherFinder = find.descendant(
+        of: find.byType(DetailHeader),
+        matching: find.byType(AnimatedSwitcher),
+      );
+      // Shiny mode must keep the high-resolution official artwork instead of
+      // downgrading to the 96 px sprite.
+      expect(
+        (tester.widget<AnimatedSwitcher>(switcherFinder).child
+                as SpriteBoxImage)
+            .sprite,
+        contains('/official-artwork/1.png'),
+      );
+
+      await tester.tap(find.byTooltip('Toggle Shiny View'));
+      await pumpFrames(tester);
+
+      expect(
+        (tester.widget<AnimatedSwitcher>(switcherFinder).child
+                as SpriteBoxImage)
+            .sprite,
+        contains('/official-artwork/shiny/1.png'),
+      );
+    });
 
     testWidgets(
       'formats height and weight according to PreferencesCubit unit system',

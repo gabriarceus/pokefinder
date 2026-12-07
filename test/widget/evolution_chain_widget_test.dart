@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:injectable/injectable.dart' hide test;
@@ -234,6 +235,49 @@ void main() {
       });
     });
 
+    testWidgets('reloads the chain when the evolution chain URL changes', (
+      tester,
+    ) async {
+      const linearUrl = 'https://pokeapi.co/api/v2/evolution-chain/1/';
+      const branchedUrl = 'https://pokeapi.co/api/v2/evolution-chain/67/';
+      when(
+        () => mockPokemonRepository.getEvolutionChain(linearUrl),
+      ).thenAnswer((_) async => const Right(sampleLinearChain));
+      when(
+        () => mockPokemonRepository.getEvolutionChain(branchedUrl),
+      ).thenAnswer((_) async => const Right(sampleBranchedChain));
+
+      final url = ValueNotifier<String>(linearUrl);
+
+      await mockNetworkImagesFor(() async {
+        await tester.pumpApp(
+          home: ValueListenableBuilder<String>(
+            valueListenable: url,
+            builder: (context, value, _) => Scaffold(
+              body: SingleChildScrollView(
+                child: EvolutionChainWidget(
+                  evolutionChainUrl: value,
+                  currentSpeciesName: 'bulbasaur',
+                  typeColor: Colors.green,
+                  textColor: Colors.black,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Venusaur'), findsOneWidget);
+
+        // Without the `ValueKey`, the provider would keep the old cubit and
+        // still show the Bulbasaur chain.
+        url.value = branchedUrl;
+        await tester.pumpAndSettle();
+
+        expect(find.text('Jolteon'), findsOneWidget);
+        expect(find.text('Venusaur'), findsNothing);
+      });
+    });
+
     testWidgets(
       'exposes proper semantics for current and non-current pokemon nodes',
       (tester) async {
@@ -253,13 +297,288 @@ void main() {
 
           // Bulbasaur is the current pokemon
           final currentSemantics = tester.getSemantics(find.text('Bulbasaur'));
-          expect(currentSemantics.label, contains('Bulbasaur'));
-          expect(currentSemantics.label, contains('Current Pokémon'));
+          expect(currentSemantics.label, 'Bulbasaur, Current Pokémon');
 
-          // Ivysaur is not current
+          // Ivysaur is not current: an exact label proves the node text is
+          // not announced twice.
           final nextSemantics = tester.getSemantics(find.text('Ivysaur'));
-          expect(nextSemantics.label, contains('Ivysaur'));
-          expect(nextSemantics.label, isNot(contains('Current Pokémon')));
+          expect(nextSemantics.label, 'Ivysaur');
+          // `excludeSemantics` must not drop the tap action of non-current
+          // nodes, or screen readers could not open them.
+          expect(
+            nextSemantics.getSemanticsData().hasAction(SemanticsAction.tap),
+            isTrue,
+          );
+          expect(
+            currentSemantics.getSemanticsData().hasAction(SemanticsAction.tap),
+            isFalse,
+          );
+        });
+      },
+    );
+
+    testWidgets('navigates to the default form slug of a suffix species', (
+      tester,
+    ) async {
+      const chain = EvolutionChain(
+        id: 338,
+        root: EvolutionNode(
+          speciesId: 680,
+          speciesName: 'doublade',
+          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/680/',
+          spriteUrl: 'https://example.com/680.png',
+          evolvesTo: [
+            EvolutionNode(
+              speciesId: 681,
+              speciesName: 'aegislash',
+              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/681/',
+              spriteUrl: 'https://example.com/681.png',
+              triggers: [
+                EvolutionTriggerDetail(
+                  triggerType: EvolutionTriggerType.useItem,
+                  item: 'dusk-stone',
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      when(
+        () => mockPokemonRepository.getEvolutionChain(
+          'https://pokeapi.co/api/v2/evolution-chain/338/',
+        ),
+      ).thenAnswer((_) async => const Right(chain));
+
+      await mockNetworkImagesFor(() async {
+        await pumpChain(
+          tester,
+          chainUrl: 'https://pokeapi.co/api/v2/evolution-chain/338/',
+          currentPokemon: 'doublade',
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Aegislash'));
+        await tester.pumpAndSettle();
+      });
+
+      // `/pokemon/aegislash` 404s: the default form resource is
+      // `aegislash-shield`.
+      expect(find.text('Pokemon: aegislash-shield'), findsOneWidget);
+    });
+
+    testWidgets('keeps every Stage 3 descendant when the root branches', (
+      tester,
+    ) async {
+      const chain = EvolutionChain(
+        id: 138,
+        root: EvolutionNode(
+          speciesId: 265,
+          speciesName: 'wurmple',
+          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/265/',
+          spriteUrl: 'https://example.com/265.png',
+          evolvesTo: [
+            EvolutionNode(
+              speciesId: 266,
+              speciesName: 'silcoon',
+              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/266/',
+              spriteUrl: 'https://example.com/266.png',
+              triggers: [
+                EvolutionTriggerDetail(
+                  triggerType: EvolutionTriggerType.levelUp,
+                  minLevel: 7,
+                ),
+              ],
+              evolvesTo: [
+                EvolutionNode(
+                  speciesId: 267,
+                  speciesName: 'beautifly',
+                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/267/',
+                  spriteUrl: 'https://example.com/267.png',
+                  triggers: [
+                    EvolutionTriggerDetail(
+                      triggerType: EvolutionTriggerType.levelUp,
+                      minLevel: 10,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            EvolutionNode(
+              speciesId: 268,
+              speciesName: 'cascoon',
+              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/268/',
+              spriteUrl: 'https://example.com/268.png',
+              triggers: [
+                EvolutionTriggerDetail(
+                  triggerType: EvolutionTriggerType.levelUp,
+                  minLevel: 7,
+                ),
+              ],
+              evolvesTo: [
+                EvolutionNode(
+                  speciesId: 269,
+                  speciesName: 'dustox',
+                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/269/',
+                  spriteUrl: 'https://example.com/269.png',
+                  triggers: [
+                    EvolutionTriggerDetail(
+                      triggerType: EvolutionTriggerType.levelUp,
+                      minLevel: 10,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      when(
+        () => mockPokemonRepository.getEvolutionChain(
+          'https://pokeapi.co/api/v2/evolution-chain/138/',
+        ),
+      ).thenAnswer((_) async => const Right(chain));
+
+      await mockNetworkImagesFor(() async {
+        await pumpChain(
+          tester,
+          chainUrl: 'https://pokeapi.co/api/v2/evolution-chain/138/',
+          currentPokemon: 'wurmple',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Silcoon'), findsOneWidget);
+        expect(find.text('Beautifly'), findsOneWidget);
+        expect(find.text('Cascoon'), findsOneWidget);
+        expect(find.text('Dustox'), findsOneWidget);
+      });
+    });
+
+    testWidgets('keeps a branching Stage 3 descendant from a branching root', (
+      tester,
+    ) async {
+      const chain = EvolutionChain(
+        id: 407,
+        root: EvolutionNode(
+          speciesId: 840,
+          speciesName: 'applin',
+          speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/840/',
+          spriteUrl: 'https://example.com/840.png',
+          evolvesTo: [
+            EvolutionNode(
+              speciesId: 841,
+              speciesName: 'flapple',
+              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/841/',
+              spriteUrl: 'https://example.com/841.png',
+              triggers: [
+                EvolutionTriggerDetail(
+                  triggerType: EvolutionTriggerType.useItem,
+                  item: 'tart-apple',
+                ),
+              ],
+            ),
+            EvolutionNode(
+              speciesId: 842,
+              speciesName: 'appletun',
+              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/842/',
+              spriteUrl: 'https://example.com/842.png',
+              triggers: [
+                EvolutionTriggerDetail(
+                  triggerType: EvolutionTriggerType.useItem,
+                  item: 'sweet-apple',
+                ),
+              ],
+            ),
+            EvolutionNode(
+              speciesId: 1011,
+              speciesName: 'dipplin',
+              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/1011/',
+              spriteUrl: 'https://example.com/1011.png',
+              triggers: [
+                EvolutionTriggerDetail(
+                  triggerType: EvolutionTriggerType.useItem,
+                  item: 'syrupy-apple',
+                ),
+              ],
+              evolvesTo: [
+                EvolutionNode(
+                  speciesId: 1019,
+                  speciesName: 'hydrapple',
+                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/1019/',
+                  spriteUrl: 'https://example.com/1019.png',
+                  triggers: [
+                    EvolutionTriggerDetail(
+                      triggerType: EvolutionTriggerType.levelUp,
+                      knownMove: 'dragon-cheer',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      when(
+        () => mockPokemonRepository.getEvolutionChain(
+          'https://pokeapi.co/api/v2/evolution-chain/407/',
+        ),
+      ).thenAnswer((_) async => const Right(chain));
+
+      await mockNetworkImagesFor(() async {
+        await pumpChain(
+          tester,
+          chainUrl: 'https://pokeapi.co/api/v2/evolution-chain/407/',
+          currentPokemon: 'applin',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dipplin'), findsOneWidget);
+        expect(find.text('Hydrapple'), findsOneWidget);
+      });
+    });
+
+    testWidgets(
+      'formats hyphenated species names with official display names',
+      (tester) async {
+        const chain = EvolutionChain(
+          id: 37,
+          root: EvolutionNode(
+            speciesId: 439,
+            speciesName: 'mime-jr',
+            speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/439/',
+            spriteUrl: 'https://example.com/439.png',
+            evolvesTo: [
+              EvolutionNode(
+                speciesId: 122,
+                speciesName: 'mr-mime',
+                speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/122/',
+                spriteUrl: 'https://example.com/122.png',
+                triggers: [
+                  EvolutionTriggerDetail(
+                    triggerType: EvolutionTriggerType.levelUp,
+                    knownMove: 'mimic',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+        when(
+          () => mockPokemonRepository.getEvolutionChain(
+            'https://pokeapi.co/api/v2/evolution-chain/37/',
+          ),
+        ).thenAnswer((_) async => const Right(chain));
+
+        await mockNetworkImagesFor(() async {
+          await pumpChain(
+            tester,
+            chainUrl: 'https://pokeapi.co/api/v2/evolution-chain/37/',
+            currentPokemon: 'mime-jr',
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Mime Jr.'), findsOneWidget);
+          expect(find.text('Mr. Mime'), findsOneWidget);
+          expect(find.text('Mr-mime'), findsNothing);
         });
       },
     );

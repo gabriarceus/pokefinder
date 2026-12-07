@@ -100,14 +100,18 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
               ..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
+                  persist: false,
                   content: Text(success.formFailure!.localizedMessage(context)),
                   action: success.failedForm == null
                       ? null
                       : SnackBarAction(
                           label: context.t().retryButton,
-                          onPressed: () => context
-                              .read<PokemonDetailBloc>()
-                              .add(SelectPokemonFormEvent(success.failedForm!)),
+                          onPressed: () {
+                            if (!context.mounted) return;
+                            context.read<PokemonDetailBloc>().add(
+                              SelectPokemonFormEvent(success.failedForm!),
+                            );
+                          },
                         ),
                 ),
               );
@@ -248,8 +252,8 @@ class _DetailSuccessView extends StatelessWidget {
                           type2: formDetails.type2,
                           textColor: textColor,
                           showShiny: showShiny,
-                          spriteDefault: formDetails.spriteDefault,
-                          spriteShiny: formDetails.spriteShiny,
+                          spriteDefault: formDetails.artworkDefault,
+                          spriteShiny: formDetails.artworkShiny,
                         ),
                       ),
                     ),
@@ -345,6 +349,8 @@ class _DetailTabBar extends StatelessWidget implements PreferredSizeWidget {
         unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
         labelStyle: labelStyle?.copyWith(fontWeight: FontWeight.bold),
         unselectedLabelStyle: labelStyle,
+        // The default 16 dp padding clips Italian "Statistiche" on 320 dp.
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         dividerColor: Colors.transparent,
         tabs: [
           Tab(text: t.tabInfo, icon: const Icon(Icons.info_outline)),
