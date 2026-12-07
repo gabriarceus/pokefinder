@@ -8,9 +8,8 @@ const _kSadAzurillAsset = 'assets/images/sad_azurill.png';
 
 /// Fallback screen rendered when a route does not exist or route parameters are malformed.
 class RouteErrorPage extends StatelessWidget {
-  const RouteErrorPage({super.key, this.rawParam, this.errorMessage});
+  const RouteErrorPage({super.key, this.errorMessage});
 
-  final String? rawParam;
   final String? errorMessage;
 
   @override
@@ -19,33 +18,32 @@ class RouteErrorPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.routeNotFoundTitle)),
-      body: Stack(
-        children: [
-          EmptyStateView(
-            icon: Icons.search_off_rounded,
-            title: l10n.routeNotFoundTitle,
-            message: errorMessage ?? l10n.routeNotFoundMessage,
-            action: FilledButton.icon(
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.home);
-                }
-              },
-              icon: const Icon(Icons.home_outlined),
-              label: Text(l10n.goHome),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: EmptyStateView(
+                icon: Icons.search_off_rounded,
+                title: l10n.routeNotFoundTitle,
+                message: errorMessage ?? l10n.routeNotFoundMessage,
+                action: FilledButton.icon(
+                  onPressed: () => context.go(AppRoutes.home),
+                  icon: const Icon(Icons.home_outlined),
+                  label: Text(l10n.goHome),
+                ),
+              ),
             ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Image.asset(_kSadAzurillAsset, scale: 2),
+            // The illustration sits below the scrollable content, so short
+            // landscape screens never push it over the text.
+            IgnorePointer(
+              child: Image.asset(
+                _kSadAzurillAsset,
+                height: 120,
+                excludeFromSemantics: true,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

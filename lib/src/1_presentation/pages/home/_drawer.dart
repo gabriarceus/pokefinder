@@ -45,6 +45,7 @@ class HomeDrawer extends StatelessWidget {
               leading: Icon(icon, color: theme.colorScheme.primary),
               title: Text(label),
               onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
                 Scaffold.of(context).closeDrawer();
                 context.push(path);
               },

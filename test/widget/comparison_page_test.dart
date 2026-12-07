@@ -44,6 +44,15 @@ const _missingNoEntry = PokemonIndexEntry(
   name: 'missingno',
   detailUrl: '',
 );
+const _megaVenusaurEntry = PokemonIndexEntry(
+  id: 10033,
+  name: 'venusaur-mega',
+  detailUrl: 'https://pokeapi.co/api/v2/pokemon/10033/',
+  parentSpeciesId: 3,
+  parentSpeciesName: 'venusaur',
+  formCategory: PokemonFormCategory.mega,
+  types: [PokemonType.grass, PokemonType.poison],
+);
 
 void main() {
   late _MockEnLogger logger;
@@ -134,13 +143,31 @@ void main() {
     required ComparisonCubit comparisonCubit,
     required Widget child,
     Locale locale = const Locale('en'),
+    Size? physicalSize,
+    double? textScaleFactor,
   }) {
+    if (physicalSize != null) {
+      tester.view.physicalSize = physicalSize;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+    }
     final cubits = TestAppCubits(comparison: comparisonCubit);
     addTearDown(cubits.close);
     return tester.pumpApp(
       home: Scaffold(body: child),
       cubits: cubits,
       locale: locale,
+      builder: textScaleFactor == null
+          ? null
+          : (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+              child: child!,
+            ),
     );
   }
 
@@ -208,11 +235,59 @@ void main() {
           ),
           findsOneWidget,
         );
+        // Each stat bar names the Pokémon that owns its value.
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.label == 'Attack, Bulbasaur',
+          ),
+          findsOneWidget,
+        );
         // Totals render side by side in one shared row.
         expect(find.text('318'), findsNWidgets(2));
         expect(find.text('Total'), findsOneWidget);
         expect(find.byTooltip('Remove from comparison'), findsNWidgets(2));
         expect(find.byTooltip('Copy link'), findsNWidgets(2));
+      });
+    });
+
+    testWidgets('an alternate form shows its parent species dex number', (
+      tester,
+    ) async {
+      await mockNetworkImagesFor(() async {
+        final cubit = buildComparisonCubit()
+          ..addEntry(_megaVenusaurEntry.summary);
+
+        await pumpHarness(
+          tester,
+          comparisonCubit: cubit,
+          child: const ComparisonPage(),
+        );
+        await settle(tester);
+
+        expect(find.text('#0003'), findsOneWidget);
+        expect(find.text('#10033'), findsNothing);
+      });
+    });
+
+    testWidgets('keeps the slot number on one line at 320 dp and 2.0x', (
+      tester,
+    ) async {
+      await mockNetworkImagesFor(() async {
+        final cubit = buildComparisonCubit()..addEntry(_bulbasaurEntry.summary);
+
+        await pumpHarness(
+          tester,
+          comparisonCubit: cubit,
+          child: const ComparisonPage(),
+          physicalSize: const Size(320, 844),
+          textScaleFactor: 2.0,
+        );
+        await settle(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.text('#001')).height, lessThan(60));
       });
     });
 

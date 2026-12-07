@@ -81,6 +81,10 @@ class PokemonIndexEntry extends Equatable {
   String get dexNumberDisplay =>
       '#${effectiveParentSpeciesId.toString().padLeft(4, '0')}';
 
+  /// Number shown in lists: the parent species number for alternate forms.
+  String get displayDexNumber =>
+      isAlternateForm ? dexNumberDisplay : formattedId;
+
   /// High-resolution official artwork URL derived from [id].
   String get officialArtworkUrl => PokeApiUrlHelper.officialArtworkUrl(id);
 

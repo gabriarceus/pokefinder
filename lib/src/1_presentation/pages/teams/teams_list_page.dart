@@ -79,7 +79,8 @@ class TeamsListPage extends StatelessWidget {
             return _TeamsEmptyView(onCreate: () => _createTeam(context));
           }
           return ListView.builder(
-            padding: const EdgeInsets.all(12),
+            // Bottom padding keeps the FAB clear of the last card menu.
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: state.teams.length,
             itemBuilder: (context, index) {
               final team = state.teams[index];

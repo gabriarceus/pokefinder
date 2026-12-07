@@ -77,9 +77,7 @@ class PokemonCard extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final displayName = context.translatePokemonIndexEntry(entry);
-    final idDisplay = entry.isAlternateForm
-        ? entry.dexNumberDisplay
-        : entry.formattedId;
+    final idDisplay = entry.displayDexNumber;
     final genNumber = entry.generation > 0
         ? entry.generation
         : entry.effectiveSpeciesGeneration;
@@ -114,7 +112,7 @@ class PokemonCard extends StatelessWidget {
       _ => (
         genNumber > 0 ? l10n.generationNum(number: genNumber) : null,
         Colors.transparent,
-        theme.colorScheme.outline,
+        theme.colorScheme.onSurfaceVariant,
       ),
     };
 
@@ -129,7 +127,10 @@ class PokemonCard extends StatelessWidget {
             onLongPress: () => _showActions(context),
             excludeSemantics: true,
             child: InkWell(
-              onTap: () => context.push(AppRoutes.pokemon(entry.name)),
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                context.push(AppRoutes.pokemon(entry.name));
+              },
               onLongPress: () => _showActions(context),
               borderRadius: BorderRadius.circular(16),
               child: Ink(
@@ -212,29 +213,27 @@ class PokemonCard extends StatelessWidget {
                             size: 48,
                             color: theme.colorScheme.outlineVariant,
                           ),
+                          excludeFromSemantics: true,
                         ),
                       ),
                     ),
                     // Leaves room for the favorite button.
                     Padding(
                       padding: const EdgeInsets.only(right: 36),
-                      child: SizedBox(
-                        height: 24,
-                        // A Row, not a Wrap: a second line would paint
-                        // outside the fixed height without reporting it.
-                        child: Row(
-                          children: [
-                            for (final (index, type) in entry.types.indexed)
-                              Flexible(
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    left: index == 0 ? 0 : 4,
-                                  ),
-                                  child: TypeChip(type: type, compact: true),
+                      // A Row, not a Wrap: the card keeps one type line and
+                      // the row grows with the text scale instead of clipping.
+                      child: Row(
+                        children: [
+                          for (final (index, type) in entry.types.indexed)
+                            Flexible(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  left: index == 0 ? 0 : 4,
                                 ),
+                                child: TypeChip(type: type, compact: true),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                   ],

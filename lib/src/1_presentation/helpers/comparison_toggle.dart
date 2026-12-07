@@ -13,6 +13,7 @@ void toggleComparison(BuildContext context, PokemonSummary summary) {
   final wasSelected = cubit.isSelected(summary.id);
   final nowSelected = cubit.toggleEntry(summary);
   final t = context.t();
+  final router = GoRouter.maybeOf(context);
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   if (nowSelected) {
     messenger.showSnackBar(
@@ -21,7 +22,7 @@ void toggleComparison(BuildContext context, PokemonSummary summary) {
         persist: false,
         action: SnackBarAction(
           label: t.compareView,
-          onPressed: () => context.push(AppRoutes.compare),
+          onPressed: () => router?.push(AppRoutes.compare),
         ),
       ),
     );

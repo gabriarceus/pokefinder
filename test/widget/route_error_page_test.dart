@@ -11,7 +11,6 @@ void main() {
     ) async {
       await tester.pumpApp(
         home: const RouteErrorPage(
-          rawParam: 'invalid!param',
           errorMessage: 'Invalid Pokémon route parameter.',
         ),
       );
@@ -54,10 +53,7 @@ void main() {
           ),
           GoRoute(
             path: '/error',
-            builder: (_, _) => const RouteErrorPage(
-              rawParam: 'unknown',
-              errorMessage: 'Not found',
-            ),
+            builder: (_, _) => const RouteErrorPage(errorMessage: 'Not found'),
           ),
         ],
       );
@@ -68,6 +64,40 @@ void main() {
       final buttonFinder = find.byType(FilledButton);
       expect(buttonFinder, findsOneWidget);
       await tester.tap(buttonFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Home'), findsOneWidget);
+    });
+
+    testWidgets('compact landscape keeps the action reachable', (tester) async {
+      tester.view.physicalSize = const Size(600, 320);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final router = GoRouter(
+        initialLocation: '/error',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Scaffold(body: Text('Home')),
+          ),
+          GoRoute(
+            path: '/error',
+            builder: (_, _) => const RouteErrorPage(errorMessage: 'Not found'),
+          ),
+        ],
+      );
+
+      await tester.pumpApp(router: router);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
 
       expect(find.text('Home'), findsOneWidget);

@@ -42,6 +42,7 @@ Future<void> showAddToTeamSheet(
   );
   if (outcome == null || !context.mounted) return;
   final t = context.t();
+  final router = GoRouter.maybeOf(context);
   final messenger = ScaffoldMessenger.of(context);
   switch (outcome.result) {
     case TeamAddMemberResult.added:
@@ -50,13 +51,10 @@ Future<void> showAddToTeamSheet(
         ..showSnackBar(
           SnackBar(
             content: Text(t.teamAddedTo(team: outcome.teamName)),
+            persist: false,
             action: SnackBarAction(
               label: t.teamView,
-              onPressed: () {
-                if (context.mounted) {
-                  context.push(AppRoutes.team(outcome.teamId));
-                }
-              },
+              onPressed: () => router?.push(AppRoutes.team(outcome.teamId)),
             ),
           ),
         );
@@ -68,13 +66,10 @@ Future<void> showAddToTeamSheet(
             content: Text(
               '${t.teamAddedTo(team: outcome.teamName)} — ${t.teamDuplicateWarning}',
             ),
+            persist: false,
             action: SnackBarAction(
               label: t.teamView,
-              onPressed: () {
-                if (context.mounted) {
-                  context.push(AppRoutes.team(outcome.teamId));
-                }
-              },
+              onPressed: () => router?.push(AppRoutes.team(outcome.teamId)),
             ),
           ),
         );

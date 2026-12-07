@@ -152,6 +152,71 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
     });
 
+    testWidgets(
+      'a ?query= update reuses the mounted HomeBloc and fills the field',
+      (tester) async {
+        await mockNetworkImagesFor(() async {
+          final router = createAppRouter(initialLocation: AppRoutes.home);
+          addTearDown(router.dispose);
+          final cubits = TestAppCubits();
+          addTearDown(cubits.close);
+
+          await tester.pumpApp(router: router, cubits: cubits);
+          await tester.pumpAndSettle();
+
+          final blocBefore = tester
+              .element(find.byType(HomePage))
+              .read<HomeBloc>();
+
+          router.go('/?query=pikachu');
+          await tester.pumpAndSettle();
+
+          final blocAfter = tester
+              .element(find.byType(HomePage))
+              .read<HomeBloc>();
+          expect(identical(blocBefore, blocAfter), isTrue);
+          expect(blocAfter.state.pokemonIndex, isNotEmpty);
+          expect(
+            blocAfter.state.pokemonIndex,
+            equals(blocBefore.state.pokemonIndex),
+          );
+          final textField = tester.widget<TextField>(find.byType(TextField));
+          expect(textField.controller?.text, 'pikachu');
+        });
+      },
+    );
+
+    for (final link in const [
+      'pokefinder://pokemon/pikachu',
+      'pokefinder:///pokemon/pikachu',
+      '//pokemon/pikachu',
+    ]) {
+      testWidgets('deep link $link resolves to the detail route', (
+        tester,
+      ) async {
+        await mockNetworkImagesFor(() async {
+          await pumpRouterApp(tester, link);
+          await settle(tester);
+
+          expect(find.byType(PokemonDetailPage), findsOneWidget);
+          final detail = tester.widget<PokemonDetailPage>(
+            find.byType(PokemonDetailPage),
+          );
+          expect(detail.pokemonName, 'pikachu');
+        });
+      });
+    }
+
+    testWidgets('an https URL with a double slash is not rewritten', (
+      tester,
+    ) async {
+      await pumpRouterApp(tester, 'https://example.com//pokemon/pikachu');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PokemonDetailPage), findsNothing);
+      expect(find.byType(RouteErrorPage), findsOneWidget);
+    });
+
     testWidgets('navigating to /pokemon/pikachu resolves to Detail with name', (
       tester,
     ) async {

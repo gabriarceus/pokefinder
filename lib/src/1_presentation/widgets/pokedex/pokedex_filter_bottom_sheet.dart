@@ -153,6 +153,10 @@ class PokedexFilterBottomSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       SectionTitle(t.types),
+                      if (state.loadingTypes.isNotEmpty) ...[
+                        const LinearProgressIndicator(),
+                        const SizedBox(height: 8),
+                      ],
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,

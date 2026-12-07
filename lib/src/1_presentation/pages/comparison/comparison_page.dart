@@ -134,34 +134,39 @@ class _SlotHeader extends StatelessWidget {
     final t = context.t();
     final textTheme = Theme.of(context).textTheme;
     final entryRef = entry.toIndexEntry();
-    return Row(
+    final idDisplay = entryRef.displayDexNumber;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(entryRef.formattedId, style: textTheme.labelMedium),
-              Text(
-                context.translatePokemonIndexEntry(entryRef),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
+        // The number and name keep the full column width; the actions sit
+        // below them instead of squeezing both into a narrow half column.
+        Text(
+          idDisplay,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.labelMedium,
         ),
-        IconButton(
-          tooltip: t.shareLink,
-          icon: const Icon(Icons.link_rounded),
-          onPressed: () => copyPokemonLink(context, entry.name),
+        Text(
+          context.translatePokemonIndexEntry(entryRef),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
-        IconButton(
-          tooltip: t.compareRemove,
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () =>
-              context.read<ComparisonCubit>().removeEntry(entry.id),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            IconButton(
+              tooltip: t.shareLink,
+              icon: const Icon(Icons.link_rounded),
+              onPressed: () => copyPokemonLink(context, entry.name),
+            ),
+            IconButton(
+              tooltip: t.compareRemove,
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () =>
+                  context.read<ComparisonCubit>().removeEntry(entry.id),
+            ),
+          ],
         ),
       ],
     );

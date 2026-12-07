@@ -10,6 +10,7 @@ import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/_app_bar.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/team_detail_page.dart';
+import 'package:pokefinder/src/1_presentation/pages/teams/team_summary_section.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/teams_list_page.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
@@ -35,6 +36,15 @@ const _charmanderEntry = PokemonIndexEntry(
   name: 'charmander',
   detailUrl: 'https://pokeapi.co/api/v2/pokemon/4/',
   types: [PokemonType.fire],
+);
+const _megaVenusaurEntry = PokemonIndexEntry(
+  id: 10033,
+  name: 'venusaur-mega',
+  detailUrl: 'https://pokeapi.co/api/v2/pokemon/10033/',
+  parentSpeciesId: 3,
+  parentSpeciesName: 'venusaur',
+  formCategory: PokemonFormCategory.mega,
+  types: [PokemonType.grass, PokemonType.poison],
 );
 
 void main() {
@@ -249,6 +259,7 @@ void main() {
 
         expect(find.text('Team summary'), findsOneWidget);
         expect(find.text('Type coverage'), findsOneWidget);
+        expect(find.text('No data available'), findsOneWidget);
         expect(find.text('No members yet'), findsOneWidget);
         expect(
           find.text(
@@ -276,10 +287,35 @@ void main() {
           const Offset(0, -500),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Bulbasaur'));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ListTile),
+            matching: find.text('Bulbasaur'),
+          ),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('Detail bulbasaur'), findsOneWidget);
+      });
+    });
+
+    testWidgets('alternate form rows show the parent species dex number', (
+      tester,
+    ) async {
+      await mockNetworkImagesFor(() async {
+        final teamId = teamsCubit.createTeam('Team');
+        teamsCubit.addMember(
+          teamId: teamId,
+          pokemon: _megaVenusaurEntry.summary,
+        );
+        await pumpTeams(
+          tester,
+          router: buildTeamsRouter(initialLocation: AppRoutes.team(teamId)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('#0003'), findsOneWidget);
+        expect(find.text('#10033'), findsNothing);
       });
     });
 
@@ -361,7 +397,20 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('bulbasaur'), findsWidgets);
+        final summary = find.byType(TeamSummarySection);
+        expect(
+          find.descendant(of: summary, matching: find.text('Bulbasaur')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.text(
+              'No internet connection. Please check your network.',
+            ),
+          ),
+          findsOneWidget,
+        );
         expect(find.byTooltip('Retry'), findsOneWidget);
       });
     });
@@ -385,8 +434,8 @@ void main() {
           const Offset(0, -500),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Bulbasaur'), findsOneWidget);
-        expect(find.text('Charmander'), findsOneWidget);
+        expect(find.text('Bulbasaur'), findsWidgets);
+        expect(find.text('Charmander'), findsWidgets);
 
         tester
             .widget<ReorderableListView>(find.byType(ReorderableListView))
@@ -406,8 +455,8 @@ void main() {
               .toList(),
           equals(['charmander', 'bulbasaur']),
         );
-        expect(find.text('Bulbasaur'), findsOneWidget);
-        expect(find.text('Charmander'), findsOneWidget);
+        expect(find.text('Bulbasaur'), findsWidgets);
+        expect(find.text('Charmander'), findsWidgets);
         expect(find.text('Type coverage'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });

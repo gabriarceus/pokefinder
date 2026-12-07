@@ -65,11 +65,24 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: const HomeAppBar(),
       drawer: const HomeDrawer(),
-      body: BlocListener<HomeBloc, HomeBlocState>(
-        listenWhen: (previous, current) =>
-            current.pendingNavigation != null &&
-            previous.pendingNavigation != current.pendingNavigation,
-        listener: (context, state) => _openDetail(state.pendingNavigation!),
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<HomeBloc, HomeBlocState>(
+            listenWhen: (previous, current) =>
+                current.pendingNavigation != null &&
+                previous.pendingNavigation != current.pendingNavigation,
+            listener: (context, state) => _openDetail(state.pendingNavigation!),
+          ),
+          // A `?query=` update on the already mounted route lands on the same
+          // bloc; mirror it in the field without touching a focused input.
+          BlocListener<HomeBloc, HomeBlocState>(
+            listenWhen: (previous, current) =>
+                previous.userInput != current.userInput &&
+                !_focusNode.hasFocus &&
+                _controller.text != current.userInput,
+            listener: (context, state) => _controller.text = state.userInput,
+          ),
+        ],
         child: LayoutBuilder(
           builder: (context, constraints) {
             final pokeballSize = (constraints.maxHeight * 0.25).clamp(

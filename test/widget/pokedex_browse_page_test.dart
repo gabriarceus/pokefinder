@@ -328,6 +328,56 @@ void main() {
     );
 
     testWidgets(
+      'keeps in-progress typing when a stale debounced query arrives',
+      (tester) async {
+        await mockNetworkImagesFor(() async {
+          final state = const PokedexState().copyWith(
+            status: PokedexStatus.success,
+            allEntries: sampleEntries,
+            filteredEntries: sampleEntries,
+          );
+          when(() => bloc.state).thenReturn(state);
+
+          await pumpPage(tester, const Size(400, 800));
+          await tester.pump();
+
+          await tester.enterText(find.byType(TextField), 'pikac');
+          await tester.pump();
+
+          final staleState = state.copyWith(
+            filters: const PokedexFilters(query: 'pika'),
+          );
+          when(() => bloc.state).thenReturn(staleState);
+          streamController.add(staleState);
+          await tester.pump();
+
+          final textField = tester.widget<TextField>(find.byType(TextField));
+          expect(textField.controller?.text, 'pikac');
+        });
+      },
+    );
+
+    testWidgets('the scroll view allows pull-to-refresh on short lists', (
+      tester,
+    ) async {
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(
+          status: PokedexStatus.success,
+          allEntries: sampleEntries,
+          filteredEntries: sampleEntries,
+        ),
+      );
+
+      await pumpPage(tester, const Size(400, 800));
+      await tester.pump();
+
+      final scrollView = tester.widget<CustomScrollView>(
+        find.byType(CustomScrollView),
+      );
+      expect(scrollView.physics, isA<AlwaysScrollableScrollPhysics>());
+    });
+
+    testWidgets(
       'pull to refresh does not throw when widget unmounts during refresh',
       (tester) async {
         await mockNetworkImagesFor(() async {

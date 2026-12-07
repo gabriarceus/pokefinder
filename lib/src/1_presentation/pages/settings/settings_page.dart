@@ -118,6 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Measurement Units
           Padding(
@@ -147,6 +148,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Language
           Padding(
@@ -176,6 +178,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Audio
           Padding(
@@ -204,6 +207,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: History
           Padding(
@@ -227,6 +231,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => _showClearHistoryDialog(context, t),
           ),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Storage & Cache
           Padding(
@@ -243,6 +248,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: About & Attribution
           Padding(

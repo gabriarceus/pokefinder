@@ -35,14 +35,21 @@ class PokedexBrowsePage extends StatefulWidget {
 
 class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
 
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
+  void _unfocusSearch() {
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
   void _onRandomPokemon(BuildContext context, PokedexState state) {
+    _unfocusSearch();
     context.read<PokedexBloc>().add(const PokedexRandomNavigationDoneEvent());
     context.push(AppRoutes.pokemon(state.randomPokemonToNavigate!.name));
   }
@@ -64,9 +71,12 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
     return MultiBlocListener(
       listeners: [
         BlocListener<PokedexBloc, PokedexState>(
+          // A debounced query is already behind the text field: only clear the
+          // field on an external clear, never overwrite active typing.
           listenWhen: (previous, current) =>
               previous.filters.query != current.filters.query &&
-              _searchController.text != current.filters.query,
+              _searchController.text != current.filters.query &&
+              (current.filters.query.isEmpty || !_searchFocusNode.hasFocus),
           listener: (context, state) =>
               _searchController.text = state.filters.query,
         ),
@@ -97,7 +107,10 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
                   isLabelVisible: count > 0,
                   child: const Icon(Icons.compare_arrows_rounded),
                 ),
-                onPressed: () => context.push(AppRoutes.compare),
+                onPressed: () {
+                  _unfocusSearch();
+                  context.push(AppRoutes.compare);
+                },
               ),
             ),
             IconButton(
@@ -117,7 +130,10 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
                   isLabelVisible: count > 0,
                   child: const Icon(Icons.filter_list_rounded),
                 ),
-                onPressed: () => PokedexFilterBottomSheet.show(context),
+                onPressed: () {
+                  _unfocusSearch();
+                  PokedexFilterBottomSheet.show(context);
+                },
               ),
             ),
           ],
@@ -131,6 +147,7 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
                 builder: (context, query) {
                   return TextField(
                     controller: _searchController,
+                    focusNode: _searchFocusNode,
                     decoration: InputDecoration(
                       hintText: t.searchPokedexPlaceholder,
                       prefixIcon: const Icon(Icons.search),
@@ -258,6 +275,7 @@ class _CatalogView extends StatelessWidget {
         builder: (context, constraints) {
           return CustomScrollView(
             key: const PageStorageKey('pokedex_browse_scroll_key'),
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               if (state.isStale)
                 SliverToBoxAdapter(

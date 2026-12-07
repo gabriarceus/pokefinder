@@ -259,6 +259,7 @@ class _TeamMemberTile extends StatelessWidget {
     final t = context.t();
     final entry = member.pokemon.toIndexEntry();
     final displayName = context.translatePokemonIndexEntry(entry);
+    final idDisplay = entry.displayDexNumber;
     return Card(
       child: ListTile(
         leading: member.pokemon.spriteUrl.isNotEmpty
@@ -269,10 +270,11 @@ class _TeamMemberTile extends StatelessWidget {
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) =>
                     const Icon(Icons.catching_pokemon, size: 40),
+                excludeFromSemantics: true,
               )
             : const Icon(Icons.catching_pokemon, size: 40),
         title: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(entry.formattedId),
+        subtitle: Text(idDisplay),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

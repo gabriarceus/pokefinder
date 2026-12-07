@@ -97,6 +97,24 @@ void main() {
       expect(find.text('All Generations'), findsOneWidget);
     });
 
+    testWidgets('shows a progress indicator while type ids load', (
+      tester,
+    ) async {
+      useTallScreen(tester);
+
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(
+          filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+          loadingTypes: {PokemonType.fire},
+        ),
+      );
+
+      await pumpSheet(tester);
+      await tester.pump();
+
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    });
+
     testWidgets(
       'toggling a type filter chip dispatches PokedexTypeFilterToggledEvent',
       (tester) async {

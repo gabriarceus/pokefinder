@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
@@ -63,6 +64,16 @@ class ComparisonDualStats extends StatelessWidget {
     final theme = Theme.of(context);
     final firstTotal = first.stats.reduce((a, b) => a + b);
     final secondTotal = second.stats.reduce((a, b) => a + b);
+    final firstName = context.translatePokemonName(
+      name: first.name,
+      id: first.id,
+      speciesName: first.speciesName,
+    );
+    final secondName = context.translatePokemonName(
+      name: second.name,
+      id: second.id,
+      speciesName: second.speciesName,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,6 +98,7 @@ class ComparisonDualStats extends StatelessWidget {
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '${t.statsMin}: ${format(row.secondMin)} | ${t.statsMax}: ${format(row.secondMax)}',
@@ -97,13 +109,19 @@ class ComparisonDualStats extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                for (final value in [row.firstBase, row.secondBase])
+                for (final (name, value) in [
+                  (firstName, row.firstBase),
+                  (secondName, row.secondBase),
+                ])
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: value / 255.0,
+                        semanticsLabel:
+                            '${statKindLabel(context, row.kind)}, $name',
+                        semanticsValue: format(value),
                         backgroundColor:
                             theme.colorScheme.surfaceContainerHighest,
                         color: statBarColor(value),

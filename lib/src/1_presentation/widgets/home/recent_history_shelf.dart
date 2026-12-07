@@ -26,6 +26,14 @@ class RecentHistoryShelf extends StatelessWidget {
 
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    // Measure a label-sized glyph so nonlinear text scaling still counts.
+    final textScale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
+      1.0,
+      3.0,
+    );
+    // Let the cards and their shelf grow with the text instead of clipping.
+    final shelfHeight = 150.0 + 60.0 * (textScale - 1);
+    final cardWidth = 100.0 + 40.0 * (textScale - 1);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 500),
@@ -68,7 +76,6 @@ class RecentHistoryShelf extends StatelessWidget {
                     );
                   },
                   deleteIcon: const Icon(Icons.close, size: 14),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 );
               }).toList(),
             ),
@@ -97,14 +104,14 @@ class RecentHistoryShelf extends StatelessWidget {
               ],
             ),
             SizedBox(
-              height: 150,
+              height: shelfHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: historyState.recentPokemon.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final item = historyState.recentPokemon[index];
-                  return _RecentPokemonCard(item: item);
+                  return _RecentPokemonCard(item: item, width: cardWidth);
                 },
               ),
             ),
@@ -116,9 +123,10 @@ class RecentHistoryShelf extends StatelessWidget {
 }
 
 class _RecentPokemonCard extends StatelessWidget {
-  const _RecentPokemonCard({required this.item});
+  const _RecentPokemonCard({required this.item, required this.width});
 
   final RecentPokemon item;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +152,7 @@ class _RecentPokemonCard extends StatelessWidget {
             context.push(AppRoutes.pokemon(pokemon.name));
           },
           child: Ink(
-            width: 100,
+            width: width,
             padding: const EdgeInsets.fromLTRB(8, 0, 0, 8),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerLow,
@@ -161,8 +169,11 @@ class _RecentPokemonCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         entry.dexNumberDisplay,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.outline,
+                          color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -186,6 +197,7 @@ class _RecentPokemonCard extends StatelessWidget {
                             pokemon.spriteUrl,
                             fit: BoxFit.contain,
                             errorBuilder: (_, _, _) => placeholder,
+                            excludeFromSemantics: true,
                           )
                         : placeholder,
                   ),

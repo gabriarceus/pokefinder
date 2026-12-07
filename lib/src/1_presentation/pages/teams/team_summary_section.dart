@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
+import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
 import 'package:pokefinder/src/2_application/application.dart';
@@ -69,8 +71,14 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
       for (final load in loads)
         if (load case PokemonLoaded(:final pokemon)) pokemon,
     ];
-    final failed = [for (final load in loads) load is PokemonLoadFailed];
-    final isLoading = loaded.isEmpty && !failed.contains(true);
+    final failures = [
+      for (final load in loads)
+        if (load case PokemonLoadFailed(:final failure)) failure else null,
+    ];
+    final isLoading =
+        widget.members.isNotEmpty &&
+        loaded.isEmpty &&
+        !failures.any((failure) => failure != null);
     // The stored refs are a usable answer only until the fetched members land.
     final coverage = loaded.isEmpty
         ? TeamSummaryHelper.typeCoverage(widget.members)
@@ -100,7 +108,7 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
             const Divider(height: 24),
             Text(t.baseStats, style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 8),
-            _buildStats(context, t, locale, loaded, failed, isLoading),
+            _buildStats(context, t, locale, loaded, failures, isLoading),
           ],
         ),
       ),
@@ -112,7 +120,7 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
     AppLocalizations t,
     String locale,
     List<Pokemon> loaded,
-    List<bool> failed,
+    List<PokemonFailure?> failures,
     bool isLoading,
   ) {
     if (widget.members.isEmpty) return Text(t.statsNotAvailable);
@@ -169,7 +177,7 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
           ),
         ],
         for (var i = 0; i < widget.members.length; i++)
-          if (failed[i])
+          if (failures[i] case final failure?)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Row(
@@ -180,7 +188,25 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
                     color: Theme.of(context).colorScheme.error,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(widget.members[i].pokemon.name)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.translatePokemonIndexEntry(
+                            widget.members[i].pokemon.toIndexEntry(),
+                          ),
+                        ),
+                        Text(
+                          failure.localizedMessage(context),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
                   SizedBox(
                     width: 48,
                     height: 48,

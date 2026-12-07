@@ -16,10 +16,29 @@ import 'package:pokefinder/src/3_domain/helpers/pokemon_route_param_parser.dart'
 /// Global application router instance.
 final GoRouter appRouter = createAppRouter();
 
+/// Turns a `pokefinder://` deep link into its in-app path.
+///
+/// Deep links such as `pokefinder://pokemon/pikachu` parse the first segment as
+/// the URI host, so they would otherwise miss `/pokemon/:nameOrId`. The same
+/// normalization covers the scheme-relative `//pokemon/pikachu` form.
+String? _normalizeDeepLink(Uri uri) {
+  final isAppLink = uri.scheme == 'pokefinder';
+  final isSchemeRelative = !uri.hasScheme && uri.hasAuthority;
+  if (!isAppLink && !isSchemeRelative) return null;
+  final segments = [
+    if (uri.host.isNotEmpty) uri.host,
+    ...uri.pathSegments.where((segment) => segment.isNotEmpty),
+  ];
+  if (segments.isEmpty) return null;
+  final path = '/${segments.join('/')}';
+  return uri.hasQuery ? '$path?${uri.query}' : path;
+}
+
 /// Builds the canonical mobile [GoRouter] configuration for PokéFinder.
 GoRouter createAppRouter({String initialLocation = '/'}) {
   return GoRouter(
     initialLocation: initialLocation,
+    redirect: (context, state) => _normalizeDeepLink(state.uri),
     routes: <RouteBase>[
       GoRoute(
         path: '/',
@@ -34,7 +53,7 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
               final rawParam = state.pathParameters['nameOrId'];
               final validated = parsePokemonRouteParam(rawParam);
               if (validated == null) {
-                return RouteErrorPage(rawParam: rawParam);
+                return const RouteErrorPage();
               }
               final searchQuery = state.uri.queryParameters['search'];
               return PokemonDetailBlocProvider(
@@ -86,7 +105,7 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
             builder: (BuildContext context, GoRouterState state) {
               final teamId = state.pathParameters['teamId'] ?? '';
               if (teamId.isEmpty) {
-                return RouteErrorPage(rawParam: state.uri.path);
+                return const RouteErrorPage();
               }
               return TeamDetailPage(teamId: teamId);
             },
@@ -109,7 +128,7 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
       ),
     ],
     errorBuilder: (BuildContext context, GoRouterState state) {
-      return RouteErrorPage(rawParam: state.uri.path);
+      return const RouteErrorPage();
     },
   );
 }
