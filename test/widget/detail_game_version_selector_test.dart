@@ -13,6 +13,12 @@ void main() {
     await configureDependencies(Environment.dev);
   });
 
+  DetailGameVersionCubit buildCubit() {
+    final cubit = DetailGameVersionCubit();
+    addTearDown(cubit.close);
+    return cubit;
+  }
+
   Future<void> pumpTestWidget(
     WidgetTester tester, {
     required DetailGameVersionCubit cubit,
@@ -32,7 +38,7 @@ void main() {
     testWidgets('renders nothing (shrink) when availableVersions is empty', (
       tester,
     ) async {
-      final cubit = DetailGameVersionCubit();
+      final cubit = buildCubit();
 
       await pumpTestWidget(tester, cubit: cubit);
       await tester.pumpAndSettle();
@@ -44,7 +50,7 @@ void main() {
     testWidgets(
       'renders dropdown with available versions and updates selection',
       (tester) async {
-        final cubit = DetailGameVersionCubit();
+        final cubit = buildCubit();
         final samplePokemon = buildPokemon(
           moves: [
             const PokemonMove(
@@ -97,7 +103,7 @@ void main() {
     testWidgets('encounter versions are included in the available list', (
       tester,
     ) async {
-      final cubit = DetailGameVersionCubit();
+      final cubit = buildCubit();
       final samplePokemon = buildPokemon(moves: const []);
 
       cubit.initialize(
@@ -125,7 +131,7 @@ void main() {
     testWidgets(
       'keeps a 48 dp target and merges the label for screen readers',
       (tester) async {
-        final cubit = DetailGameVersionCubit();
+        final cubit = buildCubit();
         cubit.initialize(
           buildPokemon(
             moves: const [

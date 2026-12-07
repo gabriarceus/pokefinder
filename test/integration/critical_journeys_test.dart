@@ -30,27 +30,9 @@ import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
 import 'package:pokefinder/src/3_domain/value_objects/pokemon_name.dart';
 
 import '../fixtures/pokemon_fixture.dart';
+import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockPokemonRepository extends Mock implements IPokemonRepository {}
-
-class _InMemoryStorage implements Storage {
-  final Map<String, dynamic> _entries = {};
-
-  @override
-  dynamic read(String key) => _entries[key];
-
-  @override
-  Future<void> write(String key, dynamic value) async => _entries[key] = value;
-
-  @override
-  Future<void> delete(String key) async => _entries.remove(key);
-
-  @override
-  Future<void> clear() async => _entries.clear();
-
-  @override
-  Future<void> close() async {}
-}
 
 const _megaForm = PokemonForm(
   name: 'venusaur-mega',
@@ -88,10 +70,10 @@ void main() {
   });
 
   late _MockPokemonRepository repository;
-  late _InMemoryStorage storage;
+  late InMemoryHydratedStorage storage;
 
   setUp(() async {
-    storage = _InMemoryStorage();
+    storage = InMemoryHydratedStorage();
     HydratedBloc.storage = storage;
 
     await configureDependencies(Environment.dev);
@@ -133,23 +115,20 @@ void main() {
     ).thenAnswer((_) async => const Right(1024));
   });
 
-  /// Lets the mocked image requests complete, then drives frames until the
-  /// tree is quiet.
+  /// Drives frames until the tree is quiet.
   ///
   /// `pumpAndSettle` cannot be used once the detail screen is on the stack: it
   /// keeps an indeterminate `CircularProgressIndicator` mounted, so a frame is
-  /// always scheduled and `pumpAndSettle` never returns. This pumps a
-  /// bounded number of frames instead.
+  /// always scheduled and `pumpAndSettle` never returns. This pumps a bounded
+  /// number of frames instead; the mocked repository and image futures resolve
+  /// through microtasks, so no real-time sleep is needed.
   Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
     for (var i = 0; i < 40; i++) {
-      if (!tester.binding.hasScheduledFrame) break;
       await tester.pump(const Duration(milliseconds: 100));
+      if (!tester.binding.hasScheduledFrame) {
+        await tester.pump();
+        if (!tester.binding.hasScheduledFrame) break;
+      }
     }
   }
 
@@ -193,11 +172,10 @@ void main() {
       await tester.enterText(textFieldFinder, 'pikachu');
       await settle(tester);
 
-      // Tap search button
-      final searchButtonFinder = find.widgetWithText(FilledButton, 'Search');
-      expect(searchButtonFinder, findsOneWidget);
+      // Submit from the keyboard, as a user would: the autocomplete overlay
+      // otherwise covers the Search button and would swallow its tap.
       await mockNetworkImagesFor(() async {
-        await tester.tap(searchButtonFinder, warnIfMissed: false);
+        await tester.testTextInput.receiveAction(TextInputAction.search);
         await settle(tester);
       });
 
@@ -754,7 +732,18 @@ void main() {
       // Verifies settings page is now in Italian
       expect(find.text('Impostazioni'), findsOneWidget);
 
-      // Simulate app restart: mount a brand-new router and widget tree using same Hydrated storage
+      final previousCubit = getIt<LanguageCubit>();
+      expect(previousCubit.state.languageId, Language.italian.id);
+
+      // Simulate a cold start: rebuild the object graph while keeping the same
+      // hydrated storage, so a fresh LanguageCubit must read the persisted id.
+      await configureDependencies(Environment.dev);
+      expect(identical(HydratedBloc.storage, storage), isTrue);
+      final freshCubit = getIt<LanguageCubit>();
+      expect(identical(previousCubit, freshCubit), isFalse);
+      expect(freshCubit.state.languageId, Language.italian.id);
+
+      // Mount a brand-new router and widget tree on the fresh graph.
       await mockNetworkImagesFor(() async {
         final freshRouter = createAppRouter(
           initialLocation: AppRoutes.settings,
@@ -785,10 +774,10 @@ void main() {
         150,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(
-        find.widgetWithText(FilledButton, 'Clear'),
-        warnIfMissed: false,
-      );
+      final clearButton = find.widgetWithText(FilledButton, 'Clear');
+      await tester.ensureVisible(clearButton);
+      await tester.pump();
+      await tester.tap(clearButton);
       await settle(tester);
 
       expect(
@@ -809,6 +798,30 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.text('Cache cleared successfully'), findsOneWidget);
       verify(() => repository.clearCache()).called(1);
+    });
+  });
+
+  group('Journey 9: Shared deep link opens detail', () {
+    testWidgets('pokefinder://pokemon/pikachu opens the detail route', (
+      tester,
+    ) async {
+      final pikachu = buildPokemon(
+        id: 25,
+        name: 'pikachu',
+        type1: PokemonType.electric,
+      );
+      when(
+        () => repository.getPokemon(any()),
+      ).thenAnswer((_) async => Right(pikachu));
+
+      await pumpAppWithRouter(
+        tester,
+        initialLocation: 'pokefinder://pokemon/pikachu',
+      );
+
+      expect(find.byType(PokemonDetailPage), findsOneWidget);
+      expect(find.text('Pikachu'), findsOneWidget);
+      expect(find.text('#025'), findsOneWidget);
     });
   });
 }

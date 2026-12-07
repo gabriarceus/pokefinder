@@ -3,6 +3,29 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+/// The Dart executable that runs the release script.
+///
+/// Under `flutter test` the host process is `flutter_tester`, which cannot run
+/// a script, so it is resolved to the Dart SDK that ships with the same Flutter
+/// installation. Other test hosts already run on Dart.
+String _dartExecutable() {
+  final resolved = Platform.resolvedExecutable;
+  if (p.basenameWithoutExtension(resolved) != 'flutter_tester') {
+    return resolved;
+  }
+  final cacheDir = p.normalize(p.join(p.dirname(resolved), '..', '..', '..'));
+  final dart = p.join(
+    cacheDir,
+    'dart-sdk',
+    'bin',
+    Platform.isWindows ? 'dart.exe' : 'dart',
+  );
+  if (!File(dart).existsSync()) {
+    throw StateError('Dart SDK not found at $dart');
+  }
+  return dart;
+}
+
 void main() {
   group('post_build.dart release script', () {
     late Directory tempDir;
@@ -27,7 +50,7 @@ void main() {
 
     Future<ProcessResult> runScript(Directory dir) {
       return Process.run(
-        'dart',
+        _dartExecutable(),
         ['--packages=$packageConfig', scriptPath],
         workingDirectory: dir.path,
         runInShell: true,

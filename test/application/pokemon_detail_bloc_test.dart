@@ -549,6 +549,16 @@ void main() {
         (bloc.state as PokemonDetailSuccess).formDetails,
         PokemonFormDetails.fromPokemon(pokemon),
       );
+      // The initial fetch and the reselect both requested the base form.
+      verify(
+        () => repository.getPokemon(
+          any(
+            that: predicate<PokemonName>(
+              (name) => name.rightOrCrash() == pokemon.name,
+            ),
+          ),
+        ),
+      ).called(2);
       verify(
         () => repository.getPokemon(
           any(

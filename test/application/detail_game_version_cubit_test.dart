@@ -22,7 +22,7 @@ void main() {
     });
 
     test(
-      'initialize extracts unique game versions from pokemon moves, encounters, and items',
+      'initialize extracts unique game versions from moves, encounters, and items',
       () {
         final pokemon = buildPokemon(
           moves: [
@@ -32,6 +32,9 @@ void main() {
               learnMethod: 'level-up',
               versionGroup: 'red-blue',
             ),
+          ],
+          heldItems: const [
+            PokemonHeldItem(name: 'light-ball', rarity: 5, version: 'gold'),
           ],
         );
 
@@ -46,7 +49,7 @@ void main() {
 
         expect(
           cubit.state.availableVersions,
-          containsAll(['red', 'blue', 'yellow']),
+          containsAll(['red', 'blue', 'yellow', 'gold']),
         );
       },
     );

@@ -28,9 +28,9 @@ const _charizard = PokemonIndexEntry(
   types: [PokemonType.fire, PokemonType.flying],
 );
 const _charizardMegaX = PokemonIndexEntry(
-  id: 6,
+  id: 10034,
   name: 'charizard-mega-x',
-  detailUrl: 'https://pokeapi.co/api/v2/pokemon/6/',
+  detailUrl: 'https://pokeapi.co/api/v2/pokemon/10034/',
   types: [PokemonType.fire, PokemonType.dragon],
 );
 

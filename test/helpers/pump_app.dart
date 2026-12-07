@@ -94,7 +94,9 @@ extension PumpApp on WidgetTester {
   /// the app cubits, the app themes and the localizations for [locale].
   ///
   /// Uses [cubits] when given; otherwise builds a [TestAppCubits] and closes
-  /// it at the end of the test. [builder] is passed to the `MaterialApp`, for
+  /// it at the end of the test. Without [cubits], a fresh
+  /// [InMemoryHydratedStorage] is installed first so persisted state cannot
+  /// leak between tests. [builder] is passed to the `MaterialApp`, for
   /// example to override the `MediaQuery`. Pumps one frame; settling is up to
   /// the test.
   Future<void> pumpApp({
@@ -109,6 +111,8 @@ extension PumpApp on WidgetTester {
       (home == null) != (router == null),
       'Pass exactly one of home or router.',
     );
+    // Default cubits must never inherit state written by an earlier test.
+    if (cubits == null) HydratedBloc.storage = InMemoryHydratedStorage();
     final appCubits = cubits ?? TestAppCubits();
     if (cubits == null) addTearDown(appCubits.close);
 

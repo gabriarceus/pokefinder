@@ -31,7 +31,7 @@ void main() {
       ]) {
         expect(
           File(path).readAsStringSync(),
-          contains('sanitizeQueryForLog('),
+          matches(RegExp(r'sanitizeQueryForLog\s*\(')),
           reason: path,
         );
       }
@@ -83,10 +83,26 @@ void main() {
       expect(manifestFile.existsSync(), isTrue);
 
       final content = manifestFile.readAsStringSync();
-      expect(content.contains('android:usesCleartextTraffic'), isFalse);
-      expect(content.contains('android.permission.WAKE_LOCK'), isFalse);
-      expect(content.contains('android.permission.INTERNET'), isTrue);
-      expect(content.contains('android:label="@string/app_name"'), isTrue);
+      expect(
+        RegExp(r'android:usesCleartextTraffic\s*=').hasMatch(content),
+        isFalse,
+      );
+      expect(
+        RegExp(
+          r'<uses-permission\s+android:name="android\.permission\.WAKE_LOCK"\s*/>',
+        ).hasMatch(content),
+        isFalse,
+      );
+      expect(
+        RegExp(
+          r'<uses-permission\s+android:name="android\.permission\.INTERNET"\s*/>',
+        ).hasMatch(content),
+        isTrue,
+      );
+      expect(
+        RegExp(r'android:label="@string/app_name"').hasMatch(content),
+        isTrue,
+      );
     });
 
     test('Android adaptive icons reference separate foreground drawable', () {
@@ -117,10 +133,19 @@ void main() {
       expect(plistFile.existsSync(), isTrue);
 
       final content = plistFile.readAsStringSync();
-      expect(content.contains('NSMicrophoneUsageDescription'), isFalse);
-      expect(content.contains('NSLocalNetworkUsageDescription'), isFalse);
-      expect(content.contains('NSAllowsArbitraryLoads'), isFalse);
-      expect(content.contains('<string>audio</string>'), isFalse);
+      expect(
+        RegExp(r'<key>NSMicrophoneUsageDescription</key>').hasMatch(content),
+        isFalse,
+      );
+      expect(
+        RegExp(r'<key>NSLocalNetworkUsageDescription</key>').hasMatch(content),
+        isFalse,
+      );
+      expect(
+        RegExp(r'<key>NSAllowsArbitraryLoads</key>').hasMatch(content),
+        isFalse,
+      );
+      expect(RegExp(r'<string>audio</string>').hasMatch(content), isFalse);
     });
 
     test('iOS flavors set display names and declare Italian localization', () {
@@ -222,17 +247,22 @@ void main() {
     test('Android release signing fails fast without a complete keystore', () {
       final content = File('android/app/build.gradle').readAsStringSync();
       expect(
-        content,
-        contains('if (prodReleaseRequested && !hasReleaseSigning)'),
+        RegExp(
+          r'if\s*\(\s*prodReleaseRequested\s*&&\s*!hasReleaseSigning\s*\)',
+        ).hasMatch(content),
+        isTrue,
       );
-      expect(content, contains('file(releaseStoreFile).exists()'));
-      expect(content, contains('GradleException'));
       expect(
-        content,
-        contains(
-          'signingConfig hasReleaseSigning ? signingConfigs.release '
-          ': signingConfigs.debug',
-        ),
+        RegExp(r'file\(\s*releaseStoreFile\s*\)\.exists\(\)').hasMatch(content),
+        isTrue,
+      );
+      expect(RegExp(r'GradleException').hasMatch(content), isTrue);
+      expect(
+        RegExp(
+          r'signingConfig\s+hasReleaseSigning\s*\?\s*signingConfigs\.release\s*'
+          r':\s*signingConfigs\.debug',
+        ).hasMatch(content),
+        isTrue,
       );
     });
 
@@ -240,8 +270,41 @@ void main() {
       final content = File(
         'android/app/src/main/AndroidManifest.xml',
       ).readAsStringSync();
-      expect(content, contains('<data android:scheme="https"/>'));
-      expect(content, contains('android.intent.action.VIEW'));
+      expect(
+        RegExp(
+          r'<intent>\s*<action\s+android:name="android\.intent\.action\.VIEW"\s*/>'
+          r'\s*<data\s+android:scheme="https"\s*/>\s*</intent>',
+        ).hasMatch(content),
+        isTrue,
+      );
+    });
+
+    test('Android declares the pokefinder deep-link scheme', () {
+      final content = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+      final filters = RegExp(
+        r'<intent-filter>([\s\S]*?)</intent-filter>',
+      ).allMatches(content);
+      final hasDeepLinkFilter = filters.any((match) {
+        final body = match.group(1)!;
+        return body.contains('android.intent.action.VIEW') &&
+            body.contains('android.intent.category.BROWSABLE') &&
+            RegExp(r'<data\s+android:scheme="pokefinder"\s*/>').hasMatch(body);
+      });
+      expect(hasDeepLinkFilter, isTrue);
+    });
+
+    test('iOS declares the pokefinder deep-link scheme', () {
+      final content = File('ios/Runner/Info.plist').readAsStringSync();
+      expect(
+        RegExp(
+          r'<key>CFBundleURLSchemes</key>\s*<array>\s*'
+          r'<string>pokefinder</string>',
+          dotAll: true,
+        ).hasMatch(content),
+        isTrue,
+      );
     });
 
     test('Android no longer enables Jetifier', () {

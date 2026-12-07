@@ -20,10 +20,13 @@ void main() {
         'sword',
         'shield',
       ]);
-      expect(
-        GameVersionMappings.versionGroupFor('the-isle-of-armor-sword'),
-        'the-isle-of-armor',
-      );
+      expect(GameVersionMappings.versionsForGroup('the-isle-of-armor'), [
+        'the-isle-of-armor-sword',
+        'the-isle-of-armor-shield',
+      ]);
+      expect(GameVersionMappings.versionsForGroup('unknown-group'), [
+        'unknown-group',
+      ]);
     });
 
     test('keeps canonical versions immutable and in release order', () {

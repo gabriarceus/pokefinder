@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
@@ -14,6 +15,7 @@ import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dar
 import 'package:pokefinder/src/1_presentation/widgets/detail/sprite_box_image.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+import 'package:pokefinder/src/4_repository/services/cry_audio_controller_impl.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockCryAudioController extends Mock implements CryAudioController {}
@@ -201,6 +203,13 @@ void main() {
       getIt<PreferencesCubit>()
         ..setAutoPlayCry(true)
         ..setCryVolume(0.5);
+    });
+
+    tearDown(() {
+      getIt.unregister<CryAudioController>();
+      getIt.registerFactory<CryAudioController>(
+        () => JustAudioCryController(getIt<EnLogger>()),
+      );
     });
 
     testWidgets(

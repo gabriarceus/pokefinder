@@ -73,9 +73,10 @@ void main() {
       },
     );
 
-    test('toggleFavorite replaces the stored summary for an existing id', () {
+    test('toggleFavorite adds a favorite and addFavorite replaces it', () {
       final cubit = buildCubit();
-      cubit.addFavorite(_summary(25, 'pikachu', types: const []));
+      cubit.toggleFavorite(_summary(25, 'pikachu', types: const []));
+      expect(cubit.isFavorite(25), isTrue);
 
       // A shiny form of the same species is the same favorite, not a duplicate.
       cubit.addFavorite(

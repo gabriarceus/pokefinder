@@ -103,9 +103,10 @@ void main() {
         ).thenAnswer((_) async => const Right(0));
 
         final cubit = buildCubit();
-        await cubit.clearCache();
+        final cleared = await cubit.clearCache();
         await pumpEventQueue();
 
+        expect(cleared, isTrue);
         expect(cubit.state.cacheSizeBytes, equals(0));
         verify(() => repository.clearCache()).called(1);
         verify(() => repository.getCacheSize()).called(1);
@@ -122,9 +123,10 @@ void main() {
 
       final cubit = buildCubit();
       await cubit.refreshCacheSize();
-      await cubit.clearCache();
+      final cleared = await cubit.clearCache();
       await pumpEventQueue();
 
+      expect(cleared, isFalse);
       expect(cubit.state.cacheSizeBytes, equals(2048));
       // The refresh after a failed clear must not run.
       verify(() => repository.getCacheSize()).called(1);
@@ -180,13 +182,6 @@ void main() {
     });
 
     test('persists state across cubit restarts', () async {
-      when(
-        () => repository.getCacheSize(),
-      ).thenAnswer((_) async => const Right(0));
-      when(
-        () => repository.clearCache(),
-      ).thenAnswer((_) async => const Right(unit));
-
       final cubit1 = buildCubit();
       cubit1.setThemeMode(ThemeMode.light);
       cubit1.setUnitSystem(UnitSystem.imperial);
