@@ -55,16 +55,11 @@ final class PokemonDetailSuccess extends PokemonDetailState {
   /// Summary of the active Pokémon, including its exact identity and lineage.
   PokemonSummary get summary {
     final form = formDetails;
-    final types = form.type1 != null
-        ? [form.type1, form.type2]
-        : [pokemon.type1, pokemon.type2];
     return PokemonSummary(
       id: form.id,
       name: form.name,
-      spriteUrl: form.artworkDefault.isNotEmpty
-          ? form.artworkDefault
-          : pokemon.sprite,
-      types: types.whereType<PokemonType>().toList(),
+      spriteUrl: form.artworkDefault,
+      types: [form.type1, form.type2].whereType<PokemonType>().toList(),
       parentSpeciesId: PokemonFormClassifier.resolveParentSpeciesId(
         pokemon.name,
         id: pokemon.id,
@@ -80,7 +75,7 @@ final class PokemonDetailSuccess extends PokemonDetailState {
 
   PokemonDetailSuccess copyWith({
     Pokemon? pokemon,
-    List<PokemonEncounter>? encounters,
+    Object? encounters = _unset,
     bool? isLoadingForm,
     bool? isLoadingEncounters,
     Object? formFailure = _unset,
@@ -89,7 +84,9 @@ final class PokemonDetailSuccess extends PokemonDetailState {
   }) {
     return PokemonDetailSuccess(
       pokemon: pokemon ?? this.pokemon,
-      encounters: encounters ?? this.encounters,
+      encounters: identical(encounters, _unset)
+          ? this.encounters
+          : encounters as List<PokemonEncounter>?,
       isLoadingForm: isLoadingForm ?? this.isLoadingForm,
       isLoadingEncounters: isLoadingEncounters ?? this.isLoadingEncounters,
       formFailure: identical(formFailure, _unset)

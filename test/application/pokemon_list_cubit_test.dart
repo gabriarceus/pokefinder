@@ -87,6 +87,78 @@ void main() {
     expect(cubit.state, [PokemonLoaded(mew)]);
   });
 
+  test('a stale retry cannot overwrite a newer result', () async {
+    final stale = Completer<Either<PokemonFailure, Pokemon>>();
+    final fresh = Completer<Either<PokemonFailure, Pokemon>>();
+    var calls = 0;
+    when(
+      () => repository.getPokemon(any()),
+    ).thenAnswer((_) => ++calls == 1 ? stale.future : fresh.future);
+    final bulbasaur = buildPokemon();
+
+    cubit.load(['bulbasaur']);
+    cubit.retry(0);
+
+    stale.complete(left(const NetworkUnavailableFailure('offline')));
+    await pumpEventQueue();
+    expect(cubit.state, [const PokemonLoading()]);
+
+    fresh.complete(right(bulbasaur));
+    await pumpEventQueue();
+    expect(cubit.state, [PokemonLoaded(bulbasaur)]);
+  });
+
+  test(
+    'a stale result after removing and re-adding a name is dropped',
+    () async {
+      final stale = Completer<Either<PokemonFailure, Pokemon>>();
+      final fresh = Completer<Either<PokemonFailure, Pokemon>>();
+      var calls = 0;
+      when(
+        () => repository.getPokemon(any()),
+      ).thenAnswer((_) => ++calls == 1 ? stale.future : fresh.future);
+      final bulbasaur = buildPokemon();
+
+      cubit.load(['bulbasaur']);
+      cubit.load(const []);
+      cubit.load(['bulbasaur']);
+
+      fresh.complete(right(bulbasaur));
+      await pumpEventQueue();
+      expect(cubit.state, [PokemonLoaded(bulbasaur)]);
+
+      stale.complete(left(const NetworkUnavailableFailure('offline')));
+      await pumpEventQueue();
+
+      expect(cubit.state, [PokemonLoaded(bulbasaur)]);
+    },
+  );
+
+  test('a completion for a removed name does not emit', () async {
+    final pending = Completer<Either<PokemonFailure, Pokemon>>();
+    final mew = buildPokemon(id: 151, name: 'mew');
+    when(() => repository.getPokemon(any())).thenAnswer((invocation) {
+      final name = (invocation.positionalArguments.first as PokemonName)
+          .rightOrCrash();
+      return name == 'mew' ? Future.value(right(mew)) : pending.future;
+    });
+
+    final emitted = <List<PokemonLoad>>[];
+    final subscription = cubit.stream.listen(emitted.add);
+
+    cubit.load(['bulbasaur']);
+    cubit.load(['mew']);
+    await pumpEventQueue();
+    final emitsBefore = emitted.length;
+
+    pending.complete(right(buildPokemon()));
+    await pumpEventQueue();
+    await subscription.cancel();
+
+    expect(emitted.length, emitsBefore);
+    expect(cubit.state, [PokemonLoaded(mew)]);
+  });
+
   test(
     'reordering or removing names keeps their results without reloading',
     () async {

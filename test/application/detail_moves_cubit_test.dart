@@ -147,6 +147,44 @@ void main() {
       cubit.close();
     });
 
+    test('a filter change emits once', () async {
+      final cubit = DetailMovesCubit(
+        moves: moves,
+        moveName: moveName,
+        logger: logger,
+      );
+      final emitted = <DetailMovesState>[];
+      final subscription = cubit.stream.listen(emitted.add);
+
+      cubit.selectGameVersion('diamond');
+      cubit.updateSearchQuery('tack');
+      cubit.updateSelectedMethod('level-up');
+      await pumpEventQueue();
+      await subscription.cancel();
+
+      expect(emitted.length, 3);
+      cubit.close();
+    });
+
+    test('copyWith can clear selectedVersionGroup', () {
+      const state = DetailMovesState(
+        searchQuery: '',
+        selectedMethod: DetailMovesCubit.allMethodsFilter,
+        selectedVersionGroup: 'platinum',
+        filteredMoves: [],
+        availableMethods: [DetailMovesCubit.allMethodsFilter],
+      );
+
+      expect(
+        state.copyWith(selectedVersionGroup: null).selectedVersionGroup,
+        isNull,
+      );
+      expect(
+        state.copyWith(filteredMoves: const []).selectedVersionGroup,
+        'platinum',
+      );
+    });
+
     test('search query also matches the resolved display name', () {
       const labelledResolver = MoveNameResolver(_labelledDisplayName);
       final cubit = DetailMovesCubit(
@@ -255,6 +293,35 @@ void main() {
       }
 
       expect(orderOf(mixedMoves.reversed.toList()), orderOf(mixedMoves));
+    });
+
+    test('duplicate names at level 0 keep the same method in any order', () {
+      const machine = PokemonMove(
+        name: 'flash',
+        levelLearnedAt: 0,
+        learnMethod: 'machine',
+        versionGroup: 'diamond-pearl',
+      );
+      const egg = PokemonMove(
+        name: 'flash',
+        levelLearnedAt: 0,
+        learnMethod: 'egg',
+        versionGroup: 'diamond-pearl',
+      );
+
+      String methodOf(List<PokemonMove> input) {
+        final cubit = DetailMovesCubit(
+          moves: input,
+          moveName: moveName,
+          logger: logger,
+        );
+        final method = cubit.state.filteredMoves.single.learnMethod;
+        cubit.close();
+        return method;
+      }
+
+      expect(methodOf([machine, egg]), 'machine');
+      expect(methodOf([egg, machine]), 'machine');
     });
 
     test('ties on level are broken by display name, not by slug', () {

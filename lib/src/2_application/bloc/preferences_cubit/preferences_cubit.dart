@@ -65,6 +65,7 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
   static const _prefix = 'PreferencesCubit';
   final EnLogger _logger;
   final IPokemonRepository _repository;
+  int _cacheGeneration = 0;
 
   /// Sets the application theme mode.
   void setThemeMode(ThemeMode mode) {
@@ -94,8 +95,12 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
   }
 
   /// Refreshes the approximate cache size.
+  ///
+  /// A refresh started before [clearCache] cannot overwrite the cleared size.
   Future<void> refreshCacheSize() async {
+    final generation = ++_cacheGeneration;
     final result = await _repository.getCacheSize();
+    if (isClosed || generation != _cacheGeneration) return;
     result.fold(
       (failure) =>
           _logger.error('Failed to get cache size: $failure', prefix: _prefix),
@@ -109,12 +114,15 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
   Future<bool> clearCache() async {
     _logger.info('Clearing application cache', prefix: _prefix);
     final result = await _repository.clearCache();
+    if (isClosed) return false;
     return result.fold(
       (failure) {
         _logger.error('Failed to clear cache: $failure', prefix: _prefix);
         return false;
       },
       (_) async {
+        // Invalidate refreshes still holding a pre-clear byte count.
+        _cacheGeneration++;
         emit(state.copyWith(cacheSizeBytes: 0));
         await refreshCacheSize();
         return true;

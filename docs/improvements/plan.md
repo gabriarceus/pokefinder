@@ -410,6 +410,30 @@ Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.
 - **Deviations from plan:** None. Coverage was run even though no coverage/script file changed.
 - **Commit:** the single local commit on `feat/improvements` whose subject is "Harden cry playback and persisted state parsing" (SHA visible in `git log`, not self-referenceable).
 
+### Checkpoint 3 — Application Concurrency, State Hygiene, and Logging Privacy (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `f446e28`; working tree clean.
+- **What was done:**
+  - `PreferencesCubit`: shared generation counter invalidates a slow `refreshCacheSize()` after a successful `clearCache()`, so the stale byte count cannot overwrite `0`; `isClosed` guards after every `await`.
+  - `PokemonListCubit`: per-name request tokens drop stale retry/remove+re-add completions; `_setAll()` returns early when the name is no longer listed, avoiding spurious emissions.
+  - `LoadCubit`: entry `isClosed` check plus a generation counter so overlapping retries cannot replace a newer success with a stale failure.
+  - `PokedexBloc` and `HomeBloc`: index handlers registered with `restartable()` and guarded with `if (emit.isDone) return;` after `await`.
+  - `PokemonFormDetailsCubit`: `isClosed` entry guard and per-call/state deduplication, so loaded or repeated forms are requested once.
+  - `PokemonDetailSuccess.encounters` and `DetailMovesState.selectedVersionGroup` now support the `_unset` sentinel; `PokemonDetailSuccess.summary` drops redundant fallbacks.
+  - `DetailMovesCubit` combines filter update and filtering into one emit per interaction; duplicate moves at level 0 use learn-method rank for an input-order-independent choice.
+  - `PokemonDetailBloc` event handlers made private; `PokemonDetailEvent` converted to a sealed `Equatable` hierarchy.
+  - Logging privacy: `TeamsCubit` team names and `PokedexBloc` queries pass through `sanitizeQueryForLog`, `LoggingInterceptor` truncates verbose headers and logs `err.message ?? err.type.name`; `docs/logging_policy.md` prefix wording corrected.
+  - Import narrowing: five pure cubits use `package:bloc/bloc.dart`; `LanguageCubit` uses `dart:ui`.
+  - 22 tests cover the new races, single-emission/order-independent move filtering, sentinels, call-site sanitizer wiring and header/error truncation.
+- **Changed files:**
+  - `lib/`: `src/2_application/bloc/{preferences,pokemon_list,load}_cubit/*.dart`, `src/2_application/bloc/{pokedex,home}_bloc/*.dart`, `src/2_application/bloc/pokemon_form_details_cubit/*.dart`, `src/2_application/bloc/detail_bloc/{detail_bloc,detail_event,detail_moves_cubit,detail_state}.dart`, `src/2_application/bloc/{teams,comparison,detail_game_version,language}_cubit/*.dart`, `src/4_repository/interceptors/logging_interceptor.dart`.
+  - `test/`: `application/{preferences_cubit,pokemon_list_cubit,load_cubit,pokedex_bloc,home_bloc,pokemon_form_details_cubit,detail_moves_cubit,detail_state}_test.dart`, `release_hardening_test.dart`.
+  - `docs/`: `logging_policy.md`, `improvements/plan.md` (progress log).
+- **Verification output:** `fvm dart format` on all 24 touched Dart files; `fvm flutter analyze --fatal-infos` → No issues found; `fvm flutter test` → 782/782 passed (760 baseline + 22 new); `bash scripts/coverage.sh 70` → 88.5% total line coverage. No ARB or codegen changes, so `gen-l10n` and `build_runner` were not needed.
+- **Review outcome:** Independent fresh-context subagent review: no Blocker/Major findings, 3 Minor test gaps and 2 optional nits. Fixed: removed the non-discriminating Pokedex close test, added the `PokemonListCubit` remove+re-add race test, added the repeated-form intra-call test, added a release-hardening guard that the sanitizer is wired at the `TeamsCubit`/`PokedexBloc` call sites, and moved the `PreferencesCubit` generation bump into the successful-clear branch so a failed clear no longer discards an in-flight refresh.
+- **Deviations from plan:** None. Coverage was run even though no coverage/script file changed.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Harden application concurrency, state hygiene and log privacy" (SHA visible in `git log`, not self-referenceable).
+
 <!--
 Template for each checkpoint session:
 

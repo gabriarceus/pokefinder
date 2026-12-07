@@ -38,5 +38,23 @@ void main() {
       );
       expect(state.copyWith(isLoadingForm: false).formFailure, same(failure));
     });
+
+    test('copyWith(encounters: null) clears loaded encounters', () {
+      final state = PokemonDetailSuccess(
+        pokemon: _fakePokemon,
+        encounters: const [],
+      );
+
+      expect(state.copyWith(encounters: null).encounters, isNull);
+    });
+
+    test('copyWith() without encounters preserves them', () {
+      final state = PokemonDetailSuccess(
+        pokemon: _fakePokemon,
+        encounters: const [],
+      );
+
+      expect(state.copyWith(isLoadingForm: false).encounters, const []);
+    });
   });
 }

@@ -1,6 +1,6 @@
+import 'package:bloc/bloc.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/2_application/bloc/pokemon_load/pokemon_load.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';

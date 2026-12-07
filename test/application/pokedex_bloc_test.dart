@@ -146,6 +146,33 @@ void main() {
     });
   });
 
+  test('an older fetch cannot overwrite a newer one', () async {
+    final stale = Completer<Either<PokemonFailure, PokemonIndex>>();
+    var calls = 0;
+    when(
+      () =>
+          repository.getPokemonIndex(forceRefresh: any(named: 'forceRefresh')),
+    ).thenAnswer(
+      (_) => ++calls == 1
+          ? stale.future
+          : Future.value(Right((entries: sampleEntries, isStale: false))),
+    );
+
+    bloc.add(const PokedexFetchIndexEvent());
+    await pumpEventQueue();
+    bloc.add(const PokedexFetchIndexEvent(forceRefresh: true));
+    await pumpEventQueue();
+    expect(bloc.state.allEntries, sampleEntries);
+    expect(bloc.state.isRefreshing, isFalse);
+
+    stale.complete(
+      const Right((entries: <PokemonIndexEntry>[], isStale: false)),
+    );
+    await pumpEventQueue();
+
+    expect(bloc.state.allEntries, sampleEntries);
+  });
+
   test(
     'a refresh served from the offline copy marks the state stale',
     () async {

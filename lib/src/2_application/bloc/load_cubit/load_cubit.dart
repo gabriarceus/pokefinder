@@ -1,6 +1,6 @@
+import 'package:bloc/bloc.dart';
 import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 
@@ -12,11 +12,14 @@ class LoadCubit<T> extends Cubit<LoadState<T>> {
 
   final Future<Either<PokemonFailure, T>> Function() _loader;
   final EnLogger _logger;
+  int _generation = 0;
 
   Future<void> load() async {
+    if (isClosed) return;
+    final generation = ++_generation;
     emit(LoadInProgress<T>());
     final result = await _loader();
-    if (isClosed) return;
+    if (isClosed || generation != _generation) return;
 
     result.fold((failure) {
       _logger.error('Failed to load $T: ${failure.message}', prefix: _prefix);

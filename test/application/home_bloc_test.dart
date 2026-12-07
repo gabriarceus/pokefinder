@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +85,28 @@ void main() {
         expect(bloc.state.searchFailure, isNull);
       },
     );
+
+    test('an older failure cannot overwrite a newer success', () async {
+      final stale = Completer<Either<PokemonFailure, PokemonIndex>>();
+      var calls = 0;
+      when(() => pokemonRepository.getPokemonIndex()).thenAnswer(
+        (_) => ++calls == 1
+            ? stale.future
+            : Future.value(const Right((entries: entries, isStale: false))),
+      );
+
+      bloc.add(LoadIndex());
+      await pumpEventQueue();
+      bloc.add(LoadIndex());
+      await pumpEventQueue();
+      expect(bloc.state.pokemonIndex, entries);
+
+      stale.complete(left(const UnexpectedFailure('offline')));
+      await pumpEventQueue();
+
+      expect(bloc.state.indexFailure, isNull);
+      expect(bloc.state.pokemonIndex, entries);
+    });
   });
 
   group('search submission', () {

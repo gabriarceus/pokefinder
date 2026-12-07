@@ -24,7 +24,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
   }) : _searchDebounce =
            searchDebounceDuration ?? const Duration(milliseconds: 250),
        super(const PokedexState()) {
-    on<PokedexFetchIndexEvent>(_onFetchIndex);
+    on<PokedexFetchIndexEvent>(_onFetchIndex, transformer: restartable());
     on<PokedexSearchQueryChangedEvent>(
       _onSearchQueryChanged,
       transformer: restartable(),
@@ -85,7 +85,14 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
   /// Emits [filters] with the entries they select.
   void _applyFilters(Emitter<PokedexState> emit, PokedexFilters filters) {
     if (filters == state.filters) return;
-    _logger.info('Filters changed: $filters', prefix: _prefix);
+    _logger.info(
+      'Filters changed: query=${sanitizeQueryForLog(filters.query)}, '
+      'types=${filters.selectedTypes.map((type) => type.name).join(',')}, '
+      'generation=${filters.generation ?? 'all'}, '
+      'sort=${filters.sortOrder.name}, form=${filters.formFilter.name}, '
+      'cosmetic=${filters.includeCosmeticForms}',
+      prefix: _prefix,
+    );
     emit(
       state.copyWith(
         filters: filters,
@@ -129,6 +136,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
     final result = await _pokemonRepository.getPokemonIndex(
       forceRefresh: event.forceRefresh,
     );
+    if (emit.isDone) return;
 
     result.fold(
       (failure) {

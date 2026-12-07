@@ -40,7 +40,10 @@ class LoggingInterceptor extends Interceptor {
 
     if (verbose) {
       if (options.headers.isNotEmpty) {
-        _logger.debug('  Headers: ${options.headers}', prefix: _prefix);
+        _logger.debug(
+          '  Headers: ${_truncate(options.headers.toString())}',
+          prefix: _prefix,
+        );
       }
       if (options.data != null) {
         _logger.debug(
@@ -81,7 +84,7 @@ class LoggingInterceptor extends Interceptor {
 
     _logger.error(
       '✗ $statusCode ${err.requestOptions.method} '
-      '${err.requestOptions.uri} ($elapsed) — ${err.message}',
+      '${err.requestOptions.uri} ($elapsed) — ${err.message ?? err.type.name}',
       prefix: _prefix,
     );
 

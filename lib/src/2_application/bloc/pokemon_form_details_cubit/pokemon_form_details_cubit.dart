@@ -1,5 +1,5 @@
+import 'package:bloc/bloc.dart';
 import 'package:en_logger/en_logger.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -15,10 +15,17 @@ class PokemonFormDetailsCubit extends Cubit<Map<String, PokemonFormDetails>> {
   final IPokemonRepository _repository;
 
   /// Loads the details of every form of [forms] without types.
+  ///
+  /// Forms already loaded or repeated in [forms] are loaded once.
   Future<void> load(List<PokemonForm> forms) async {
+    if (isClosed) return;
+    final requested = <String>{};
     await Future.wait([
       for (final form in forms)
-        if (form.type1 == null) _loadForm(form.name),
+        if (form.type1 == null &&
+            !state.containsKey(form.name) &&
+            requested.add(form.name))
+          _loadForm(form.name),
     ]);
   }
 

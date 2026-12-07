@@ -63,4 +63,55 @@ void main() {
       );
     },
   );
+
+  test('does not reload a form already in state', () async {
+    when(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).thenAnswer((_) async => right(megaX));
+    const forms = [PokemonForm(name: 'charizard-mega-x', url: 'url/10034/')];
+
+    await cubit.load(forms);
+    await cubit.load(forms);
+
+    verify(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).called(1);
+  });
+
+  test('loads a form repeated in one call once', () async {
+    when(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).thenAnswer((_) async => right(megaX));
+
+    await cubit.load(const [
+      PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),
+      PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),
+    ]);
+
+    verify(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).called(1);
+  });
+
+  test('load after close requests nothing', () async {
+    await cubit.close();
+
+    await cubit.load(const [
+      PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),
+    ]);
+
+    verifyNever(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    );
+  });
 }

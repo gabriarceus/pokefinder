@@ -3,6 +3,7 @@ import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:pokefinder/src/2_application/helpers/log_sanitizer.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 /// Outcome of [TeamsCubit.addMember].
@@ -82,7 +83,10 @@ class TeamsCubit extends HydratedCubit<TeamsState> {
       updatedAt: now,
       members: const [],
     );
-    _logger.info('Creating team: $displayName ($id)', prefix: _prefix);
+    _logger.info(
+      'Creating team: ${sanitizeQueryForLog(displayName)} ($id)',
+      prefix: _prefix,
+    );
     emit(state.copyWith(teams: [...state.teams, team]));
     return id;
   }
@@ -96,7 +100,10 @@ class TeamsCubit extends HydratedCubit<TeamsState> {
         : trimmed;
     final index = state.teams.indexWhere((team) => team.id == teamId);
     if (index == -1) return false;
-    _logger.info('Renaming team $teamId to $displayName', prefix: _prefix);
+    _logger.info(
+      'Renaming team $teamId to ${sanitizeQueryForLog(displayName)}',
+      prefix: _prefix,
+    );
     final updated = List<PokemonTeam>.from(state.teams);
     updated[index] = updated[index].copyWith(
       name: displayName,

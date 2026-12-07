@@ -1,4 +1,5 @@
 import 'package:bloc/bloc.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
@@ -19,7 +20,7 @@ class HomeBloc extends Bloc<HomeBlocEvent, HomeBlocState> {
     : super(HomeBlocState.initial()) {
     on<SearchInputChanged>(_onSearchInputChanged);
     on<SearchSubmitted>(_onSearchSubmitted);
-    on<LoadIndex>(_onLoadIndex);
+    on<LoadIndex>(_onLoadIndex, transformer: restartable());
     on<NavigationDone>(
       (event, emit) => emit(state.copyWith(pendingNavigation: null)),
     );
@@ -59,6 +60,7 @@ class HomeBloc extends Bloc<HomeBlocEvent, HomeBlocState> {
   ) async {
     emit(state.copyWith(isIndexLoading: true));
     final result = await _pokemonRepository.getPokemonIndex();
+    if (emit.isDone) return;
     result.fold(
       (failure) {
         _logger.error(

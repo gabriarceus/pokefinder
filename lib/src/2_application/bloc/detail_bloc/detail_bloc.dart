@@ -31,13 +31,16 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
   }
 
   void _registerEventHandlers() {
-    on<FetchPokemonEvent>(onFetchPokemon, transformer: restartable());
-    on<SelectPokemonFormEvent>(onSelectPokemonForm, transformer: restartable());
-    on<RetryPokemonEncountersEvent>(
-      onRetryEncounters,
+    on<FetchPokemonEvent>(_onFetchPokemon, transformer: restartable());
+    on<SelectPokemonFormEvent>(
+      _onSelectPokemonForm,
       transformer: restartable(),
     );
-    on<ClearPokemonFormFailureEvent>(onClearFormFailure);
+    on<RetryPokemonEncountersEvent>(
+      _onRetryEncounters,
+      transformer: restartable(),
+    );
+    on<ClearPokemonFormFailureEvent>(_onClearFormFailure);
   }
 
   final IPokemonRepository _repository;
@@ -45,7 +48,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
   int _detailGeneration = 0;
   int _encountersGeneration = 0;
 
-  FutureOr<void> onFetchPokemon(
+  FutureOr<void> _onFetchPokemon(
     FetchPokemonEvent event,
     Emitter<PokemonDetailState> emit,
   ) async {
@@ -88,7 +91,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
     );
   }
 
-  FutureOr<void> onRetryEncounters(
+  FutureOr<void> _onRetryEncounters(
     RetryPokemonEncountersEvent event,
     Emitter<PokemonDetailState> emit,
   ) async {
@@ -136,7 +139,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
     }
   }
 
-  FutureOr<void> onSelectPokemonForm(
+  FutureOr<void> _onSelectPokemonForm(
     SelectPokemonFormEvent event,
     Emitter<PokemonDetailState> emit,
   ) async {
@@ -186,7 +189,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
         emit(
           updatedState.copyWith(
             pokemon: pokemon,
-            encounters: const [],
+            encounters: const <PokemonEncounter>[],
             isLoadingEncounters: true,
             encountersFailure: null,
             isLoadingForm: false,
@@ -199,7 +202,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
     );
   }
 
-  FutureOr<void> onClearFormFailure(
+  FutureOr<void> _onClearFormFailure(
     ClearPokemonFormFailureEvent event,
     Emitter<PokemonDetailState> emit,
   ) {

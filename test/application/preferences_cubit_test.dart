@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
@@ -127,6 +129,54 @@ void main() {
       // The refresh after a failed clear must not run.
       verify(() => repository.getCacheSize()).called(1);
       verify(() => repository.clearCache()).called(1);
+    });
+
+    test('a slow refresh cannot overwrite the size after a clear', () async {
+      final staleRefresh = Completer<Either<PokemonFailure, int>>();
+      var sizeCalls = 0;
+      when(() => repository.getCacheSize()).thenAnswer((_) {
+        sizeCalls++;
+        return sizeCalls == 1
+            ? staleRefresh.future
+            : Future.value(const Right(0));
+      });
+      when(
+        () => repository.clearCache(),
+      ).thenAnswer((_) async => const Right(unit));
+
+      final cubit = buildCubit();
+      final refresh = cubit.refreshCacheSize();
+      await cubit.clearCache();
+      expect(cubit.state.cacheSizeBytes, 0);
+
+      staleRefresh.complete(const Right(2048));
+      await refresh;
+
+      expect(cubit.state.cacheSizeBytes, 0);
+    });
+
+    test('a refresh after close neither throws nor emits', () async {
+      final pending = Completer<Either<PokemonFailure, int>>();
+      when(() => repository.getCacheSize()).thenAnswer((_) => pending.future);
+
+      final cubit = buildCubit();
+      final refresh = cubit.refreshCacheSize();
+      await cubit.close();
+
+      pending.complete(const Right(2048));
+      await refresh;
+    });
+
+    test('clear after close returns false', () async {
+      final pending = Completer<Either<PokemonFailure, Unit>>();
+      when(() => repository.clearCache()).thenAnswer((_) => pending.future);
+
+      final cubit = buildCubit();
+      final clear = cubit.clearCache();
+      await cubit.close();
+
+      pending.complete(const Right(unit));
+      expect(await clear, isFalse);
     });
 
     test('persists state across cubit restarts', () async {

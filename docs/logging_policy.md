@@ -29,7 +29,7 @@ One-page policy for what PokeFinder logs. Code references:
   request/response/error lines only, with queries redacted.
 - Severity convention: `info` for request/response lines, `debug` for
   payloads, `error` for failures. All calls go through `en_logger` with a
-  stable prefix (`static const _prefix = 'HTTP'`).
+  stable prefix (top-level `const _prefix = 'HTTP'`).
 
 ## Rule for future sensitive data
 
