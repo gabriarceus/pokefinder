@@ -74,6 +74,56 @@ void main() {
       expect(charizardMatches, ['charizard', 'charizard-mega-x']);
     });
 
+    test('never suggests vestigial Mega entries from an enriched catalog', () {
+      final catalog = PokemonFormClassifier.enrichEntries(const [
+        PokemonIndexEntry(id: 398, name: 'staraptor', detailUrl: ''),
+        PokemonIndexEntry(id: 10999, name: 'staraptor-mega', detailUrl: ''),
+      ]);
+
+      expect(filterIndexSuggestions(catalog, 'staraptor'), ['staraptor']);
+      expect(filterIndexSuggestions(catalog, 'mega'), isEmpty);
+    });
+
+    test('matches localized Italian form terms', () {
+      final catalog = [
+        const PokemonIndexEntry(
+          id: 10077,
+          name: 'kyogre-primal',
+          detailUrl: '',
+          parentSpeciesId: 382,
+          parentSpeciesName: 'kyogre',
+          formCategory: PokemonFormCategory.primal,
+        ),
+        const PokemonIndexEntry(
+          id: 10198,
+          name: 'gengar-gmax',
+          detailUrl: '',
+          parentSpeciesId: 94,
+          parentSpeciesName: 'gengar',
+          formCategory: PokemonFormCategory.gmax,
+        ),
+        const PokemonIndexEntry(
+          id: 10008,
+          name: 'rotom-wash',
+          detailUrl: '',
+          parentSpeciesId: 479,
+          parentSpeciesName: 'rotom',
+          formCategory: PokemonFormCategory.battleMode,
+        ),
+      ];
+
+      expect(filterIndexSuggestions(catalog, 'archeo', languageCode: 'it'), [
+        'kyogre-primal',
+      ]);
+      expect(filterIndexSuggestions(catalog, 'gigamax', languageCode: 'it'), [
+        'gengar-gmax',
+      ]);
+      expect(filterIndexSuggestions(catalog, 'lavaggio', languageCode: 'it'), [
+        'rotom-wash',
+      ]);
+      expect(filterIndexSuggestions(catalog, 'lavaggio'), isEmpty);
+    });
+
     test(
       'does not match canonical species on substrings of internal canonical enum name',
       () {

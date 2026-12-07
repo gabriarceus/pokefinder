@@ -23,7 +23,7 @@ class SpriteGalleryHelper {
     ),
     SpriteVariant(
       kind: SpriteVariantKind.frontDefault,
-      url: pokemon.sprites.frontDefault ?? pokemon.sprite,
+      url: pokemon.sprites.frontDefault,
     ),
     SpriteVariant(
       kind: SpriteVariantKind.backDefault,

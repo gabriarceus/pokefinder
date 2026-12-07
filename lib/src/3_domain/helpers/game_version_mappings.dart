@@ -52,16 +52,33 @@ class GameVersionMappings {
   }();
 
   /// Canonical chronological list of game versions across generations.
-  static final List<String> canonicalVersions = [
+  static final List<String> canonicalVersions = List<String>.unmodifiable([
     for (final versions in _groupToVersions.values) ...versions,
-  ];
+  ]);
+
+  /// O(1) release rank of every canonical version.
+  static final Map<String, int> _versionRanks = {
+    for (var i = 0; i < canonicalVersions.length; i++) canonicalVersions[i]: i,
+  };
+
+  /// O(1) release rank of every version group.
+  static final Map<String, int> _groupRanks = _buildGroupRanks();
+
+  static Map<String, int> _buildGroupRanks() {
+    final ranks = <String, int>{};
+    var index = 0;
+    for (final group in _groupToVersions.keys) {
+      ranks[group] = index++;
+    }
+    return ranks;
+  }
 
   /// Sorts [versions] in-place according to chronological franchise release order,
   /// with unrecognized versions sorted alphabetically at the end.
   static void sortVersions(List<String> versions) {
     versions.sort((a, b) {
-      final indexA = canonicalVersions.indexOf(a.toLowerCase());
-      final indexB = canonicalVersions.indexOf(b.toLowerCase());
+      final indexA = _versionRanks[a.toLowerCase()] ?? -1;
+      final indexB = _versionRanks[b.toLowerCase()] ?? -1;
       if (indexA != -1 && indexB != -1) {
         return indexA.compareTo(indexB);
       }
@@ -74,11 +91,10 @@ class GameVersionMappings {
   /// Returns the most recent group in [versionGroups] by release order, or
   /// null when none is known.
   static String? latestVersionGroup(Iterable<String> versionGroups) {
-    final ordered = _groupToVersions.keys.toList();
     String? latest;
     var latestIndex = -1;
     for (final group in versionGroups) {
-      final index = ordered.indexOf(group.toLowerCase());
+      final index = _groupRanks[group.toLowerCase()] ?? -1;
       if (index > latestIndex) {
         latest = group;
         latestIndex = index;

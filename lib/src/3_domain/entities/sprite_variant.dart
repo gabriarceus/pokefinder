@@ -37,14 +37,20 @@ class SpriteVariant extends Equatable {
 
   /// Whether this variant is a shiny rendering.
   bool get isShiny => switch (kind) {
-    SpriteVariantKind.artworkShiny ||
-    SpriteVariantKind.frontShiny ||
-    SpriteVariantKind.backShiny ||
-    SpriteVariantKind.frontShinyFemale ||
-    SpriteVariantKind.backShinyFemale ||
-    SpriteVariantKind.homeShiny ||
+    SpriteVariantKind.artworkShiny => true,
+    SpriteVariantKind.frontShiny => true,
+    SpriteVariantKind.backShiny => true,
+    SpriteVariantKind.frontShinyFemale => true,
+    SpriteVariantKind.backShinyFemale => true,
+    SpriteVariantKind.homeShiny => true,
     SpriteVariantKind.homeShinyFemale => true,
-    _ => false,
+    SpriteVariantKind.artworkDefault => false,
+    SpriteVariantKind.frontDefault => false,
+    SpriteVariantKind.backDefault => false,
+    SpriteVariantKind.frontFemale => false,
+    SpriteVariantKind.backFemale => false,
+    SpriteVariantKind.homeDefault => false,
+    SpriteVariantKind.homeFemale => false,
   };
 
   @override

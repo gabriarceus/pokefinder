@@ -1,5 +1,6 @@
 export 'entities/damage_class.dart';
 export 'entities/language.dart';
+export 'entities/learn_method.dart';
 export 'entities/move_detail.dart';
 export 'entities/pokemon.dart';
 export 'entities/pokemon_sprites.dart';

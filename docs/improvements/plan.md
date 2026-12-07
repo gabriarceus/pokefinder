@@ -434,6 +434,31 @@ Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.
 - **Deviations from plan:** None. Coverage was run even though no coverage/script file changed.
 - **Commit:** the single local commit on `feat/improvements` whose subject is "Harden application concurrency, state hygiene and log privacy" (SHA visible in `git log`, not self-referenceable).
 
+### Checkpoint 4 — Domain Logic, Form Classification, and Sprite Gallery (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `56c8ad8`; working tree clean.
+- **What was done:**
+  - `-mega-z` forms now classify as `PokemonFormCategory.mega` through `isMegaFormName`, format as `Mega <Parent> Z` and badge as `MEGA Z`.
+  - `enrichEntries` drops entries failing `hasRealForm`, so vestigial `-mega` entries never reach Pokédex browsing, the Mega filter or Home suggestions; a form whose resolved parent is its own id no longer makes that entry advertise itself as an alternate form.
+  - Multi-variant names keep their qualifier: the regional marker suffix (`Paldean Tauros (Combat Breed)`, `Darmanitan di Galar (Zen)`) and the G-Max suffix (`Gigantamax Urshifu (Rapid Strike)`, `Urshifu Gigamax (Rapid Strike)`) in both languages; battle badges strip the canonical species prefix (`WELLSPRING MASK`, `RAPID STRIKE`, `POM POM`, `LOW KEY`).
+  - `resolveSpeciesSlugPrefix` derives the plain species slug from a form name, because the id-based parent name can be a default-form slug (`darmanitan-standard`, `urshifu-single-strike`); `_formatSuffixName` strips the raw slug, so `mr-mime`, `mime-jr` and `type-null` no longer duplicate their name.
+  - `resolveIntroductionGeneration` attributes post-Generation 6 Megas (curated `kLaterGenerationMegaSpecies` plus every `-mega-z`) to Generation 9, the cross-generation battle modes (`dialga-origin`/`palkia-origin` 8, `greninja-ash` 7, `ursaluna-bloodmoon` 9) correctly, and keeps Zygarde 10%/Complete/Power Construct at 7 while the base 50% stays on the parent generation; the redundant no-op checks were removed.
+  - `PokemonIndexEntry.copyWith` supports the `_unset` sentinel for nullable fields and `props` now uses the raw parent fields, matching the lineage carried by `summary`.
+  - `SpriteGalleryHelper.buildAllVariants` reads `sprites.frontDefault` directly, so artwork is never duplicated as "Front" and missing fields stay `null`.
+  - `PokemonName` extends `Equatable`; `entities/learn_method.dart` is exported from `domain.dart` and the unused `entities/entities.dart` was deleted.
+  - `AbilityDetail` and `PokemonSpecies` skip empty strings when resolving localized and English fallbacks.
+  - `PokemonIndexFilterHelper.matchesQuery` takes `languageCode`, matches localized display names and Italian keywords (`archeo`, `gigamax`, `regionali`), applies prefix matching on raw and parent ids with an optional `#` and zero padding (`25` matches 25/250 but not 125/1025; `#004` and `004` match 4), and no longer allocates a type `Set` per entry. `filterAndSort` and `filterIndexSuggestions` forward the parameter and `PokeTextField` passes the active locale.
+  - `GameVersionMappings.canonicalVersions` is unmodifiable with precomputed O(1) version and group ranks; `SpriteVariant.isShiny` is an exhaustive switch; `TextNormalizer` compiles one `\s+` regex; `TeamSummaryHelper` reuses `memberKey` and `Set`.
+  - 22 new tests cover mega-z, vestigial filtering, multi-variant names and badges, punctuated slugs, generation attribution, the sentinel and equality alignment, sprite `null` rules, empty fallbacks, localized/numeric search, version ordering, the shiny switch and `PokemonName` equality.
+- **Changed files:**
+  - `lib/`: `src/3_domain/domain.dart`, `src/3_domain/entities/{ability_detail,pokemon_index_entry,pokemon_species,sprite_variant}.dart`, `src/3_domain/entities/entities.dart` (deleted), `src/3_domain/helpers/{game_version_mappings,index_suggestions_filter,mega_evolution_data,pokemon_form_classifier,pokemon_index_filter_helper,sprite_gallery_helper,team_summary_helper,text_normalizer}.dart`, `src/3_domain/value_objects/pokemon_name.dart`, `src/1_presentation/widgets/home/poke_text_field.dart`.
+  - `test/`: `unit/{pokemon_form_classifier,pokemon_index_entry,pokemon_index_filter_helper,index_suggestions_filter}_test.dart`, `domain/{game_version_mappings,pokemon_name,species_and_ability,sprite_gallery_helper}_test.dart`, `presentation/sprite_gallery_widget_test.dart`.
+  - `docs/improvements/plan.md` (progress log).
+- **Verification output:** `fvm dart format` on all touched Dart files; `fvm flutter analyze --fatal-infos` → No issues found; `fvm flutter test` → 804/804 passed (782 baseline + 22 new); `bash scripts/coverage.sh 70` → 88.8% total line coverage. No ARB or annotated classes changed, so `gen-l10n` and `build_runner` were not needed.
+- **Review outcome:** Independent fresh-context subagent review: no Blocker/Major findings, 3 Minor and several nits. Fixed: unified the `#`/zero-padding numeric contract and added `004`/`#0004` coverage; removed the unrequested any-language genus fallback; corrected the Zygarde rule and comment; added the `kLaterGenerationMegaSpecies` subset invariant test; tightened the localized-search assertions and added a vestigial-entry suggestion test; deduplicated display-name work and made `rawParent` lazy; replaced brittle first/last version assertions. Kept as-is: `PokedexBloc` still calls `filterAndSort` with the default `languageCode: 'en'` because it has no locale dependency; Home autocomplete passes the active locale, and threading the locale into the Pokédex screen is left to a later UI checkpoint.
+- **Deviations from plan:** No per-form generation data exists, so "Gen 7–9 Megas" is implemented as a curated post-Generation 6 species set mapped to Generation 9 (Legends: Z-A / Mega Dimension). Coverage was run even though no coverage/script file changed.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Fix domain form classification, search and sprite gallery" (SHA visible in `git log`, not self-referenceable).
+
 <!--
 Template for each checkpoint session:
 

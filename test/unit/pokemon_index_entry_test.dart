@@ -217,5 +217,60 @@ void main() {
       expect(mega.effectiveIntroductionGeneration, 6);
       expect(mega.displayName, 'Mega Charizard X');
     });
+
+    test('copyWith clears nullable fields through the sentinel', () {
+      const form = PokemonIndexEntry(
+        id: 10034,
+        name: 'charizard-mega-x',
+        detailUrl: '',
+        customSpriteUrl: 'https://sprite',
+        parentSpeciesId: 6,
+        parentSpeciesName: 'charizard',
+        formCategory: PokemonFormCategory.mega,
+        regionalGroup: PokemonRegionalGroup.alola,
+        customDisplayName: 'Custom',
+        introductionGeneration: 6,
+        speciesGeneration: 1,
+      );
+
+      final cleared = form.copyWith(
+        customSpriteUrl: null,
+        parentSpeciesId: null,
+        parentSpeciesName: null,
+        regionalGroup: null,
+        customDisplayName: null,
+        introductionGeneration: null,
+        speciesGeneration: null,
+      );
+
+      expect(cleared.customSpriteUrl, isNull);
+      expect(cleared.parentSpeciesId, isNull);
+      expect(cleared.parentSpeciesName, isNull);
+      expect(cleared.regionalGroup, isNull);
+      expect(cleared.customDisplayName, isNull);
+      expect(cleared.introductionGeneration, isNull);
+      expect(cleared.speciesGeneration, isNull);
+      expect(cleared.formCategory, PokemonFormCategory.mega);
+    });
+
+    test('equality tracks the parent fields its summary carries', () {
+      const withoutParent = PokemonIndexEntry(
+        id: 6,
+        name: 'charizard',
+        detailUrl: '',
+      );
+      const withParent = PokemonIndexEntry(
+        id: 6,
+        name: 'charizard',
+        detailUrl: '',
+        parentSpeciesId: 6,
+        parentSpeciesName: 'charizard',
+      );
+
+      expect(withoutParent, isNot(withParent));
+      expect(withoutParent.summary, isNot(withParent.summary));
+      expect(withoutParent.summary.parentSpeciesId, isNull);
+      expect(withParent.summary.parentSpeciesId, 6);
+    });
   });
 }

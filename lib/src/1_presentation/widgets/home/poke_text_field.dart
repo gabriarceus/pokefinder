@@ -40,7 +40,11 @@ class PokeTextField extends StatelessWidget {
       optionsBuilder:
           optionsBuilder ??
           (TextEditingValue textEditingValue) {
-            return filterIndexSuggestions(allEntries, textEditingValue.text);
+            return filterIndexSuggestions(
+              allEntries,
+              textEditingValue.text,
+              languageCode: Localizations.localeOf(context).languageCode,
+            );
           },
       onSelected: (String selection) {
         handledBySelection = true;

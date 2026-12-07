@@ -55,9 +55,7 @@ class TeamSummaryHelper {
   /// Forms with distinct slugs are distinct members and never collide.
   static bool isDuplicateName(List<TeamMember> members, String name) {
     final key = normalizeMemberKey(name);
-    return members.any(
-      (member) => normalizeMemberKey(member.pokemon.name) == key,
-    );
+    return members.any((member) => member.memberKey == key);
   }
 
   /// Whether [members] contains any duplicated slugs.
@@ -71,24 +69,22 @@ class TeamSummaryHelper {
 
   /// Union of elemental types across [members] in first-seen order.
   static List<PokemonType> typeCoverage(List<TeamMember> members) {
-    final seen = <PokemonType>[];
+    final seen = <PokemonType>{};
     for (final member in members) {
-      for (final type in member.pokemon.types) {
-        if (!seen.contains(type)) seen.add(type);
-      }
+      seen.addAll(member.pokemon.types);
     }
-    return seen;
+    return seen.toList();
   }
 
   /// Union of elemental types across fetched [pokemons] in first-seen order.
   static List<PokemonType> typeCoverageOfPokemons(List<Pokemon> pokemons) {
-    final seen = <PokemonType>[];
+    final seen = <PokemonType>{};
     for (final pokemon in pokemons) {
       for (final type in [pokemon.type1, pokemon.type2]) {
-        if (type != null && !seen.contains(type)) seen.add(type);
+        if (type != null) seen.add(type);
       }
     }
-    return seen;
+    return seen.toList();
   }
 
   /// Builds summed and averaged base stats from fetched [pokemons].

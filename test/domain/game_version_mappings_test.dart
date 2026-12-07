@@ -25,5 +25,39 @@ void main() {
         'the-isle-of-armor',
       );
     });
+
+    test('keeps canonical versions immutable and in release order', () {
+      expect(
+        () => GameVersionMappings.canonicalVersions.add('unknown'),
+        throwsUnsupportedError,
+      );
+      final versions = GameVersionMappings.canonicalVersions;
+      expect(versions, contains('red'));
+      expect(versions, contains('scarlet'));
+      expect(versions.indexOf('red'), lessThan(versions.indexOf('scarlet')));
+    });
+
+    test('sorts known versions chronologically and unknown ones last', () {
+      final versions = ['unknown-b', 'scarlet', 'red', 'unknown-a'];
+
+      GameVersionMappings.sortVersions(versions);
+
+      expect(versions, ['red', 'scarlet', 'unknown-a', 'unknown-b']);
+    });
+
+    test('returns the most recent known version group', () {
+      expect(
+        GameVersionMappings.latestVersionGroup([
+          'red-blue',
+          'the-indigo-disk',
+          'sword-shield',
+        ]),
+        'the-indigo-disk',
+      );
+      expect(
+        GameVersionMappings.latestVersionGroup(['unknown', 'other']),
+        isNull,
+      );
+    });
   });
 }

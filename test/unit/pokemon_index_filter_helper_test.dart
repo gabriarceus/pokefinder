@@ -527,5 +527,113 @@ void main() {
         expect(iceResults.map((e) => e.name), ['vulpix-alola']);
       },
     );
+
+    test('numeric queries match by id prefix and never by suffix', () {
+      const catalog = [
+        PokemonIndexEntry(id: 4, name: 'charmander', detailUrl: ''),
+        PokemonIndexEntry(id: 25, name: 'pikachu', detailUrl: ''),
+        PokemonIndexEntry(id: 125, name: 'electabuzz', detailUrl: ''),
+        PokemonIndexEntry(id: 250, name: 'ho-oh', detailUrl: ''),
+        PokemonIndexEntry(id: 1025, name: 'pecharunt', detailUrl: ''),
+      ];
+
+      final matches = PokemonIndexFilterHelper.filterAndSort(
+        entries: catalog,
+        query: '25',
+      );
+      expect(matches.map((e) => e.id), [25, 250]);
+
+      // `#` is accepted as formatting and zero padding is ignored.
+      final formatted = PokemonIndexFilterHelper.filterAndSort(
+        entries: catalog,
+        query: '#025',
+      );
+      expect(formatted.map((e) => e.id), [25, 250]);
+
+      final padded = PokemonIndexFilterHelper.filterAndSort(
+        entries: catalog,
+        query: '#0004',
+      );
+      expect(padded.map((e) => e.id), [4]);
+
+      // Raw-ID prefix never matches a longer number that ends with the query.
+      expect(
+        PokemonIndexFilterHelper.filterAndSort(
+          entries: catalog,
+          query: '025',
+        ).map((e) => e.id),
+        [25, 250],
+      );
+
+      final parentPrefix = PokemonIndexFilterHelper.filterAndSort(
+        entries: const [
+          PokemonIndexEntry(
+            id: 10103,
+            name: 'vulpix-alola',
+            detailUrl: '',
+            parentSpeciesId: 37,
+            parentSpeciesName: 'vulpix',
+            formCategory: PokemonFormCategory.regional,
+          ),
+        ],
+        query: '37',
+        formFilter: PokedexFormFilter.all,
+      );
+      expect(parentPrefix.map((e) => e.name), ['vulpix-alola']);
+    });
+
+    test('matches localized Italian form terms and display names', () {
+      const catalog = [
+        PokemonIndexEntry(id: 382, name: 'kyogre', detailUrl: ''),
+        PokemonIndexEntry(
+          id: 10077,
+          name: 'kyogre-primal',
+          detailUrl: '',
+          parentSpeciesId: 382,
+          parentSpeciesName: 'kyogre',
+          formCategory: PokemonFormCategory.primal,
+        ),
+        PokemonIndexEntry(
+          id: 10198,
+          name: 'gengar-gmax',
+          detailUrl: '',
+          parentSpeciesId: 94,
+          parentSpeciesName: 'gengar',
+          formCategory: PokemonFormCategory.gmax,
+        ),
+        PokemonIndexEntry(
+          id: 10008,
+          name: 'rotom-wash',
+          detailUrl: '',
+          parentSpeciesId: 479,
+          parentSpeciesName: 'rotom',
+          formCategory: PokemonFormCategory.battleMode,
+        ),
+      ];
+
+      final expected = {
+        'archeo': 'kyogre-primal',
+        'gigamax': 'gengar-gmax',
+        'lavaggio': 'rotom-wash',
+      };
+      for (final entry in expected.entries) {
+        final matches = PokemonIndexFilterHelper.filterAndSort(
+          entries: catalog,
+          query: entry.key,
+          formFilter: PokedexFormFilter.all,
+          languageCode: 'it',
+        );
+        expect(matches.map((e) => e.name), [entry.value], reason: entry.key);
+      }
+
+      expect(
+        PokemonIndexFilterHelper.filterAndSort(
+          entries: catalog,
+          query: 'lavaggio',
+          formFilter: PokedexFormFilter.all,
+        ),
+        isEmpty,
+      );
+    });
   });
 }

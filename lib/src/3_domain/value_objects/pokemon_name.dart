@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:equatable/equatable.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokemon_route_param_parser.dart';
 
@@ -16,7 +17,7 @@ Either<PokemonFailure, String> _validatePokemonName(String input) {
   return right(canonical);
 }
 
-class PokemonName {
+class PokemonName extends Equatable {
   PokemonName(String input) : value = _validatePokemonName(input);
 
   final Either<PokemonFailure, String> value;
@@ -29,4 +30,7 @@ class PokemonName {
   bool isValid() {
     return value.isRight();
   }
+
+  @override
+  List<Object?> get props => [value];
 }

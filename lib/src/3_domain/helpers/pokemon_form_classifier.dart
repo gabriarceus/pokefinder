@@ -63,6 +63,24 @@ class PokemonFormClassifier {
     return lookup[parentId] ?? fallback;
   }
 
+  /// Longest canonical species slug that prefixes [name].
+  ///
+  /// The id-based parent name can be the default form slug
+  /// (`darmanitan-standard`), while form names carry the plain species prefix
+  /// (`darmanitan-galar-zen`). Returns an empty string when nothing matches.
+  static String resolveSpeciesSlugPrefix(
+    String name, {
+    Map<String, int>? canonicalLookup,
+  }) {
+    final lookup = canonicalLookup ?? kCanonicalSpeciesNameToId;
+    final parts = name.toLowerCase().split('-');
+    for (var i = parts.length; i >= 1; i--) {
+      final candidate = parts.sublist(0, i).join('-');
+      if (lookup.containsKey(candidate)) return candidate;
+    }
+    return '';
+  }
+
   /// Classifies the [PokemonFormCategory] of a Pokémon from its wire name and ID.
   ///
   /// Purely structural: a `-mega` name yields [PokemonFormCategory.mega] even
@@ -74,9 +92,7 @@ class PokemonFormClassifier {
       return PokemonFormCategory.canonical;
     }
 
-    if (name.endsWith('-mega') ||
-        name.endsWith('-mega-x') ||
-        name.endsWith('-mega-y')) {
+    if (isMegaFormName(name)) {
       return PokemonFormCategory.mega;
     }
 
@@ -125,6 +141,7 @@ class PokemonFormClassifier {
       case PokemonFormCategory.canonical:
         return resolveGeneration(parentSpeciesId);
       case PokemonFormCategory.mega:
+        return _isLaterGenerationMega(name) ? 9 : 6;
       case PokemonFormCategory.primal:
         return 6;
       case PokemonFormCategory.regional:
@@ -141,14 +158,20 @@ class PokemonFormClassifier {
         if (name.contains('-totem')) return 7;
         return resolveGeneration(parentSpeciesId);
       case PokemonFormCategory.battleMode:
-        if (name.contains('zygarde')) return 7;
-        if (name.contains('necrozma')) return 7;
-        if (name.contains('calyrex') || name.contains('enamorus')) return 8;
-        if (name.contains('palafin') ||
-            name.contains('ogerpon') ||
-            name.contains('terapagos')) {
-          return 9;
+        // Only Zygarde's 10%, Complete and Power Construct forms debuted with
+        // Sun and Moon; the base 50% form belongs to the parent generation.
+        if (name.startsWith('zygarde-10') ||
+            name.startsWith('zygarde-complete') ||
+            name.contains('power-construct')) {
+          return 7;
         }
+        // Cross-generation battle forms whose parent species is older.
+        if (name.startsWith('dialga-origin') ||
+            name.startsWith('palkia-origin')) {
+          return 8;
+        }
+        if (name.startsWith('greninja-ash')) return 7;
+        if (name.startsWith('ursaluna-bloodmoon')) return 9;
         return resolveGeneration(parentSpeciesId);
     }
   }
@@ -171,6 +194,7 @@ class PokemonFormClassifier {
       case PokemonFormCategory.mega:
         if (name.endsWith('-mega-x')) return 'Mega $cleanParent X';
         if (name.endsWith('-mega-y')) return 'Mega $cleanParent Y';
+        if (name.endsWith('-mega-z')) return 'Mega $cleanParent Z';
         return 'Mega $cleanParent';
 
       case PokemonFormCategory.primal:
@@ -178,7 +202,7 @@ class PokemonFormClassifier {
 
       case PokemonFormCategory.regional:
         final group = regionalGroup ?? resolveRegionalGroup(name);
-        return switch (group) {
+        final base = switch (group) {
           PokemonRegionalGroup.alola =>
             isIt ? '$cleanParent di Alola' : 'Alolan $cleanParent',
           PokemonRegionalGroup.galar =>
@@ -189,19 +213,35 @@ class PokemonFormClassifier {
             isIt ? '$cleanParent di Paldea' : 'Paldean $cleanParent',
           null => '$cleanParent (${category.name.toDisplayCase()})',
         };
+        final qualifier = _regionalQualifier(
+          name: name,
+          rawParent: _rawParentSlug(name, parentSpeciesName),
+          group: group,
+        );
+        return qualifier == null ? base : '$base ($qualifier)';
 
       case PokemonFormCategory.gmax:
-        return isIt ? '$cleanParent Gigamax' : 'Gigantamax $cleanParent';
+        final base = isIt ? '$cleanParent Gigamax' : 'Gigantamax $cleanParent';
+        final qualifier = _gmaxQualifier(
+          name: name,
+          rawParent: _rawParentSlug(name, parentSpeciesName),
+        );
+        return qualifier == null ? base : '$base ($qualifier)';
 
       case PokemonFormCategory.battleMode:
         return _formatBattleModeName(
           name: name,
+          rawParent: _rawParentSlug(name, parentSpeciesName),
           cleanParent: cleanParent,
           isItalian: isIt,
         );
 
       case PokemonFormCategory.cosmetic:
-        return _formatSuffixName(name: name, cleanParent: cleanParent);
+        return _formatSuffixName(
+          name: name,
+          rawParent: _rawParentSlug(name, parentSpeciesName),
+          cleanParent: cleanParent,
+        );
     }
   }
 
@@ -250,41 +290,44 @@ class PokemonFormClassifier {
     // Track which parent species have alternate forms and their categories
     final formsByParentId = <int, Set<PokemonFormCategory>>{};
 
-    final preClassified = entries.map((entry) {
-      final category = classifyCategory(entry.name, id: entry.id);
-      final regionalGroup = resolveRegionalGroup(entry.name);
-      final parentId = resolveParentSpeciesId(
-        entry.name,
-        id: entry.id,
-        canonicalLookup: nameLookup,
-      );
-      final parentName = resolveParentSpeciesName(
-        parentId,
-        idToNameLookup: idLookup,
-        fallback: entry.name,
-      );
-      final introGen = resolveIntroductionGeneration(
-        name: entry.name,
-        category: category,
-        regionalGroup: regionalGroup,
-        parentSpeciesId: parentId,
-      );
-      final speciesGen = resolveGeneration(parentId);
+    final preClassified = entries.where((entry) => hasRealForm(entry.name)).map(
+      (entry) {
+        final category = classifyCategory(entry.name, id: entry.id);
+        final regionalGroup = resolveRegionalGroup(entry.name);
+        final parentId = resolveParentSpeciesId(
+          entry.name,
+          id: entry.id,
+          canonicalLookup: nameLookup,
+        );
+        final parentName = resolveParentSpeciesName(
+          parentId,
+          idToNameLookup: idLookup,
+          fallback: entry.name,
+        );
+        final introGen = resolveIntroductionGeneration(
+          name: entry.name,
+          category: category,
+          regionalGroup: regionalGroup,
+          parentSpeciesId: parentId,
+        );
+        final speciesGen = resolveGeneration(parentId);
 
-      if (category != PokemonFormCategory.canonical &&
-          hasRealForm(entry.name)) {
-        formsByParentId.putIfAbsent(parentId, () => {}).add(category);
-      }
+        // An unresolved form can resolve its own id as parent. Counting it
+        // would make the entry advertise itself as an alternate form.
+        if (category != PokemonFormCategory.canonical && parentId != entry.id) {
+          formsByParentId.putIfAbsent(parentId, () => {}).add(category);
+        }
 
-      return entry.copyWith(
-        parentSpeciesId: parentId,
-        parentSpeciesName: parentName,
-        formCategory: category,
-        regionalGroup: regionalGroup,
-        introductionGeneration: introGen,
-        speciesGeneration: speciesGen,
-      );
-    }).toList();
+        return entry.copyWith(
+          parentSpeciesId: parentId,
+          parentSpeciesName: parentName,
+          formCategory: category,
+          regionalGroup: regionalGroup,
+          introductionGeneration: introGen,
+          speciesGeneration: speciesGen,
+        );
+      },
+    ).toList();
 
     return preClassified.map((entry) {
       final availableForms =
@@ -379,6 +422,7 @@ class PokemonFormClassifier {
 
   static String _formatBattleModeName({
     required String name,
+    required String rawParent,
     required String cleanParent,
     required bool isItalian,
   }) {
@@ -416,19 +460,82 @@ class PokemonFormClassifier {
       return isItalian ? 'Aegislash (Spada)' : 'Aegislash (Blade)';
     }
 
-    return _formatSuffixName(name: name, cleanParent: cleanParent);
+    return _formatSuffixName(
+      name: name,
+      rawParent: rawParent,
+      cleanParent: cleanParent,
+    );
   }
 
   /// Formats [name] as "[cleanParent] (Suffix)", the suffix being what
-  /// follows the parent slug.
+  /// follows the raw parent slug.
   static String _formatSuffixName({
     required String name,
+    required String rawParent,
     required String cleanParent,
   }) {
-    final prefix = '${cleanParent.toLowerCase().replaceAll(' ', '-')}-';
-    final formPart = name.startsWith(prefix)
-        ? name.substring(prefix.length)
-        : name;
+    final formPart = _formPartAfterParent(name, rawParent) ?? name;
     return '$cleanParent (${formPart.replaceAll('-', ' ').toDisplayCase()})';
+  }
+
+  /// Species slug that prefixes [name], falling back to the reported parent.
+  static String _rawParentSlug(String name, String parentSpeciesName) {
+    final speciesPrefix = resolveSpeciesSlugPrefix(name);
+    return speciesPrefix.isNotEmpty
+        ? speciesPrefix
+        : parentSpeciesName.toLowerCase();
+  }
+
+  /// Returns the part of [name] after the raw parent slug, or null when the
+  /// name does not start with that slug.
+  static String? _formPartAfterParent(String name, String rawParent) {
+    if (rawParent.isEmpty) return null;
+    final lowerName = name.toLowerCase();
+    if (!lowerName.startsWith('$rawParent-')) return null;
+    return name.substring(rawParent.length + 1);
+  }
+
+  /// Qualifier that follows the regional marker (e.g. `Combat Breed` for
+  /// `tauros-paldea-combat-breed`), or null for single-variant forms.
+  static String? _regionalQualifier({
+    required String name,
+    required String rawParent,
+    required PokemonRegionalGroup? group,
+  }) {
+    if (group == null) return null;
+    final formPart = _formPartAfterParent(name, rawParent);
+    if (formPart == null) return null;
+    final marker = group.name;
+    if (!formPart.startsWith('$marker-')) return null;
+    final qualifier = formPart.substring(marker.length + 1);
+    return qualifier.isEmpty ? null : qualifier.toDisplayCase();
+  }
+
+  /// Sub-form qualifier of a Gigantamax form (e.g. `Rapid Strike` for
+  /// `urshifu-rapid-strike-gmax`), or null when the form has none.
+  static String? _gmaxQualifier({
+    required String name,
+    required String rawParent,
+  }) {
+    final formPart = _formPartAfterParent(name, rawParent);
+    if (formPart == null || formPart == 'gmax') return null;
+    final qualifier = formPart.endsWith('-gmax')
+        ? formPart.substring(0, formPart.length - '-gmax'.length)
+        : formPart;
+    return qualifier.isEmpty ? null : qualifier.toDisplayCase();
+  }
+
+  /// Whether [name] is a Mega Evolution introduced after Generation 6 (the
+  /// Legends: Z-A and Mega Dimension forms).
+  static bool _isLaterGenerationMega(String name) {
+    final lower = name.toLowerCase();
+    if (lower.endsWith('-mega-z')) return true;
+    var candidate = lower.split('-mega').first;
+    while (true) {
+      if (kLaterGenerationMegaSpecies.contains(candidate)) return true;
+      final cut = candidate.lastIndexOf('-');
+      if (cut < 0) return false;
+      candidate = candidate.substring(0, cut);
+    }
   }
 }

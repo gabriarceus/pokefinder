@@ -18,6 +18,15 @@ void main() {
       );
     });
 
+    test('compares equal by canonical value', () {
+      expect(PokemonName('  Pikachu '), PokemonName('pikachu'));
+      expect(
+        PokemonName('  Pikachu ').hashCode,
+        PokemonName('pikachu').hashCode,
+      );
+      expect(PokemonName('pikachu'), isNot(PokemonName('raichu')));
+    });
+
     test('is invalid when input is empty or whitespace only', () {
       expect(PokemonName('').isValid(), isFalse);
       expect(PokemonName('   ').isValid(), isFalse);

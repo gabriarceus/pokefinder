@@ -110,7 +110,10 @@ void main() {
       await mockNetworkImagesFor(() async {
         final pokemon = buildPokemon(
           sprite: 'front.png',
-          sprites: const PokemonSprites(artworkDefault: 'art.png'),
+          sprites: const PokemonSprites(
+            artworkDefault: 'art.png',
+            frontDefault: 'front.png',
+          ),
         );
 
         await _pumpHarness(
@@ -183,7 +186,10 @@ void main() {
       await mockNetworkImagesFor(() async {
         final pokemon = buildPokemon(
           sprite: 'front.png',
-          sprites: const PokemonSprites(artworkDefault: 'art.png'),
+          sprites: const PokemonSprites(
+            artworkDefault: 'art.png',
+            frontDefault: 'front.png',
+          ),
         );
 
         await _pumpHarness(

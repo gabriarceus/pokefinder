@@ -19,6 +19,7 @@ class PokemonIndexFilterHelper {
     PokedexSortOrder sortOrder = PokedexSortOrder.idAscending,
     PokedexFormFilter formFilter = PokedexFormFilter.canonicalOnly,
     bool includeCosmeticForms = false,
+    String languageCode = 'en',
   }) {
     final normalizedQuery = query.trim().toLowerCase();
 
@@ -73,6 +74,7 @@ class PokemonIndexFilterHelper {
         final matchesQuery = PokemonIndexFilterHelper.matchesQuery(
           entry,
           normalizedQuery,
+          languageCode: languageCode,
         );
         if (!matchesQuery) {
           return false;
@@ -93,8 +95,7 @@ class PokemonIndexFilterHelper {
       // 5. Type filter
       if (selectedTypes.isNotEmpty) {
         if (entry.types.isNotEmpty) {
-          final entryTypeSet = entry.types.toSet();
-          if (!selectedTypes.every(entryTypeSet.contains)) {
+          if (!selectedTypes.every(entry.types.contains)) {
             return false;
           }
         } else if (hasAllSelectedTypesInMap && allowedTypeIds != null) {
@@ -125,27 +126,48 @@ class PokemonIndexFilterHelper {
   }
 
   /// Whether [entry] matches [normalizedQuery] (trimmed, lowercase) by name,
-  /// display name, species, id, or a form keyword (`mega`, `alola`, …).
-  static bool matchesQuery(PokemonIndexEntry entry, String normalizedQuery) {
+  /// localized display name, species, id, or a form keyword (`mega`, `archeo`, …).
+  static bool matchesQuery(
+    PokemonIndexEntry entry,
+    String normalizedQuery, {
+    String languageCode = 'en',
+  }) {
+    final englishName = entry.displayName.toLowerCase();
     final matchesName =
         entry.name.toLowerCase().contains(normalizedQuery) ||
-        entry.displayName.toLowerCase().contains(normalizedQuery) ||
+        englishName.contains(normalizedQuery) ||
+        (languageCode != 'en' &&
+            entry
+                .getDisplayName(languageCode: languageCode)
+                .toLowerCase()
+                .contains(normalizedQuery)) ||
         entry.effectiveParentSpeciesName.toLowerCase().contains(
           normalizedQuery,
         );
+
+    // Prefix match on the numeric ids: `25` matches 25 and 250 but never 125
+    // or 1025. A leading `#` is accepted and zero padding is ignored, so
+    // `#004` and `004` both match 4.
+    final rawIdQuery = normalizedQuery.startsWith('#')
+        ? normalizedQuery.substring(1)
+        : normalizedQuery;
+    final idQuery = rawIdQuery.replaceFirst(_leadingZeros, '');
     final matchesId =
-        entry.id.toString().startsWith(normalizedQuery) ||
-        entry.formattedId.toLowerCase().contains(normalizedQuery) ||
-        entry.dexNumberDisplay.toLowerCase().contains(normalizedQuery) ||
-        entry.effectiveParentSpeciesId.toString().startsWith(normalizedQuery);
+        idQuery.isNotEmpty &&
+        _digitsOnly.hasMatch(idQuery) &&
+        (entry.id.toString().startsWith(idQuery) ||
+            entry.effectiveParentSpeciesId.toString().startsWith(idQuery));
+
     // Only entries without a name or id match pay for the keyword switch.
     return matchesName ||
         matchesId ||
         switch (normalizedQuery) {
           'mega' => entry.formCategory == PokemonFormCategory.mega,
-          'primal' => entry.formCategory == PokemonFormCategory.primal,
-          'gmax' => entry.formCategory == PokemonFormCategory.gmax,
-          'regional' => entry.formCategory == PokemonFormCategory.regional,
+          'primal' ||
+          'archeo' => entry.formCategory == PokemonFormCategory.primal,
+          'gmax' || 'gigamax' => entry.formCategory == PokemonFormCategory.gmax,
+          'regional' ||
+          'regionali' => entry.formCategory == PokemonFormCategory.regional,
           'alola' => entry.regionalGroup == PokemonRegionalGroup.alola,
           'galar' => entry.regionalGroup == PokemonRegionalGroup.galar,
           'hisui' => entry.regionalGroup == PokemonRegionalGroup.hisui,
@@ -153,6 +175,9 @@ class PokemonIndexFilterHelper {
           _ => false,
         };
   }
+
+  static final RegExp _digitsOnly = RegExp(r'^\d+$');
+  static final RegExp _leadingZeros = RegExp(r'^0+');
 
   /// Orders entries by parent species id, each species before its forms,
   /// then by id. [descending] reverses the species and id order only.

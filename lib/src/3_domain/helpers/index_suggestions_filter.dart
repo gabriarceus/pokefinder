@@ -8,6 +8,7 @@ List<String> filterIndexSuggestions(
   String query, {
   int minLength = 2,
   int limit = 5,
+  String languageCode = 'en',
 }) {
   final normalized = query.trim().toLowerCase();
   if (normalized.length < minLength) return const [];
@@ -17,7 +18,11 @@ List<String> filterIndexSuggestions(
           .where(
             (entry) =>
                 entry.formCategory != PokemonFormCategory.cosmetic &&
-                PokemonIndexFilterHelper.matchesQuery(entry, normalized),
+                PokemonIndexFilterHelper.matchesQuery(
+                  entry,
+                  normalized,
+                  languageCode: languageCode,
+                ),
           )
           .toList()
         ..sort(PokemonIndexFilterHelper.compareBySpecies);

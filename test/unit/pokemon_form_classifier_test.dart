@@ -47,6 +47,10 @@ void main() {
 
     test('classifies all major form categories correctly', () {
       expect(
+        PokemonFormClassifier.classifyCategory('absol-mega-z', id: 10066),
+        PokemonFormCategory.mega,
+      );
+      expect(
         PokemonFormClassifier.classifyCategory('charizard-mega-x', id: 10034),
         PokemonFormCategory.mega,
       );
@@ -506,5 +510,199 @@ void main() {
         );
       },
     );
+
+    test('formats and badges a Mega Z form as Mega', () {
+      final entry = PokemonFormClassifier.enrichEntries(const [
+        PokemonIndexEntry(id: 359, name: 'absol', detailUrl: ''),
+        PokemonIndexEntry(id: 10066, name: 'absol-mega-z', detailUrl: ''),
+      ]).firstWhere((e) => e.name == 'absol-mega-z');
+
+      expect(entry.formCategory, PokemonFormCategory.mega);
+      expect(entry.displayName, 'Mega Absol Z');
+      expect(entry.formBadgeText, 'MEGA Z');
+      expect(entry.effectiveIntroductionGeneration, 9);
+    });
+
+    test('keeps sub-form qualifiers in regional and G-Max names', () {
+      const tauros = PokemonIndexEntry(id: 128, name: 'tauros', detailUrl: '');
+      final entries = PokemonFormClassifier.enrichEntries(const [
+        tauros,
+        PokemonIndexEntry(
+          id: 10251,
+          name: 'tauros-paldea-combat-breed',
+          detailUrl: '',
+        ),
+        PokemonIndexEntry(
+          id: 10178,
+          name: 'darmanitan-galar-zen',
+          detailUrl: '',
+        ),
+        PokemonIndexEntry(
+          id: 10227,
+          name: 'urshifu-rapid-strike-gmax',
+          detailUrl: '',
+        ),
+      ]);
+
+      final combat = entries.firstWhere(
+        (e) => e.name == 'tauros-paldea-combat-breed',
+      );
+      expect(combat.displayName, 'Paldean Tauros (Combat Breed)');
+      expect(
+        combat.getDisplayName(languageCode: 'it'),
+        'Tauros di Paldea (Combat Breed)',
+      );
+
+      final zen = entries.firstWhere((e) => e.name == 'darmanitan-galar-zen');
+      expect(zen.displayName, 'Galarian Darmanitan (Zen)');
+      expect(
+        zen.getDisplayName(languageCode: 'it'),
+        'Darmanitan di Galar (Zen)',
+      );
+
+      final gmax = entries.firstWhere(
+        (e) => e.name == 'urshifu-rapid-strike-gmax',
+      );
+      expect(gmax.displayName, 'Gigantamax Urshifu (Rapid Strike)');
+      expect(
+        gmax.getDisplayName(languageCode: 'it'),
+        'Urshifu Gigamax (Rapid Strike)',
+      );
+    });
+
+    test('later-generation Mega species stay in the real Mega set', () {
+      expect(kLaterGenerationMegaSpecies, isNotEmpty);
+      expect(
+        kMegaEvolutionSpecies.containsAll(kLaterGenerationMegaSpecies),
+        isTrue,
+      );
+    });
+
+    test(
+      'derives battle badges from the parent prefix, not the last token',
+      () {
+        final entries = PokemonFormClassifier.enrichEntries(const [
+          PokemonIndexEntry(
+            id: 10235,
+            name: 'ogerpon-wellspring-mask',
+            detailUrl: '',
+          ),
+          PokemonIndexEntry(
+            id: 10191,
+            name: 'urshifu-rapid-strike',
+            detailUrl: '',
+          ),
+          PokemonIndexEntry(id: 10124, name: 'oricorio-pom-pom', detailUrl: ''),
+          PokemonIndexEntry(
+            id: 10184,
+            name: 'toxtricity-low-key',
+            detailUrl: '',
+          ),
+        ]);
+
+        expect(
+          entries
+              .firstWhere((e) => e.name == 'ogerpon-wellspring-mask')
+              .formBadgeText,
+          'WELLSPRING MASK',
+        );
+        expect(
+          entries
+              .firstWhere((e) => e.name == 'urshifu-rapid-strike')
+              .formBadgeText,
+          'RAPID STRIKE',
+        );
+        expect(
+          entries.firstWhere((e) => e.name == 'oricorio-pom-pom').formBadgeText,
+          'POM POM',
+        );
+        expect(
+          entries
+              .firstWhere((e) => e.name == 'toxtricity-low-key')
+              .formBadgeText,
+          'LOW KEY',
+        );
+      },
+    );
+
+    test('strips the raw parent slug for punctuated species names', () {
+      // Synthetic suffixes: no live form uses these exact names, so the test
+      // pins the formatting contract for hyphenated species slugs.
+      const cases = {
+        'mr-mime-test': 'Mr. Mime (Test)',
+        'mime-jr-test': 'Mime Jr. (Test)',
+        'type-null-test': 'Type: Null (Test)',
+      };
+
+      for (final entry in cases.entries) {
+        final parent = entry.key.substring(0, entry.key.lastIndexOf('-'));
+        expect(
+          PokemonFormClassifier.formatDisplayName(
+            name: entry.key,
+            parentSpeciesName: parent,
+            category: PokemonFormCategory.cosmetic,
+          ),
+          entry.value,
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('drops vestigial Mega entries instead of leaking them', () {
+      final entries = PokemonFormClassifier.enrichEntries(const [
+        PokemonIndexEntry(id: 398, name: 'staraptor', detailUrl: ''),
+        PokemonIndexEntry(id: 10999, name: 'staraptor-mega', detailUrl: ''),
+        PokemonIndexEntry(id: 25, name: 'pikachu', detailUrl: ''),
+        PokemonIndexEntry(id: 10998, name: 'pikachu-mega', detailUrl: ''),
+      ]);
+
+      expect(entries.map((e) => e.name), ['staraptor', 'pikachu']);
+      expect(entries.every((e) => !e.hasAlternateForms), isTrue);
+    });
+
+    test('an unrecognized form never advertises itself as a form', () {
+      final entry = PokemonFormClassifier.enrichEntries(const [
+        PokemonIndexEntry(
+          id: 11001,
+          name: 'futuremon-future-form',
+          detailUrl: '',
+        ),
+      ]).single;
+
+      expect(entry.hasAlternateForms, isFalse);
+      expect(entry.availableFormCategories, isEmpty);
+    });
+
+    test('attributes later-generation Megas and cross-generation forms', () {
+      final cases = <(String, PokemonFormCategory, int, int)>[
+        ('venusaur-mega', PokemonFormCategory.mega, 3, 6),
+        ('charizard-mega-x', PokemonFormCategory.mega, 6, 6),
+        ('meowstic-male-mega', PokemonFormCategory.mega, 678, 9),
+        ('absol-mega-z', PokemonFormCategory.mega, 359, 9),
+        ('kyogre-primal', PokemonFormCategory.primal, 382, 6),
+        ('dialga-origin', PokemonFormCategory.battleMode, 483, 8),
+        ('palkia-origin', PokemonFormCategory.battleMode, 484, 8),
+        ('ursaluna-bloodmoon', PokemonFormCategory.battleMode, 901, 9),
+        ('greninja-ash', PokemonFormCategory.battleMode, 658, 7),
+        ('zygarde-10', PokemonFormCategory.battleMode, 718, 7),
+        ('zygarde-50', PokemonFormCategory.battleMode, 718, 6),
+        ('necrozma-dusk', PokemonFormCategory.battleMode, 800, 7),
+        ('calyrex-ice', PokemonFormCategory.battleMode, 898, 8),
+        ('enamorus-therian', PokemonFormCategory.battleMode, 905, 8),
+        ('ogerpon-wellspring-mask', PokemonFormCategory.battleMode, 1017, 9),
+      ];
+
+      for (final (name, category, parentId, generation) in cases) {
+        expect(
+          PokemonFormClassifier.resolveIntroductionGeneration(
+            name: name,
+            category: category,
+            parentSpeciesId: parentId,
+          ),
+          generation,
+          reason: name,
+        );
+      }
+    });
   });
 }

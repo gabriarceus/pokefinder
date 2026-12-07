@@ -81,3 +81,35 @@ const Set<String> kMegaEvolutionSpecies = {
   'zacian',
   'zamazenta',
 };
+
+/// Species whose Mega Evolution debuted after Generation 6, in the
+/// Pokémon Legends: Z-A and Mega Dimension content (Generation 9).
+///
+/// `-mega-z` variants and the species listed here belong to Generation 9;
+/// every other Mega Evolution is from the original Generation 6 batch.
+const Set<String> kLaterGenerationMegaSpecies = {
+  'blacephalon',
+  'dialga',
+  'dragalge',
+  'genesect',
+  'greninja',
+  'grimmsnarl',
+  'hawlucha',
+  'hoopa',
+  'keldeo',
+  'kyurem',
+  'lickitung',
+  'magearna',
+  'marowak',
+  'meloetta',
+  'meowstic',
+  'naganadel',
+  'pheromosa',
+  'raichu',
+  'stakataka',
+  'urshifu',
+  'vikavolt',
+  'xurkitree',
+  'zacian',
+  'zamazenta',
+};
