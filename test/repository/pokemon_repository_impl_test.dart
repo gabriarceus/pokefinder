@@ -1072,7 +1072,7 @@ void main() {
 
       final result = await repository.clearCache();
 
-      expect(result, right(unit));
+      expect(result, right<PokemonFailure, Unit>(unit));
       verify(() => cache.clear()).called(1);
     });
 
@@ -1089,7 +1089,7 @@ void main() {
 
       final result = await repository.getCacheSize();
 
-      expect(result, right(4096));
+      expect(result, right<PokemonFailure, int>(4096));
       verify(() => cache.size()).called(1);
     });
 

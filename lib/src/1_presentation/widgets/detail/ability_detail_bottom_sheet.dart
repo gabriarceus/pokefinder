@@ -27,7 +27,7 @@ class AbilityDetailBottomSheet extends StatelessWidget {
     required String displayName,
     bool isHidden = false,
   }) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

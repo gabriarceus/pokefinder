@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,7 +24,7 @@ class TeamsListPage extends StatelessWidget {
     if (name == null || !context.mounted) return;
     final teamId = context.read<TeamsCubit>().createTeam(name);
     if (!context.mounted) return;
-    context.push(AppRoutes.team(teamId));
+    unawaited(context.push(AppRoutes.team(teamId)));
   }
 
   Future<void> _renameTeam(

@@ -598,6 +598,32 @@ Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.
 - **Deviations from plan:** `Platform.resolvedExecutable` is `flutter_tester` under `flutter test`, so `post_build_test.dart` derives the bundled Dart SDK from that path instead of invoking it directly. The duplicate `test/presentation/cry_play_button_test.dart` was merged into the existing `test/widget/cry_play_button_test.dart` rather than renamed, because both test the same widget file. `getPokemonSpecies`/`getEvolutionChain` keep their fixed fixtures, as the checkpoint listed only Pokémon and ability lookups. Coverage was run even though no coverage/script file changed.
 - **Commit:** the single local commit on `feat/improvements` whose subject is "Align mock repository and clean up tests" (SHA visible in `git log`, not self-referenceable).
 
+### Checkpoint 11 — Strict Static Analysis (`analysis_options.yaml`) (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `9b9f424`; working tree clean.
+- **What was done:**
+  - `analysis_options.yaml` enables the strict analyzer modes (`strict-casts`, `strict-inference`, `strict-raw-types`) and the lints `unawaited_futures`, `cancel_subscriptions`, `close_sinks`, `avoid_dynamic_calls`; `discarded_futures` stays out as decided in §4.
+  - The tightened configuration reported 44 diagnostics, including two real errors (`non_bool_operand`, `argument_type_not_assignable`) caused by `dynamic` locals in `PokemonSummary.fromJson`. All 44 were fixed without a single `// ignore`.
+  - `PokemonSummary.fromJson` types its raw JSON locals as `Object?` and the empty `types` fallback as `const <PokemonType>[]`, so only `is` checks run on the payload.
+  - `PokeApiCache._fetchShared` replaces the conditional `_inFlight.remove` (whose dropped `Future` triggered `unawaited_futures`) with `removeWhere` plus `identical`, keeping the "clear only our own slot" race protection.
+  - `_LoggingBlocObserver.onError` takes `BlocBase<Object?>` instead of the raw type; this is a valid override of `BlocBase<dynamic>`.
+  - Fire-and-forget calls now use `unawaited(...)`: cry auto-play in `DetailPage` and the team-detail push in `TeamsListPage`.
+  - `showModalBottomSheet<void>` and `showDialog<void>` supply the previously uninferable type argument in `DetailPage` and the three detail widgets.
+  - `TeamsCubit.fromJson` and `PokemonTeam.fromJson` type their empty fallback as `const <Object?>[]`.
+  - `scripts/generate_canonical_table.dart` casts each decoded result to `Map<String, dynamic>` instead of indexing `dynamic`.
+  - Test-only fixes: explicit generics for `ApiClient.get`, `LocalStorage.readEntry` and dartz `right`; awaited `getIt.unregister` (also in `addTearDown`, now async) and `cubit.close()`; `isEmpty` instead of an untyped `const []`; `unawaited(router.push(...))`.
+  - Two guard tests in `test/release_hardening_test.dart`: the first parses `analysis_options.yaml` with `package:yaml` and asserts the exact strict modes/lints (and the absence of `discarded_futures`); the second scans `lib/` and `test/` for `// ignore` / `// ignore_for_file` suppressions, skipping generated files with Windows-safe path normalization.
+- **Changed files:**
+  - `analysis_options.yaml`.
+  - `lib/`: `bootstrap.dart`, `src/1_presentation/pages/detail/detail_page.dart`, `src/1_presentation/pages/teams/teams_list_page.dart`, `src/1_presentation/widgets/detail/{ability_detail_bottom_sheet,move_detail_bottom_sheet,sprite_gallery_widget}.dart`, `src/2_application/bloc/teams_cubit/teams_cubit.dart`, `src/3_domain/entities/{pokemon_summary,pokemon_team}.dart`, `src/4_repository/datasources/implementations/poke_api_cache.dart`.
+  - `scripts/generate_canonical_table.dart`.
+  - `test/`: `release_hardening_test.dart`, `application/{detail_moves_cubit,detail_state}_test.dart`, `integration/critical_journeys_test.dart`, `repository/{dio_api_client,hive_local_storage,pokemon_repository_impl}_test.dart`, `widget/{app_router,detail_widgets,home_page,teams_page}_test.dart`.
+  - `docs/improvements/plan.md` (progress log).
+- **Verification output:** `fvm dart format` on all touched Dart files and `fvm dart format --output=none --set-exit-if-changed .` → 0 changed; `fvm flutter analyze --fatal-infos` → No issues found (44 diagnostics before, 0 after); `fvm flutter test` → 888/888 passed (886 baseline + 2 new guard tests); `bash scripts/coverage.sh 70` → 94.0% total line coverage; `bash scripts/verify.sh` → all checks passed. No ARB or annotated class changed, so `gen-l10n` and `build_runner` were not needed.
+- **Review outcome:** Independent fresh-context subagent review: no Blocker, 1 Major, 2 Minor, 2 Nits. The Major (the new suppression guard used POSIX separators and would fail on Windows) was already fixed before the review returned. Also fixed: the suppression regex now catches trailing `// ignore:` comments and no longer matches prose, the test name states the `lib`/`test` scope, the `analysis_options.yaml` assertion parses the YAML instead of grepping text, the `removeWhere` parameter no longer shadows the outer `running` local, and both `addTearDown` hooks await `getIt.unregister`.
+- **Deviations from plan:** `scripts/generate_canonical_table.dart` and `scripts/post_build.dart` keep their pre-existing `// ignore_for_file: avoid_print`; the acceptance criterion scopes the no-suppression rule to hand-written `lib/` and `test/`, and replacing `print` with `stdout.writeln` is outside this checkpoint. Coverage was run because `poke_api_cache.dart` and a script changed.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Enforce strict analyzer settings and resolve diagnostics" (SHA visible in `git log`, not self-referenceable).
+
 <!--
 Template for each checkpoint session:
 

@@ -32,7 +32,7 @@ class _LoggingBlocObserver extends BlocObserver {
   final EnLogger _logger;
 
   @override
-  void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
+  void onError(BlocBase<Object?> bloc, Object error, StackTrace stackTrace) {
     _logger.error(
       '${bloc.runtimeType} reported an error',
       prefix: _prefix,

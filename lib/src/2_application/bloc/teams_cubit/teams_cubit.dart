@@ -216,7 +216,7 @@ class TeamsCubit extends HydratedCubit<TeamsState> {
   @override
   TeamsState fromJson(Map<String, dynamic> json) {
     final rawTeams = json['teams'];
-    final teamList = rawTeams is List ? rawTeams : const [];
+    final teamList = rawTeams is List ? rawTeams : const <Object?>[];
     final teams = <PokemonTeam>[];
     for (final raw in teamList) {
       if (raw is! Map<String, dynamic>) {

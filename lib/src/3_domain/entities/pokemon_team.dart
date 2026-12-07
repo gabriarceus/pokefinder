@@ -107,7 +107,7 @@ class PokemonTeam extends Equatable {
       throw FormatException('Corrupt team record: $json');
     }
     final rawMembers = json['members'];
-    final memberList = rawMembers is List ? rawMembers : const [];
+    final memberList = rawMembers is List ? rawMembers : const <Object?>[];
     final members = <TeamMember>[];
     for (final raw in memberList) {
       if (raw is! Map<String, dynamic>) continue;

@@ -30,7 +30,7 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
           isA<ApiException>()
               .having(
@@ -53,7 +53,7 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
           isA<ApiException>()
               .having((e) => e.isReceiveTimeout, 'isReceiveTimeout', isTrue)
@@ -72,7 +72,7 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
           isA<ApiException>().having(
             (e) => e.isConnectionError,
@@ -97,7 +97,7 @@ void main() {
         // Cancellation is no longer tracked: the request surfaces as a generic
         // ApiException with a sanitized message and no status code.
         expect(
-          () => client.get('/pokemon/test'),
+          () => client.get<Map<String, dynamic>>('/pokemon/test'),
           throwsA(
             isA<ApiException>()
                 .having((e) => e.statusCode, 'statusCode', isNull)
@@ -128,7 +128,7 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
           isA<ApiException>().having((e) => e.statusCode, 'statusCode', 404),
         ),
@@ -143,7 +143,7 @@ void main() {
         ).thenThrow(Exception('sensitive internal error'));
 
         expect(
-          () => client.get('/pokemon/test'),
+          () => client.get<Map<String, dynamic>>('/pokemon/test'),
           throwsA(
             isA<ApiException>().having(
               (e) => e.message,
@@ -175,7 +175,7 @@ void main() {
       ).thenThrow(const FormatException('malformed data'));
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(isA<FormatException>()),
       );
     });
@@ -194,7 +194,7 @@ void main() {
         );
 
         expect(
-          () => client.get('/pokemon/test'),
+          () => client.get<Map<String, dynamic>>('/pokemon/test'),
           throwsA(isA<FormatException>()),
         );
       },
@@ -212,7 +212,7 @@ void main() {
         );
 
         expect(
-          () => client.get('/pokemon/test'),
+          () => client.get<Map<String, dynamic>>('/pokemon/test'),
           throwsA(
             isA<ApiException>()
                 .having((e) => e.isConnectionError, 'isConnectionError', isTrue)

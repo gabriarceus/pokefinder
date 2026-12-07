@@ -19,7 +19,7 @@ Future<void> main() async {
     }
 
     final json = jsonDecode(body) as Map<String, dynamic>;
-    final results = json['results'] as List<dynamic>;
+    final results = json['results'] as List<Object?>;
 
     final nameToId = <String, int>{};
     final idToName = <int, String>{};
@@ -55,8 +55,9 @@ Future<void> main() async {
     ];
 
     for (final raw in results) {
-      final name = raw['name'] as String;
-      final url = raw['url'] as String;
+      final entry = raw as Map<String, dynamic>;
+      final name = entry['name'] as String;
+      final url = entry['url'] as String;
       final trimmed = url.endsWith('/')
           ? url.substring(0, url.length - 1)
           : url;

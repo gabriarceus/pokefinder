@@ -25,7 +25,7 @@ class MoveDetailBottomSheet extends StatelessWidget {
     String moveName,
     String capitalizedName,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

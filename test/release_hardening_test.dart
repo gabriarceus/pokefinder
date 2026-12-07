@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/helpers/log_sanitizer.dart';
 import 'package:pokefinder/src/4_repository/interceptors/logging_interceptor.dart';
+import 'package:yaml/yaml.dart';
 
 class _MockEnLogger extends Mock implements EnLogger {}
 
@@ -345,4 +346,63 @@ void main() {
       expect(bytes, isNot(contains(13)));
     });
   });
+
+  group('Static analysis hardening', () {
+    test(
+      'analysis_options enables the strict modes and bug-catching lints',
+      () {
+        final doc =
+            loadYaml(File('analysis_options.yaml').readAsStringSync())
+                as YamlMap;
+        final analyzer = doc['analyzer'] as YamlMap;
+        final language = analyzer['language'] as YamlMap;
+        for (final key in [
+          'strict-casts',
+          'strict-inference',
+          'strict-raw-types',
+        ]) {
+          expect(language[key], isTrue, reason: key);
+        }
+        final linter = doc['linter'] as YamlMap;
+        final rules = linter['rules'] as YamlMap;
+        for (final key in [
+          'unawaited_futures',
+          'cancel_subscriptions',
+          'close_sinks',
+          'avoid_dynamic_calls',
+        ]) {
+          expect(rules[key], isTrue, reason: key);
+        }
+        // The noisy lint is intentionally omitted.
+        expect(rules.keys, isNot(contains('discarded_futures')));
+      },
+    );
+
+    test('hand-written lib and test code carries no analyzer suppressions', () {
+      final offenders = <String>[];
+      for (final root in ['lib', 'test']) {
+        for (final entity in Directory(root).listSync(recursive: true)) {
+          if (entity is! File || !entity.path.endsWith('.dart')) continue;
+          // Normalize separators so generated-file detection works on Windows.
+          final path = entity.path.replaceAll(r'\', '/');
+          if (_isGenerated(path)) continue;
+          final hasSuppression = entity.readAsLinesSync().any(
+            (line) => RegExp(r'//\s*ignore(?:_for_file)?\s*:').hasMatch(line),
+          );
+          if (hasSuppression) {
+            offenders.add(path);
+          }
+        }
+      }
+      expect(offenders, isEmpty);
+    });
+  });
+}
+
+/// Whether [path] is a generated file, where `// ignore` headers are expected.
+bool _isGenerated(String path) {
+  return path.endsWith('.g.dart') ||
+      path.contains('/l10n/app_localizations') ||
+      path.endsWith('/bootstrap.config.dart') ||
+      path.endsWith('/canonical_species_data.dart');
 }

@@ -163,7 +163,7 @@ void main() {
       await subscription.cancel();
 
       expect(emitted.length, 3);
-      cubit.close();
+      await cubit.close();
     });
 
     test('copyWith can clear selectedVersionGroup', () {

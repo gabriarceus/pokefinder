@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -143,7 +145,7 @@ void main() {
         ),
       );
       // Pushing a route adds the leading BackButton the real screen shows.
-      router.push('/detail');
+      unawaited(router.push('/detail'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

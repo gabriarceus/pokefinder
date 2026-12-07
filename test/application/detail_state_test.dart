@@ -54,7 +54,7 @@ void main() {
         encounters: const [],
       );
 
-      expect(state.copyWith(isLoadingForm: false).encounters, const []);
+      expect(state.copyWith(isLoadingForm: false).encounters, isEmpty);
     });
   });
 }

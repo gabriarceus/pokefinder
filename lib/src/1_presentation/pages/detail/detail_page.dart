@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
@@ -72,7 +74,7 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
     }
 
     if (preferences.autoPlayCry && state.pokemon.cry.isNotEmpty) {
-      _audioController.play(state.pokemon.cry);
+      unawaited(_audioController.play(state.pokemon.cry));
     }
   }
 
@@ -153,7 +155,7 @@ class _DetailSuccessView extends StatelessWidget {
 
   void _showFormSelectionBottomSheet(BuildContext context) {
     final bloc = context.read<PokemonDetailBloc>();
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

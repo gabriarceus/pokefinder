@@ -44,7 +44,7 @@ void main() {
     await configureDependencies(Environment.dev);
     // O11: the repository is injected directly instead of relying on a
     // flavor-provided mock, so the graph never reaches the network.
-    getIt.unregister<IPokemonRepository>();
+    await getIt.unregister<IPokemonRepository>();
     getIt.registerSingleton<IPokemonRepository>(MockPokemonRepository());
   });
 
@@ -92,12 +92,12 @@ void main() {
       'replacing detail resets its state and actions to the new Pokemon',
       (tester) async {
         final repository = getIt<IPokemonRepository>();
-        getIt.unregister<IPokemonRepository>();
+        await getIt.unregister<IPokemonRepository>();
         getIt.registerSingleton<IPokemonRepository>(
           _RequestedPokemonRepository(),
         );
-        addTearDown(() {
-          getIt.unregister<IPokemonRepository>();
+        addTearDown(() async {
+          await getIt.unregister<IPokemonRepository>();
           getIt.registerSingleton<IPokemonRepository>(repository);
         });
         final cubits = TestAppCubits();

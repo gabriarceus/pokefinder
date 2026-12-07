@@ -79,9 +79,7 @@ void main() {
     await configureDependencies(Environment.dev);
 
     repository = _MockPokemonRepository();
-    if (getIt.isRegistered<IPokemonRepository>()) {
-      getIt.unregister<IPokemonRepository>();
-    }
+    await getIt.unregister<IPokemonRepository>();
     getIt.registerSingleton<IPokemonRepository>(repository);
 
     // Default stubs

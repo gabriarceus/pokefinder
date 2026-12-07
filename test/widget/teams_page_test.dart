@@ -59,7 +59,7 @@ void main() {
     ensureHydratedStorage();
     repository = _MockPokemonRepository();
     await configureDependencies(Environment.dev);
-    getIt.unregister<IPokemonRepository>();
+    await getIt.unregister<IPokemonRepository>();
     getIt.registerSingleton<IPokemonRepository>(repository);
   });
 

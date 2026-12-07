@@ -346,10 +346,10 @@ void main() {
         // O11: inject a mock repository directly instead of a use case.
         final mockRepo = _MockPokemonRepository();
         final originalRepo = getIt<IPokemonRepository>();
-        getIt.unregister<IPokemonRepository>();
+        await getIt.unregister<IPokemonRepository>();
         getIt.registerSingleton<IPokemonRepository>(mockRepo);
-        addTearDown(() {
-          getIt.unregister<IPokemonRepository>();
+        addTearDown(() async {
+          await getIt.unregister<IPokemonRepository>();
           getIt.registerSingleton<IPokemonRepository>(originalRepo);
         });
 

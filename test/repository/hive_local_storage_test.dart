@@ -70,7 +70,7 @@ void main() {
     final box = await Hive.openBox<String>('data_cache');
     await box.put('corrupt_key', '{not a valid json');
 
-    final entry = await storage.readEntry('corrupt_key');
+    final entry = await storage.readEntry<Map<String, dynamic>>('corrupt_key');
     expect(entry, isNull);
     expect(box.containsKey('corrupt_key'), isFalse);
   });
@@ -79,7 +79,7 @@ void main() {
     final box = await Hive.openBox<String>('data_cache');
     await box.put('array_key', '[1, 2, 3]');
 
-    final entry = await storage.readEntry('array_key');
+    final entry = await storage.readEntry<Map<String, dynamic>>('array_key');
     expect(entry, isNull);
     expect(box.containsKey('array_key'), isFalse);
   });
@@ -95,7 +95,7 @@ void main() {
       }),
     );
 
-    final entry = await storage.readEntry('obsolete_key');
+    final entry = await storage.readEntry<Map<String, dynamic>>('obsolete_key');
     expect(entry, isNull);
     expect(box.containsKey('obsolete_key'), isFalse);
   });
@@ -111,7 +111,9 @@ void main() {
       }),
     );
 
-    final entry = await storage.readEntry('bad_timestamp');
+    final entry = await storage.readEntry<Map<String, dynamic>>(
+      'bad_timestamp',
+    );
     expect(entry, isNull);
     expect(box.containsKey('bad_timestamp'), isFalse);
   });
@@ -161,7 +163,7 @@ void main() {
 
     // Access k1 so k2 becomes least-recently used
     simulatedTime = simulatedTime.add(const Duration(seconds: 1));
-    await storage.readEntry('k1');
+    await storage.readEntry<String>('k1');
 
     // Writing 4th entry should evict k2 (least recently accessed)
     simulatedTime = simulatedTime.add(const Duration(seconds: 1));
@@ -201,11 +203,11 @@ void main() {
     await storage.write('k2', 'val2');
 
     await storage.delete('k1');
-    expect(await storage.readEntry('k1'), isNull);
-    expect(await storage.readEntry('k2'), isNotNull);
+    expect(await storage.readEntry<String>('k1'), isNull);
+    expect(await storage.readEntry<String>('k2'), isNotNull);
 
     await storage.clear();
-    expect(await storage.readEntry('k2'), isNull);
+    expect(await storage.readEntry<String>('k2'), isNull);
   });
 
   group('corrupt box recovery', () {

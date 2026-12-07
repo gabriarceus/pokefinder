@@ -28,21 +28,23 @@ class PokemonSummary extends Equatable {
   /// lineage is optional: records written before it was stored load as
   /// canonical.
   factory PokemonSummary.fromJson(Map<String, dynamic> json) {
-    final rawId = json['id'];
+    final Object? rawId = json['id'];
     final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
-    final rawName = json['name'];
+    final Object? rawName = json['name'];
     final name = rawName is String ? rawName.trim() : '';
     if (id == null || id <= 0 || name.isEmpty) {
       throw FormatException('Corrupt Pokémon summary: $json');
     }
-    final rawSpriteUrl = json['spriteUrl'];
-    final rawTypes = json['types'];
-    final rawParentId = json['parentSpeciesId'];
-    final rawParentName = json['parentSpeciesName'];
+    final Object? rawSpriteUrl = json['spriteUrl'];
+    final Object? rawTypes = json['types'];
+    final Object? rawParentId = json['parentSpeciesId'];
+    final Object? rawParentName = json['parentSpeciesName'];
     if (rawParentName != null && rawParentName is! String) {
       throw const FormatException('Invalid parent species name.');
     }
-    final trimmedParentName = rawParentName?.trim();
+    final trimmedParentName = rawParentName is String
+        ? rawParentName.trim()
+        : null;
     final parentSpeciesName =
         trimmedParentName == null || trimmedParentName.isEmpty
         ? null
@@ -51,10 +53,12 @@ class PokemonSummary extends Equatable {
       id: id,
       name: name,
       spriteUrl: rawSpriteUrl is String ? rawSpriteUrl : '',
-      types: (rawTypes is List ? rawTypes : const [])
-          .map((t) => PokemonType.fromApiName(t.toString()))
-          .whereType<PokemonType>()
-          .toList(),
+      types: rawTypes is List
+          ? rawTypes
+                .map((t) => PokemonType.fromApiName('$t'))
+                .whereType<PokemonType>()
+                .toList()
+          : const <PokemonType>[],
       parentSpeciesId: rawParentId is int && rawParentId > 0
           ? rawParentId
           : null,

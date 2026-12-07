@@ -126,7 +126,9 @@ class PokeApiCache {
       return data;
     } finally {
       // Only clear our own slot: a clear() may have replaced it meanwhile.
-      if (_inFlight[key] == request) _inFlight.remove(key);
+      _inFlight.removeWhere(
+        (slot, inFlight) => slot == key && identical(inFlight, request),
+      );
     }
   }
 

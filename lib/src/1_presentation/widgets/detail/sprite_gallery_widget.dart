@@ -91,7 +91,7 @@ class _SpriteGalleryTile extends StatelessWidget {
   void _showPreview(BuildContext context, String label) {
     final url = variant.url;
     if (url == null || url.isEmpty) return;
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
