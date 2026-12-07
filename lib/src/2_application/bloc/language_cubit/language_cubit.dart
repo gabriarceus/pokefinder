@@ -49,8 +49,9 @@ class LanguageCubit extends HydratedCubit<LanguageState> {
 
   @override
   LanguageState fromJson(Map<String, dynamic> json) {
+    final rawLanguageId = json[_languageKey];
     return LanguageState(
-      languageId: json[_languageKey] as int? ?? Language.system.id,
+      languageId: rawLanguageId is int ? rawLanguageId : Language.system.id,
     );
   }
 

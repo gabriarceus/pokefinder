@@ -25,11 +25,13 @@ class FavoritePokemon extends Equatable {
 
   /// Deserializes an entity from a JSON map.
   factory FavoritePokemon.fromJson(Map<String, dynamic> json) {
+    final rawAddedAt = json['addedAt'];
     return FavoritePokemon(
       pokemon: PokemonSummary.fromJson(json),
-      addedAt:
-          DateTime.tryParse(json['addedAt'] as String? ?? '') ??
-          DateTime.fromMillisecondsSinceEpoch(0),
+      addedAt: rawAddedAt is String
+          ? DateTime.tryParse(rawAddedAt) ??
+                DateTime.fromMillisecondsSinceEpoch(0)
+          : DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 

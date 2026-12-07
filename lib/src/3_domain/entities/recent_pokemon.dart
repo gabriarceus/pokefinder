@@ -7,11 +7,13 @@ class RecentPokemon extends Equatable {
 
   /// Deserializes an entity from a JSON map.
   factory RecentPokemon.fromJson(Map<String, dynamic> json) {
+    final rawViewedAt = json['viewedAt'];
     return RecentPokemon(
       pokemon: PokemonSummary.fromJson(json),
-      viewedAt:
-          DateTime.tryParse(json['viewedAt'] as String? ?? '') ??
-          DateTime.fromMillisecondsSinceEpoch(0),
+      viewedAt: rawViewedAt is String
+          ? DateTime.tryParse(rawViewedAt) ??
+                DateTime.fromMillisecondsSinceEpoch(0)
+          : DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 

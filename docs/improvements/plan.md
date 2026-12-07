@@ -390,6 +390,26 @@ Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.
 - **Deviations from plan:** None.
 - **Commit:** the single local commit on `feat/improvements` whose subject is "Harden storage, cache, network and startup resilience" (SHA visible in `git log`, not self-referenceable).
 
+### Checkpoint 2 — Audio Playback Reliability and Hydrated Persistence Safety (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `ef66bc7`; working tree clean.
+- **What was done:**
+  - `JustAudioCryController`: subscribes to `_player.errorStream` (cancelled in `dispose()`) and marks the cry `unavailable` + `loading: false` immediately for runtime and iOS `just_audio_media_kit` failures; `playerStateStream` and `playbackEventStream` errors share the same handler.
+  - `play()`'s replay fast path now requires `!_loading` and `processingState != idle`, so a second `play(sameUrl)` during a load can no longer wedge `loading: true`; `toggle()`'s stop branch also clears `loading`.
+  - All `play()`, `seek()`, `stop()` and `setVolume()` calls are guarded: failures are logged and mark the cry unavailable instead of escaping as unhandled async errors; `_load()` calls `stop()` on timeout and ignores any stop error.
+  - `FavoritesCubit`, `RecentHistoryCubit`, `PreferencesCubit`, `LanguageCubit`, `FavoritePokemon`, `RecentPokemon`: every `as T?` cast replaced with runtime `is` checks, so one malformed field can never throw `TypeError` and trigger a HydratedBloc storage wipe.
+  - `cryVolume` rejects `NaN`/infinity in both `setCryVolume` and `fromJson` (persisted value falls back to `1.0`); hydrated history caps `recentPokemon` to `kMaxRecentPokemon` and trims, filters and caps `recentSearches` to `kMaxRecentSearches`.
+  - `PokemonSummary.fromJson` rejects `parentSpeciesId <= 0`, trims `parentSpeciesName` and normalizes blanks to `null`; `PokemonTeam.fromJson` accepts only scalar string/numeric ids and rejects maps, lists and booleans.
+  - 17 new tests: errorStream/loading state, playback-stream fallback, concurrent `play(sameUrl)`, timeout stop, player-method exceptions, subscription disposal, wrong-typed and capped JSON hydration for every affected cubit/entity, finite volume, non-positive parent ids, wrong-typed nested summary fields and scalar team ids.
+- **Changed files:**
+  - `lib/`: `src/4_repository/services/cry_audio_controller_impl.dart`, `src/2_application/bloc/{favorites,recent_history,preferences,language}_cubit/*.dart`, `src/3_domain/entities/{favorite_pokemon,recent_pokemon,pokemon_summary,pokemon_team}.dart`.
+  - `test/`: `repository/cry_audio_controller_impl_test.dart`, `application/{favorites,recent_history,preferences,language}_cubit_test.dart`, `domain/{favorite_and_recent_entities,pokemon_team}_test.dart`.
+  - `docs/improvements/plan.md` (progress log).
+- **Verification output:** `fvm dart format` on all 16 touched Dart files; `fvm flutter analyze --fatal-infos` → No issues found; `fvm flutter test` → 760/760 passed (743 baseline + 17 new); `bash scripts/coverage.sh 70` → 88.3% total line coverage. No ARB or codegen changes, so `gen-l10n` and `build_runner` were not needed.
+- **Review outcome:** Independent fresh-context subagent review: no Blocker/Major findings, 7 Minor. Fixed: M1 (unguarded `playerStateStream` error → shared handler), M2 (`toggle()` stop branch could leave `loading: true` → clears it and emits), M4 (restored a `playbackEventStream` error test), M5 (dispose test now proves `_errorSubscription` cancellation), M6 (recent-search cap test asserts the exact retained list), M7 (added wrong-typed nested `PokemonSummary` fields test). Kept as-is: M3 (a late player error carries no source identity, so it can mark a newer load unavailable; there is no cheap correct generation scoping and the UI disables taps while loading — accepted race, recorded here).
+- **Deviations from plan:** None. Coverage was run even though no coverage/script file changed.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Harden cry playback and persisted state parsing" (SHA visible in `git log`, not self-referenceable).
+
 <!--
 Template for each checkpoint session:
 

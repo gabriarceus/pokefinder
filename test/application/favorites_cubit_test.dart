@@ -217,5 +217,32 @@ void main() {
 
       expect(state.favorites.map((f) => f.pokemon.name), ['pikachu']);
     });
+
+    test('wrong-typed fields fall back without throwing or losing records', () {
+      final cubit = buildCubit();
+
+      final state = cubit.fromJson({
+        'favorites': [
+          {
+            'id': 25,
+            'name': 'pikachu',
+            'spriteUrl': '',
+            'types': ['electric'],
+            'addedAt': 123,
+          },
+        ],
+        'sortOrder': 'idAscending',
+      });
+
+      expect(state.favorites.map((f) => f.pokemon.name), ['pikachu']);
+      expect(
+        state.favorites.single.addedAt,
+        DateTime.fromMillisecondsSinceEpoch(0),
+      );
+      expect(state.sortOrder, FavoriteSortOrder.idAscending);
+
+      final nonList = cubit.fromJson({'favorites': 'not-a-list'});
+      expect(nonList.favorites, isEmpty);
+    });
   });
 }

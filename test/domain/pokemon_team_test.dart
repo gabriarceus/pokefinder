@@ -95,6 +95,22 @@ void main() {
       );
     });
 
+    test('fromJson accepts only scalar string or numeric team ids', () {
+      final numeric = PokemonTeam.fromJson({'id': 42, 'name': 'Numeric'});
+      expect(numeric.id, '42');
+
+      for (final invalidId in <Object?>[
+        true,
+        {'nested': 'map'},
+        ['list'],
+      ]) {
+        expect(
+          () => PokemonTeam.fromJson({'id': invalidId, 'name': 'Invalid'}),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('fromJson skips corrupt members without crashing', () {
       final team = PokemonTeam.fromJson({
         'id': 'team-1',

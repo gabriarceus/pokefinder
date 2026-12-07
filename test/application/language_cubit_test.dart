@@ -89,5 +89,11 @@ void main() {
 
       expect(restored.languageId, Language.system.id);
     });
+
+    test('a wrong-typed language id falls back to the default', () {
+      final restored = buildCubit().fromJson({'language': 'italian'});
+
+      expect(restored.languageId, Language.system.id);
+    });
   });
 }

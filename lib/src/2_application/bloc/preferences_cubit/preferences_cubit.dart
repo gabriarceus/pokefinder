@@ -86,8 +86,11 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
 
   /// Sets the Pokémon cry playback volume.
   void setCryVolume(double volume) {
-    final clamped = volume.clamp(0.0, 1.0);
-    emit(state.copyWith(cryVolume: clamped));
+    if (!volume.isFinite) {
+      _logger.error('Ignoring non-finite cry volume: $volume', prefix: _prefix);
+      return;
+    }
+    emit(state.copyWith(cryVolume: volume.clamp(0.0, 1.0)));
   }
 
   /// Refreshes the approximate cache size.
@@ -121,30 +124,34 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
 
   @override
   PreferencesState fromJson(Map<String, dynamic> json) {
-    final themeIndex = json['themeMode'] as int?;
+    final rawThemeIndex = json['themeMode'];
     final themeMode =
-        (themeIndex != null &&
-            themeIndex >= 0 &&
-            themeIndex < ThemeMode.values.length)
-        ? ThemeMode.values[themeIndex]
+        (rawThemeIndex is int &&
+            rawThemeIndex >= 0 &&
+            rawThemeIndex < ThemeMode.values.length)
+        ? ThemeMode.values[rawThemeIndex]
         : ThemeMode.system;
 
-    final unitIndex = json['unitSystem'] as int?;
+    final rawUnitIndex = json['unitSystem'];
     final unitSystem =
-        (unitIndex != null &&
-            unitIndex >= 0 &&
-            unitIndex < UnitSystem.values.length)
-        ? UnitSystem.values[unitIndex]
+        (rawUnitIndex is int &&
+            rawUnitIndex >= 0 &&
+            rawUnitIndex < UnitSystem.values.length)
+        ? UnitSystem.values[rawUnitIndex]
         : UnitSystem.metric;
 
-    final autoPlayCry = json['autoPlayCry'] as bool? ?? false;
-    final cryVolume = (json['cryVolume'] as num?)?.toDouble() ?? 1.0;
+    final rawAutoPlayCry = json['autoPlayCry'];
+    final autoPlayCry = rawAutoPlayCry is bool ? rawAutoPlayCry : false;
+    final rawCryVolume = json['cryVolume'];
+    final cryVolume = rawCryVolume is num && rawCryVolume.isFinite
+        ? rawCryVolume.toDouble().clamp(0.0, 1.0)
+        : 1.0;
 
     return PreferencesState(
       themeMode: themeMode,
       unitSystem: unitSystem,
       autoPlayCry: autoPlayCry,
-      cryVolume: cryVolume.clamp(0.0, 1.0),
+      cryVolume: cryVolume,
     );
   }
 

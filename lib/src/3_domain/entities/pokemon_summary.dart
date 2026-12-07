@@ -42,6 +42,11 @@ class PokemonSummary extends Equatable {
     if (rawParentName != null && rawParentName is! String) {
       throw const FormatException('Invalid parent species name.');
     }
+    final trimmedParentName = rawParentName?.trim();
+    final parentSpeciesName =
+        trimmedParentName == null || trimmedParentName.isEmpty
+        ? null
+        : trimmedParentName;
     return PokemonSummary(
       id: id,
       name: name,
@@ -50,8 +55,10 @@ class PokemonSummary extends Equatable {
           .map((t) => PokemonType.fromApiName(t.toString()))
           .whereType<PokemonType>()
           .toList(),
-      parentSpeciesId: rawParentId is int ? rawParentId : null,
-      parentSpeciesName: rawParentName as String?,
+      parentSpeciesId: rawParentId is int && rawParentId > 0
+          ? rawParentId
+          : null,
+      parentSpeciesName: parentSpeciesName,
       formCategory: _formCategoryFromName(json['formCategory']),
       regionalGroup: _regionalGroupFromName(json['regionalGroup']),
     );

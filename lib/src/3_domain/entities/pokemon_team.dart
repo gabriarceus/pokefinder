@@ -96,7 +96,11 @@ class PokemonTeam extends Equatable {
   /// members beyond [kTeamMaxMembers] are truncated to the cap.
   factory PokemonTeam.fromJson(Map<String, dynamic> json) {
     final rawId = json['id'];
-    final id = rawId is String ? rawId.trim() : rawId?.toString().trim() ?? '';
+    final id = switch (rawId) {
+      final String value => value.trim(),
+      final num value => value.toString().trim(),
+      _ => '',
+    };
     final rawName = json['name'];
     final name = rawName is String ? rawName.trim() : '';
     if (id.isEmpty || name.isEmpty) {

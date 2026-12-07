@@ -171,5 +171,36 @@ void main() {
       expect(state.recentPokemon.map((r) => r.pokemon.name), ['pikachu']);
       expect(state.recentSearches, ['pikachu']);
     });
+
+    test('drops wrong-typed fields and caps hydrated lists', () {
+      final cubit = buildCubit();
+
+      final state = cubit.fromJson({
+        'recentPokemon': [
+          for (var i = 1; i <= kMaxRecentPokemon + 5; i++)
+            {'id': i, 'name': 'pokemon-$i', 'viewedAt': 123},
+        ],
+        'recentSearches': [
+          '  pikachu  ',
+          '',
+          '   ',
+          42,
+          null,
+          for (var i = 1; i <= kMaxRecentSearches + 5; i++) 'query_$i',
+        ],
+        'isHistoryEnabled': 1,
+      });
+
+      expect(state.recentPokemon.length, kMaxRecentPokemon);
+      expect(
+        state.recentPokemon.first.viewedAt,
+        DateTime.fromMillisecondsSinceEpoch(0),
+      );
+      expect(state.recentSearches, [
+        'pikachu',
+        for (var i = 1; i < kMaxRecentSearches; i++) 'query_$i',
+      ]);
+      expect(state.isHistoryEnabled, isTrue);
+    });
   });
 }

@@ -134,19 +134,32 @@ class RecentHistoryCubit extends HydratedCubit<RecentHistoryState> {
 
   @override
   RecentHistoryState fromJson(Map<String, dynamic> json) {
-    final rawPokemon = json['recentPokemon'] as List<dynamic>? ?? const [];
+    final rawPokemon = json['recentPokemon'];
     final recentPokemon = <RecentPokemon>[];
-    for (final raw in rawPokemon) {
-      if (raw is! Map<String, dynamic>) continue;
-      try {
-        recentPokemon.add(RecentPokemon.fromJson(raw));
-      } catch (_) {
-        _logger.info('Evicting corrupt history record', prefix: _prefix);
+    if (rawPokemon is List) {
+      for (final raw in rawPokemon) {
+        if (raw is! Map<String, dynamic>) continue;
+        try {
+          recentPokemon.add(RecentPokemon.fromJson(raw));
+        } catch (_) {
+          _logger.info('Evicting corrupt history record', prefix: _prefix);
+        }
+        if (recentPokemon.length == kMaxRecentPokemon) break;
       }
     }
-    final rawSearches = json['recentSearches'] as List<dynamic>? ?? const [];
-    final recentSearches = rawSearches.map((e) => e.toString()).toList();
-    final isEnabled = json['isHistoryEnabled'] as bool? ?? true;
+    final rawSearches = json['recentSearches'];
+    final recentSearches = <String>[];
+    if (rawSearches is List) {
+      for (final raw in rawSearches) {
+        if (raw is! String) continue;
+        final trimmed = raw.trim();
+        if (trimmed.isEmpty) continue;
+        recentSearches.add(trimmed);
+        if (recentSearches.length == kMaxRecentSearches) break;
+      }
+    }
+    final rawEnabled = json['isHistoryEnabled'];
+    final isEnabled = rawEnabled is bool ? rawEnabled : true;
 
     return RecentHistoryState(
       recentPokemon: recentPokemon,

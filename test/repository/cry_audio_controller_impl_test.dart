@@ -17,6 +17,7 @@ void main() {
   late _MockEnLogger logger;
   late _MockAudioPlayer player;
   late StreamController<PlaybackEvent> playbackEventController;
+  late StreamController<PlayerException> errorController;
   late StreamController<PlayerState> playerStateController;
   late JustAudioCryController controller;
 
@@ -29,11 +30,13 @@ void main() {
     logger = _MockEnLogger();
     player = _MockAudioPlayer();
     playbackEventController = StreamController<PlaybackEvent>.broadcast();
+    errorController = StreamController<PlayerException>.broadcast();
     playerStateController = StreamController<PlayerState>.broadcast();
 
     when(
       () => player.playbackEventStream,
     ).thenAnswer((_) => playbackEventController.stream);
+    when(() => player.errorStream).thenAnswer((_) => errorController.stream);
     when(
       () => player.playerStateStream,
     ).thenAnswer((_) => playerStateController.stream);
@@ -52,6 +55,7 @@ void main() {
 
   tearDown(() async {
     await playbackEventController.close();
+    await errorController.close();
     await playerStateController.close();
   });
 
@@ -120,18 +124,40 @@ void main() {
       verify(() => player.play()).called(1);
     });
 
-    test('playback stream error marks controller as unavailable', () async {
+    test('error stream marks a loading controller as unavailable', () async {
+      final pendingLoad = Completer<Duration?>();
+      when(
+        () => player.setAudioSource(any(), preload: any(named: 'preload')),
+      ).thenAnswer((_) => pendingLoad.future);
       final emittedStates = <CryPlaybackState>[];
       final subscription = controller.stateStream.listen(emittedStates.add);
 
-      playbackEventController.addError(Exception('Playback decode error'));
+      final playing = controller.play(testUrl);
+      await pumpEventQueue();
+      expect(controller.state.loading, isTrue);
+
+      errorController.add(PlayerException(1, 'Playback decode error', null));
       await pumpEventQueue();
 
       expect(controller.state.unavailable, isTrue);
-      expect(emittedStates.any((s) => s.unavailable), isTrue);
+      expect(controller.state.loading, isFalse);
+      expect(emittedStates.any((s) => s.unavailable && !s.loading), isTrue);
 
+      pendingLoad.complete(const Duration(seconds: 1));
+      await playing;
       await subscription.cancel();
     });
+
+    test(
+      'playback stream error also marks the controller unavailable',
+      () async {
+        playbackEventController.addError(Exception('Playback stream error'));
+        await pumpEventQueue();
+
+        expect(controller.state.unavailable, isTrue);
+        expect(controller.state.loading, isFalse);
+      },
+    );
 
     test('toggle stops playback if currently playing the same url', () async {
       // First, successful load
@@ -196,6 +222,7 @@ void main() {
     });
 
     test('play re-plays current url from start without reloading', () async {
+      when(() => player.processingState).thenReturn(ProcessingState.ready);
       when(
         () => player.setAudioSource(any(), preload: any(named: 'preload')),
       ).thenAnswer((_) async => const Duration(seconds: 1));
@@ -210,11 +237,119 @@ void main() {
     });
 
     test(
+      'play while the same url is loading never leaves loading stuck',
+      () async {
+        final firstLoad = Completer<Duration?>();
+        final secondLoad = Completer<Duration?>();
+        var loadCount = 0;
+        when(
+          () => player.setAudioSource(any(), preload: any(named: 'preload')),
+        ).thenAnswer((_) {
+          loadCount++;
+          return loadCount == 1 ? firstLoad.future : secondLoad.future;
+        });
+
+        final firstPlay = controller.play(testUrl);
+        await pumpEventQueue();
+        expect(controller.state.loading, isTrue);
+
+        final secondPlay = controller.play(testUrl);
+        await pumpEventQueue();
+        secondLoad.complete(const Duration(seconds: 1));
+        await secondPlay;
+
+        expect(controller.state.loading, isFalse);
+        expect(controller.state.unavailable, isFalse);
+        verify(() => player.play()).called(1);
+
+        firstLoad.complete(const Duration(seconds: 1));
+        await firstPlay;
+        expect(controller.state.loading, isFalse);
+      },
+    );
+
+    test(
+      'load timeout stops the player and marks the cry unavailable',
+      () async {
+        when(
+          () => player.setAudioSource(any(), preload: any(named: 'preload')),
+        ).thenAnswer(
+          (_) => Future<Duration?>.error(TimeoutException('timeout')),
+        );
+
+        await controller.toggle(testUrl);
+        await pumpEventQueue();
+
+        expect(controller.state.unavailable, isTrue);
+        expect(controller.state.loading, isFalse);
+        verify(() => player.stop()).called(1);
+      },
+    );
+
+    test(
+      'player play exception does not escape and marks unavailable',
+      () async {
+        when(
+          () => player.setAudioSource(any(), preload: any(named: 'preload')),
+        ).thenAnswer((_) async => const Duration(seconds: 1));
+        when(() => player.play()).thenThrow(Exception('play failed'));
+
+        await expectLater(controller.play(testUrl), completes);
+
+        expect(controller.state.unavailable, isTrue);
+        expect(controller.state.loading, isFalse);
+      },
+    );
+
+    test('seek exception does not escape and marks unavailable', () async {
+      when(
+        () => player.setAudioSource(any(), preload: any(named: 'preload')),
+      ).thenAnswer((_) async => const Duration(seconds: 1));
+
+      await controller.play(testUrl);
+      clearInteractions(player);
+      when(() => player.processingState).thenReturn(ProcessingState.ready);
+      when(() => player.seek(any())).thenThrow(Exception('seek failed'));
+
+      await controller.play(testUrl);
+
+      expect(controller.state.unavailable, isTrue);
+      verifyNever(() => player.play());
+    });
+
+    test('stop exception does not escape and marks unavailable', () async {
+      when(
+        () => player.setAudioSource(any(), preload: any(named: 'preload')),
+      ).thenAnswer((_) async => const Duration(seconds: 1));
+      await controller.toggle(testUrl);
+      when(
+        () => player.playerState,
+      ).thenReturn(PlayerState(true, ProcessingState.ready));
+      when(() => player.stop()).thenThrow(Exception('stop failed'));
+
+      await expectLater(controller.toggle(testUrl), completes);
+
+      expect(controller.state.unavailable, isTrue);
+    });
+
+    test('setVolume exception does not escape and marks unavailable', () async {
+      when(() => player.setVolume(any())).thenThrow(Exception('volume failed'));
+
+      await expectLater(controller.setVolume(0.5), completes);
+
+      expect(controller.state.unavailable, isTrue);
+    });
+
+    test(
       'dispose cancels subscriptions, closes stream, and disposes player',
       () async {
         await controller.dispose();
 
+        errorController.add(PlayerException(1, 'Late error', null));
+        await pumpEventQueue();
+
         verify(() => player.dispose()).called(1);
+        verifyNever(() => logger.error(any(), prefix: any(named: 'prefix')));
         expect(controller.stateStream, emitsDone);
       },
     );

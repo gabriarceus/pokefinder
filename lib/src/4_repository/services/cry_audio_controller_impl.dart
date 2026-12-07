@@ -29,16 +29,30 @@ class JustAudioCryController implements CryAudioController {
           prefix: _prefix,
         );
       },
-      onError: (Object e, StackTrace stacktrace) {
-        _logger.error("Playback error: $e", prefix: _prefix);
-        _unavailable = true;
-        _emit();
-      },
+      onError: (Object e, StackTrace stacktrace) =>
+          _handlePlaybackFailure('Playback error', e),
     );
-    _playerStateSubscription = _player.playerStateStream.listen((_) => _emit());
+    _errorSubscription = _player.errorStream.listen(
+      (error) => _handlePlaybackFailure('Playback error', error),
+      onError: (Object e, StackTrace stacktrace) =>
+          _handlePlaybackFailure('Playback error', e),
+    );
+    _playerStateSubscription = _player.playerStateStream.listen(
+      (_) => _emit(),
+      onError: (Object e, StackTrace stacktrace) =>
+          _handlePlaybackFailure('Playback state error', e),
+    );
+  }
+
+  void _handlePlaybackFailure(String message, Object error) {
+    _logger.error('$message: $error', prefix: _prefix);
+    _unavailable = true;
+    _loading = false;
+    _emit();
   }
 
   static const _prefix = 'CryAudioController';
+  static const _loadTimeout = Duration(seconds: 10);
 
   final EnLogger _logger;
   final AudioPlayer _player;
@@ -46,6 +60,7 @@ class JustAudioCryController implements CryAudioController {
       StreamController<CryPlaybackState>.broadcast();
 
   late final StreamSubscription<PlaybackEvent> _playbackSubscription;
+  late final StreamSubscription<PlayerException> _errorSubscription;
   late final StreamSubscription<PlayerState> _playerStateSubscription;
 
   String? _currentUrl;
@@ -85,21 +100,28 @@ class JustAudioCryController implements CryAudioController {
   Future<void> play(String url) async {
     final generation = ++_generation;
     final isCurrent = _currentUrl == url;
-    if (isCurrent && !_unavailable) {
-      await _player.seek(Duration.zero);
+    if (isCurrent &&
+        !_unavailable &&
+        !_loading &&
+        _player.processingState != ProcessingState.idle) {
+      if (!await _seekToStart()) return;
       if (generation != _generation) return;
-      await _player.play();
+      await _startPlayback();
       return;
     }
     final loaded = await _load(url, generation);
     if (loaded && generation == _generation) {
-      await _player.play();
+      await _startPlayback();
     }
   }
 
   @override
   Future<void> setVolume(double volume) async {
-    await _player.setVolume(volume.clamp(0.0, 1.0));
+    try {
+      await _player.setVolume(volume.clamp(0.0, 1.0));
+    } catch (e) {
+      _handlePlaybackFailure('Error setting volume', e);
+    }
   }
 
   @override
@@ -112,22 +134,24 @@ class JustAudioCryController implements CryAudioController {
         !_unavailable &&
         playerState.playing &&
         playerState.processingState != ProcessingState.completed) {
-      await _player.stop();
+      _loading = false;
+      await _stopPlayback();
+      _emit();
       return;
     }
 
     if (isCurrent &&
         !_unavailable &&
         playerState.processingState == ProcessingState.completed) {
-      await _player.seek(Duration.zero);
+      if (!await _seekToStart()) return;
       if (generation != _generation) return;
-      await _player.play();
+      await _startPlayback();
       return;
     }
 
     final loaded = await _load(url, generation);
     if (loaded && generation == _generation) {
-      await _player.play();
+      await _startPlayback();
     }
   }
 
@@ -137,8 +161,36 @@ class JustAudioCryController implements CryAudioController {
     _currentUrl = null;
     _loading = false;
     _unavailable = false;
-    await _player.stop();
+    await _stopPlayback();
     _emit();
+  }
+
+  Future<bool> _seekToStart() async {
+    try {
+      await _player.seek(Duration.zero);
+      return true;
+    } catch (e) {
+      _handlePlaybackFailure('Error seeking audio', e);
+      return false;
+    }
+  }
+
+  Future<void> _startPlayback() async {
+    try {
+      await _player.play();
+    } catch (e) {
+      _handlePlaybackFailure('Error playing audio', e);
+    }
+  }
+
+  Future<bool> _stopPlayback() async {
+    try {
+      await _player.stop();
+      return true;
+    } catch (e) {
+      _handlePlaybackFailure('Error stopping audio', e);
+      return false;
+    }
   }
 
   Future<bool> _load(String url, int generation) async {
@@ -147,15 +199,22 @@ class JustAudioCryController implements CryAudioController {
     _unavailable = false;
     _emit();
     try {
-      if (_player.processingState != ProcessingState.idle) {
-        await _player.stop();
+      if (_player.processingState != ProcessingState.idle &&
+          !await _stopPlayback()) {
+        return false;
       }
       if (generation != _generation) return false;
       await _player
           .setAudioSource(AudioSource.uri(Uri.parse(url)), preload: true)
-          .timeout(const Duration(seconds: 10));
+          .timeout(_loadTimeout);
       _logger.info("Audio source loaded successfully", prefix: _prefix);
-      return generation == _generation;
+      return generation == _generation && !_unavailable;
+    } on TimeoutException catch (e) {
+      if (generation != _generation) return false;
+      _logger.error("Error loading audio source: $e", prefix: _prefix);
+      await _stopPlaybackQuietly();
+      _unavailable = true;
+      return false;
     } catch (e) {
       if (generation != _generation) return false;
       _logger.error("Error loading audio source: $e", prefix: _prefix);
@@ -169,10 +228,19 @@ class JustAudioCryController implements CryAudioController {
     }
   }
 
+  Future<void> _stopPlaybackQuietly() async {
+    try {
+      await _player.stop();
+    } catch (e) {
+      _logger.error('Error stopping audio: $e', prefix: _prefix);
+    }
+  }
+
   @override
   Future<void> dispose() async {
     _generation++;
     await _playbackSubscription.cancel();
+    await _errorSubscription.cancel();
     await _playerStateSubscription.cancel();
     await _controller.close();
     await _player.dispose();

@@ -55,6 +55,15 @@ void main() {
       expect(cubit.state.cryVolume, equals(1.0));
     });
 
+    test('ignores non-finite cry volumes', () {
+      final cubit = buildCubit()..setCryVolume(0.5);
+
+      cubit.setCryVolume(double.nan);
+      cubit.setCryVolume(double.infinity);
+
+      expect(cubit.state.cryVolume, equals(0.5));
+    });
+
     test(
       'refreshCacheSize updates cacheSizeBytes from the repository',
       () async {
@@ -141,6 +150,25 @@ void main() {
       expect(cubit2.state.unitSystem, UnitSystem.imperial);
       expect(cubit2.state.autoPlayCry, isTrue);
       expect(cubit2.state.cryVolume, equals(0.75));
+    });
+
+    test('wrong-typed and non-finite persisted fields fall back cleanly', () {
+      final cubit = buildCubit();
+
+      final state = cubit.fromJson({
+        'themeMode': 'dark',
+        'unitSystem': ['metric'],
+        'autoPlayCry': 1,
+        'cryVolume': double.nan,
+      });
+
+      expect(state.themeMode, ThemeMode.system);
+      expect(state.unitSystem, UnitSystem.metric);
+      expect(state.autoPlayCry, isFalse);
+      expect(state.cryVolume, 1.0);
+
+      final infinite = cubit.fromJson({'cryVolume': double.infinity});
+      expect(infinite.cryVolume, 1.0);
     });
   });
 }

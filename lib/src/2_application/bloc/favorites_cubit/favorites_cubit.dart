@@ -113,22 +113,24 @@ class FavoritesCubit extends HydratedCubit<FavoritesState> {
 
   @override
   FavoritesState fromJson(Map<String, dynamic> json) {
-    final rawList = json['favorites'] as List<dynamic>? ?? const [];
+    final rawList = json['favorites'];
     final favorites = <FavoritePokemon>[];
-    for (final raw in rawList) {
-      if (raw is! Map<String, dynamic>) continue;
-      try {
-        favorites.add(FavoritePokemon.fromJson(raw));
-      } catch (_) {
-        _logger.info('Evicting corrupt favorite record', prefix: _prefix);
+    if (rawList is List) {
+      for (final raw in rawList) {
+        if (raw is! Map<String, dynamic>) continue;
+        try {
+          favorites.add(FavoritePokemon.fromJson(raw));
+        } catch (_) {
+          _logger.info('Evicting corrupt favorite record', prefix: _prefix);
+        }
       }
     }
-    final sortIndex = json['sortOrder'] as int?;
+    final rawSortIndex = json['sortOrder'];
     final sortOrder =
-        (sortIndex != null &&
-            sortIndex >= 0 &&
-            sortIndex < FavoriteSortOrder.values.length)
-        ? FavoriteSortOrder.values[sortIndex]
+        (rawSortIndex is int &&
+            rawSortIndex >= 0 &&
+            rawSortIndex < FavoriteSortOrder.values.length)
+        ? FavoriteSortOrder.values[rawSortIndex]
         : FavoriteSortOrder.idAscending;
     return FavoritesState(favorites: favorites, sortOrder: sortOrder);
   }
