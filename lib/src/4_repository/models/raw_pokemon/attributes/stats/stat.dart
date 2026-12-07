@@ -4,10 +4,9 @@ part 'stat.g.dart';
 
 @JsonSerializable(createToJson: false)
 class Stat {
-  const Stat({required this.name, required this.url});
+  const Stat({required this.name});
 
   final String name;
-  final String url;
 
   factory Stat.fromJson(Map<String, dynamic> json) => _$StatFromJson(json);
 }

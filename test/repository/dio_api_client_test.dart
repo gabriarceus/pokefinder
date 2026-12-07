@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -177,5 +179,51 @@ void main() {
         throwsA(isA<FormatException>()),
       );
     });
+
+    test(
+      'unwraps a FormatException hidden in DioExceptionType.unknown',
+      () async {
+        // dio 5 wraps transformer and adapter failures in
+        // DioExceptionType.unknown; they must map like an unwrapped throw.
+        when(() => dio.get<dynamic>(any())).thenThrow(
+          DioException(
+            requestOptions: requestOptions,
+            type: DioExceptionType.unknown,
+            error: const FormatException('malformed data'),
+          ),
+        );
+
+        expect(
+          () => client.get('/pokemon/test'),
+          throwsA(isA<FormatException>()),
+        );
+      },
+    );
+
+    test(
+      'maps a SocketException hidden in DioExceptionType.unknown to a connection error',
+      () async {
+        when(() => dio.get<dynamic>(any())).thenThrow(
+          DioException(
+            requestOptions: requestOptions,
+            type: DioExceptionType.unknown,
+            error: const SocketException('connection reset'),
+          ),
+        );
+
+        expect(
+          () => client.get('/pokemon/test'),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.isConnectionError, 'isConnectionError', isTrue)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'Network connection unavailable',
+                ),
+          ),
+        );
+      },
+    );
   });
 }

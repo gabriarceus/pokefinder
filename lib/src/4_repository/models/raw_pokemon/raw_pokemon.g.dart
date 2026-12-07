@@ -19,9 +19,11 @@ RawPokemon _$RawPokemonFromJson(Map<String, dynamic> json) => RawPokemon(
   stats: (json['stats'] as List<dynamic>)
       .map((e) => StatContainer.fromJson(e as Map<String, dynamic>))
       .toList(),
-  weight: (json['weight'] as num).toDouble(),
-  height: (json['height'] as num).toDouble(),
-  cries: Cries.fromJson(json['cries'] as Map<String, dynamic>),
+  weight: (json['weight'] as num?)?.toDouble(),
+  height: (json['height'] as num?)?.toDouble(),
+  cries: json['cries'] == null
+      ? null
+      : Cries.fromJson(json['cries'] as Map<String, dynamic>),
   baseExperience: (json['base_experience'] as num?)?.toInt(),
   isDefault: json['is_default'] as bool,
   locationAreaEncounters: json['location_area_encounters'] as String,

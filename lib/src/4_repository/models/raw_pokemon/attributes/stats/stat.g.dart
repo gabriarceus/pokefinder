@@ -7,4 +7,4 @@ part of 'stat.dart';
 // **************************************************************************
 
 Stat _$StatFromJson(Map<String, dynamic> json) =>
-    Stat(name: json['name'] as String, url: json['url'] as String);
+    Stat(name: json['name'] as String);

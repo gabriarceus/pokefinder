@@ -1,3 +1,5 @@
+import 'dart:io' show SocketException;
+
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/api_client.dart';
@@ -17,10 +19,20 @@ class DioApiClient implements ApiClient {
       }
       return response.data as T;
     } on DioException catch (e) {
+      // dio wraps non-DioException errors raised by transformers and adapters
+      // in DioExceptionType.unknown; unwrap the well-known ones so they map
+      // to the same failures as an unwrapped throw.
+      final wrapped = e.error;
+      if (wrapped is FormatException) {
+        throw wrapped;
+      }
+
       final isConnTimeout = e.type == DioExceptionType.connectionTimeout;
       final isRecvTimeout = e.type == DioExceptionType.receiveTimeout;
       final isSndTimeout = e.type == DioExceptionType.sendTimeout;
-      final isConnError = e.type == DioExceptionType.connectionError;
+      final isConnError =
+          e.type == DioExceptionType.connectionError ||
+          wrapped is SocketException;
 
       final message = _sanitizeErrorMessage(e);
 
@@ -49,7 +61,8 @@ class DioApiClient implements ApiClient {
         e.type == DioExceptionType.sendTimeout) {
       return 'Request timed out';
     }
-    if (e.type == DioExceptionType.connectionError) {
+    if (e.type == DioExceptionType.connectionError ||
+        e.error is SocketException) {
       return 'Network connection unavailable';
     }
     if (e.response?.statusCode != null) {

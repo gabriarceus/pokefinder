@@ -516,6 +516,31 @@ void main() {
     );
   });
 
+  group('getPokemon nullable PokeAPI fields', () {
+    test('parses null cries, height and weight without failing', () async {
+      final json = rawPokemonJson()
+        ..['cries'] = {'latest': null, 'legacy': null}
+        ..['height'] = null
+        ..['weight'] = null;
+
+      final pokemon = await mapPokemon(json);
+
+      expect(pokemon.cry, '');
+      expect(pokemon.cryLegacy, isNull);
+      expect(pokemon.height, 0.0);
+      expect(pokemon.weight, 0.0);
+    });
+
+    test('parses a missing cries object', () async {
+      final json = rawPokemonJson()..remove('cries');
+
+      final pokemon = await mapPokemon(json);
+
+      expect(pokemon.cry, '');
+      expect(pokemon.cryLegacy, isNull);
+    });
+  });
+
   group('error mapping', () {
     /// Runs [getPokemon] with the cache throwing [error] and returns the
     /// resulting failure.
@@ -612,6 +637,13 @@ void main() {
     test('a storage error becomes StorageFailure', () async {
       expect(
         await failureFor(HiveError('box corrupted')),
+        isA<StorageFailure>(),
+      );
+    });
+
+    test('a file system exception becomes StorageFailure', () async {
+      expect(
+        await failureFor(FileSystemException('disk full', '/tmp/cache')),
         isA<StorageFailure>(),
       );
     });
@@ -758,6 +790,79 @@ void main() {
       final detail = rightOf(await repository.getMoveDetail('mystery'));
 
       expect(detail.damageClass, isNull);
+    });
+
+    test('normalizes PokeAPI formatting artifacts in flavor texts', () async {
+      stubJsonPayloadAt(PokeApiUrlHelper.moveUrl('tackle'), {
+        'id': 33,
+        'name': 'tackle',
+        'type': {'name': 'normal', 'url': typeUrl(1)},
+        'damage_class': {'name': 'physical', 'url': ''},
+        'flavor_text_entries': [
+          {
+            // `\f` + "facile": the escape swallows one `f`, so the source
+            // needs `\ffacile` to yield form feed + "facile".
+            'flavor_text': 'Lo\ffacile della\rmossa.',
+            'language': {'name': 'it', 'url': ''},
+          },
+        ],
+      });
+
+      final detail = rightOf(await repository.getMoveDetail('tackle'));
+
+      expect(detail.flavorTexts['it'], 'Lo facile della mossa.');
+    });
+  });
+
+  group('getAbilityDetail', () {
+    test('maps the ability payload and normalizes its texts', () async {
+      stubJsonPayloadAt(PokeApiUrlHelper.abilityUrl('overgrow'), {
+        'id': 65,
+        'name': 'overgrow',
+        'effect_entries': [
+          {
+            'effect': 'Grass-type\r\nmoves deal 1.3x damage.',
+            'short_effect': 'Boosts grass moves.',
+            'language': {'name': 'en', 'url': ''},
+          },
+        ],
+        'flavor_text_entries': [
+          {
+            'flavor_text': 'Powers up\fgrass-type moves.',
+            'language': {'name': 'en', 'url': ''},
+          },
+        ],
+      });
+
+      final detail = rightOf(await repository.getAbilityDetail('overgrow'));
+
+      expect(detail.id, 65);
+      expect(detail.name, 'overgrow');
+      expect(detail.effects['en'], 'Grass-type moves deal 1.3x damage.');
+      expect(detail.shortEffects['en'], 'Boosts grass moves.');
+      expect(detail.flavorTexts['en'], 'Powers up grass-type moves.');
+    });
+
+    test('a 404 becomes PokemonNotFoundFailure', () async {
+      when(
+        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
+      ).thenThrow(ApiException(message: 'missing', statusCode: 404));
+
+      expect(
+        leftOf(await repository.getAbilityDetail('chlorophyll')),
+        isA<PokemonNotFoundFailure>(),
+      );
+    });
+
+    test('a corrupt payload becomes InvalidResponseFailure', () async {
+      when(
+        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
+      ).thenThrow(const FormatException('malformed ability'));
+
+      expect(
+        leftOf(await repository.getAbilityDetail('overgrow')),
+        isA<InvalidResponseFailure>(),
+      );
     });
   });
 

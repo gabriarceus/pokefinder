@@ -4,10 +4,11 @@ part 'cries.g.dart';
 
 @JsonSerializable(createToJson: false)
 class Cries {
-  const Cries({required this.latest, required this.legacy});
+  const Cries({this.latest, this.legacy});
 
+  /// PokeAPI v2 sends `null` for forms and entries without an `.ogg` file.
   @JsonKey(name: 'latest')
-  final String latest;
+  final String? latest;
 
   @JsonKey(name: 'legacy')
   final String? legacy;

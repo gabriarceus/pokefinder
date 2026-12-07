@@ -179,16 +179,16 @@ class PokemonRepositoryImpl implements IPokemonRepository {
         frontShiny: sprites.frontShiny,
         backDefault: sprites.backDefault,
       ),
-      weight: rawPokemon.weight,
-      height: rawPokemon.height,
+      weight: rawPokemon.weight ?? 0.0,
+      height: rawPokemon.height ?? 0.0,
       type1: type1,
       type2: type2,
-      cry: rawPokemon.cries.latest,
+      cry: rawPokemon.cries?.latest ?? '',
       stats: stats,
       baseExperience: rawPokemon.baseExperience,
       isDefault: rawPokemon.isDefault,
       locationAreaEncounters: rawPokemon.locationAreaEncounters,
-      cryLegacy: rawPokemon.cries.legacy,
+      cryLegacy: rawPokemon.cries?.legacy,
       gameIndices: rawPokemon.gameIndices.map((gi) => gi.version.name).toList(),
       speciesName: rawPokemon.species.name,
       speciesUrl: rawPokemon.species.url,
@@ -331,7 +331,10 @@ class PokemonRepositoryImpl implements IPokemonRepository {
       for (final entry in raw.flavorTextEntries) {
         // Just take the first flavor text we encounter for a language
         // (sometimes there are multiple for different game versions).
-        flavorTexts.putIfAbsent(entry.language.name, () => entry.flavorText);
+        flavorTexts.putIfAbsent(
+          entry.language.name,
+          () => TextNormalizer.cleanPokeApiText(entry.flavorText),
+        );
       }
 
       return MoveDetail(
@@ -530,6 +533,8 @@ class PokemonRepositoryImpl implements IPokemonRepository {
         return InvalidResponseFailure(error.toString());
       case HiveError(:final message):
         return StorageFailure(message);
+      case FileSystemException():
+        return StorageFailure(error.message);
       default:
         return UnexpectedFailure(error.toString());
     }

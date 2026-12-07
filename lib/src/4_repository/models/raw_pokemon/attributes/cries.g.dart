@@ -7,4 +7,4 @@ part of 'cries.dart';
 // **************************************************************************
 
 Cries _$CriesFromJson(Map<String, dynamic> json) =>
-    Cries(latest: json['latest'] as String, legacy: json['legacy'] as String?);
+    Cries(latest: json['latest'] as String?, legacy: json['legacy'] as String?);

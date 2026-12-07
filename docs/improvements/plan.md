@@ -1,0 +1,426 @@
+# PokeFinder Improvements Plan
+
+## 1. How to use
+
+Work through **one checkpoint per session** on branch `feat/improvements`.
+
+All relative paths in this document are rooted at the repository root (`docs/improvements/plan.md` and `docs/improvements/audit_report.md` are temporary branch files to delete before squash-merging into `main`).
+
+Before starting a checkpoint, confirm you are on branch `feat/improvements` with a clean working tree (`git status --short`), then read section 9 (Progress log) and section 8 (Open questions).
+
+At the end of every checkpoint, run all verification checks (§5), review the diff, update section 9 (Progress log), create **one local git commit** (no push, no AI attribution), give the user a very brief human-readable recap in Italian, and **stop** so the user can review and push before starting the next checkpoint.
+
+The self-contained starter prompt for executing agents (including external/local models) is in section 10 (Hand-off prompt).
+
+## 2. Goal and scope
+
+### In scope
+
+Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.md`, apply all user-confirmed improvements, harden static analysis and CI/release safeguards, and remove confirmed dead code.
+
+### Out of scope
+
+- New user-facing product features beyond fixing existing screens and behaviors.
+- Adding new PokeAPI endpoints or changing the existing four-layer architecture.
+- Legacy data migration for pre-lineage `PokemonSummary` records (`user decision`: keep the current canonical fallback).
+- Running release builds (`flutter build ... --release`), tagging (`scripts/post_build.dart`), pushing (`git push`), or regenerating `canonical_species_data.dart` (`scripts/generate_canonical_table.dart`).
+
+## 3. Sources
+
+- Audit findings and file-level evidence: `docs/improvements/audit_report.md`.
+- Repository context and commands: `docs/ai/context.md`.
+- Project Flutter/Dart conventions: `docs/ai/skills/flutter-project-conventions.md`.
+- Localization policy: `docs/localization_policy.md`.
+- Logging and redaction policy: `docs/logging_policy.md`.
+- Optional host skills (use when available in the active host; repo docs above are sufficient otherwise): `flutter-conventions`, `reviewing-code-changes`, `writing-code-comments`.
+
+## 4. Contract and domain rules
+
+| Area | Rule / Invariant | Source |
+|---|---|---|
+| PokeAPI catalog & forms | `/api/v2/pokemon?limit=100000&offset=0` is the single index source for Pokédex browse, quick search, and species form grouping; vestigial `-mega` entries outside `kMegaEvolutionSpecies` never appear in browsing, search, or forms | Repo policy / PokeAPI contract |
+| PokeAPI nullable fields | `cries.latest`, `cries`, `height`, and `weight` may be `null` in PokeAPI v2 payloads and must parse without failing the Pokémon load | PokeAPI contract |
+| Multi-variant names & battle badges | Multi-variant regional and G-Max forms keep their sub-form qualifier in parentheses (e.g. `tauros-paldea-combat-breed` -> EN `Paldean Tauros (Combat Breed)` / IT `Tauros di Paldea (Combat Breed)`, `darmanitan-galar-zen` -> EN `Galarian Darmanitan (Zen)` / IT `Darmanitan di Galar (Zen)`, `urshifu-rapid-strike-gmax` -> EN `Gigantamax Urshifu (Rapid Strike)` / IT `Urshifu Gigamax (Rapid Strike)`); battle-mode badges strip the canonical parent species prefix instead of taking only the final hyphen token (e.g. `ogerpon-wellspring-mask` -> `WELLSPRING MASK`, `urshifu-rapid-strike` -> `RAPID STRIKE`, `oricorio-pom-pom` -> `POM POM`, `toxtricity-low-key` -> `LOW KEY`) | Audit finding / Agent choice |
+| Pokédex numeric search | Numeric queries match by prefix on raw ID, parent species ID, and formatted `#` IDs (`#004` matches Charmander, `25` matches `25` and `250..259`, and `25` never matches `125` or `1025`) | Audit finding / Agent choice |
+| Durable vs disposable storage | User state (`HydratedStorage` in documents dir) stays isolated from API cache (`HiveLocalStorage` in temp dir); a corrupt API cache recovers automatically and never blocks online loads or cache clearing | Repo policy / Audit finding |
+| Persisted user JSON | Invalid or wrong-typed fields in `HydratedCubit.fromJson` fall back per field or evict only the corrupt item; one bad field never wipes valid user records; `PokemonSummary.fromJson` keeps canonical fallback without legacy lineage inference | Repo policy / User decision |
+| Audio playback | Runtime and iOS `just_audio_media_kit` playback errors transition state to `unavailable` immediately; concurrent calls never wedge `loading: true`; player exceptions never escape unhandled | Audit finding |
+| Async state transitions | Superseded bloc fetches drop stale emissions; async cubit calls guard `isClosed` and discard stale completions | Repo policy / Audit finding |
+| Localization fallback | Every slug translator returns a database translation when present and falls back to title-cased English with no raw hyphens or ALL-CAPS strings; no hardcoded English words inside Italian templates | Repo policy |
+| Logging privacy | Free-form user input (search queries, team names) passes through `sanitizeQueryForLog`; verbose HTTP headers and bodies truncate at `LoggingInterceptor.maxPayloadLength`; automated checks enforce redaction and truncation | Repo policy |
+| UI actions & SnackBars | Action SnackBars set `persist: false` and never dereference a deactivated `BuildContext`; active text fields unfocus before navigation pushes | Repo policy / Audit finding |
+| Loading indicator | Detail loading uses Material 3 `CircularProgressIndicator`; `flutter_spinkit` is removed from `pubspec.yaml` | User decision |
+| Static analysis | `analysis_options.yaml` enables `strict-casts`, `strict-inference`, `strict-raw-types`, `unawaited_futures`, `cancel_subscriptions`, `close_sinks`, and `avoid_dynamic_calls` (`discarded_futures` is omitted to avoid noisy Flutter sync-callback churn) | User decision |
+| Coverage gate | `scripts/coverage.sh` excludes generated files (`*.g.dart`, `app_localizations*.dart`, `bootstrap.config.dart`, `canonical_species_data.dart`) and runs locale-independently (`LC_ALL=C`) | User decision / Audit finding |
+| Release signing & flavors | Android `prodRelease` fails fast if full release signing is missing; debug fallback is restricted to `devRelease`; iOS `dev` and `prod` expose distinct display names (`Pokefinder Dev` vs `Pokefinder`) across all six build configurations and declare `en` + `it` localizations | Audit finding |
+
+## 5. Global rules
+
+- **Branch and Git workflow (`user decision`):** Work exclusively on `feat/improvements`. At the end of each checkpoint (after all checks pass, diff is reviewed, and section 9 is updated), stage all changes for that checkpoint and create **one local git commit** with an imperative English commit message and **no AI co-author or attribution lines**. **Never** run `git push`, `git commit --amend`, or create tags. Stop immediately after committing and wait for the user to push before starting the next checkpoint.
+- **Project rules:** Follow `docs/ai/context.md`, `docs/ai/skills/flutter-project-conventions.md`, `docs/localization_policy.md`, and `docs/logging_policy.md` as authoritative. Never hand-edit generated files (`*.g.dart`, `lib/bootstrap.config.dart`, `lib/l10n/app_localizations*.dart`, `lib/src/3_domain/helpers/canonical_species_data.dart`).
+- **Verification commands:** Format touched Dart files (`fvm dart format <files>`), run `fvm flutter analyze --fatal-infos`, and run `fvm flutter test`. Run `bash scripts/coverage.sh 70` when coverage or scripts change (and at the final checkpoint). After ARB or `@JsonSerializable`/`@injectable` edits, run `fvm flutter gen-l10n` and `fvm dart run build_runner build`, verify `untranslated_messages.txt` is `{}`, and check `git status` for unexpected generated diffs.
+- **Changelog:** Record only meaningful consolidated improvements under `## [Unreleased]` in `CHANGELOG.md` during Checkpoint 12. Never edit released version sections.
+- **Temporary files:** Keep planning and audit files inside `docs/improvements/`; the user removes them before squash-merging into `main`.
+
+## 6. Checkpoints
+
+### Checkpoint 1 — Storage, Cache, Network, DTOs, and Startup Resilience
+
+**Starting points (candidates — inspect for related code):** `lib/src/4_repository/datasources/implementations/hive_local_storage.dart`, `poke_api_cache.dart`, `dio_api_client.dart`, `lib/src/4_repository/models/raw_pokemon/`, `lib/src/4_repository/repositories/pokemon_repository_impl.dart`, `lib/main.dart`, `lib/bootstrap.dart`, `lib/bootstrap/mobile_storage_initializer.dart`, `lib/src/1_presentation/pages/startup_error/startup_error_page.dart`.
+
+**Required behavior:**
+- Recover automatically when the Hive API cache box is corrupt on open or clear by deleting the corrupt box from disk, resetting `_accessOrder` and `_pinnedKeys`, and reopening a clean box (`audit finding`).
+- Fix `HiveLocalStorage.clear()` and `delete()` to mutate `_accessOrder` and `_pinnedKeys` only after `await _getBox()` and the box operation so pre-open calls never leave ghost LRU keys (`audit finding`).
+- Fix `HiveLocalStorage._evictLru()` to skip and purge keys where `!box.containsKey(key)`, evict inside a `while` loop, and serialize concurrent `write()` calls so `box.length` never exceeds `_maxEntries` (`audit finding`).
+- Guard `readEntry` and post-clear `delete` calls in `PokeApiCache` with `try/catch` so storage failures never abort online fetches, never mask network errors during `forceRefresh`, and never fail a successful fetch (`audit finding`).
+- Clear `_inFlight` inside `PokeApiCache.clear()`, prevent a slow pre-clear `_persist` from deleting a newer post-clear entry for the same URL, and persist once per shared request instead of once per joined caller (`audit finding`).
+- In `DioApiClient`, rethrow `e.error` when a `DioException` wraps `FormatException` (mapping to `InvalidResponseFailure`) and treat wrapped `SocketException` as `isConnectionError: true` (mapping to `NetworkUnavailableFailure`) (`audit finding`).
+- Update `RawPokemon` and `Cries` so `cries`, `cries.latest`, `height`, and `weight` accept `null` (defaulting missing cry to `''` and missing height/weight to `0.0`), drop unused required raw DTO fields (`RawGameIndex.gameIndex`, `StatContainer.effort`, `Stat.url`), and regenerate `*.g.dart` (`PokeAPI contract` / `repo policy`).
+- Normalize move flavor text with `TextNormalizer.cleanPokeApiText` inside `PokemonRepositoryImpl.getMoveDetail` and map `FileSystemException` to `StorageFailure` in `_toFailure` (`audit finding`).
+- Guard `bootstrap()` against concurrent re-entry when the user taps Retry repeatedly on startup error, handle `HydratedStorage` re-initialization safely after partial startup failure, log startup errors with stack traces in debug mode, and register a `Bloc.observer` forwarding `onError` to `EnLogger` (`audit finding`).
+- Protect all changed cache recovery, LRU cap/ghost-key, `DioApiClient` unknown-wrapping, nullable DTO parsing, `getAbilityDetail` repository mapping, and startup retry behaviors with automated tests (`repo policy`).
+
+**Acceptance criteria:**
+- Corrupting or clearing `HiveLocalStorage` before first open succeeds cleanly and keeps `box.length <= maxEntries` under concurrent writes.
+- A storage read error during `PokeApiCache.get` falls back cleanly to network; a `forceRefresh` network failure is never replaced by a storage error.
+- `RawPokemon.fromJson` parses `cries: {"latest": null, "legacy": null}` and nullable `height`/`weight`; `getAbilityDetail` repository deserialization and error mapping are covered by tests.
+- `DioApiClient` maps `DioExceptionType.unknown` wrapping `FormatException` to `InvalidResponseFailure` and wrapping `SocketException` to `NetworkUnavailableFailure`.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 2 — Audio Playback Reliability and Hydrated Persistence Safety
+
+**Starting points (candidates):** `lib/src/4_repository/services/cry_audio_controller_impl.dart`, `lib/src/2_application/bloc/favorites_cubit/favorites_cubit.dart`, `recent_history_cubit.dart`, `preferences_cubit.dart`, `language_cubit.dart`, `lib/src/3_domain/entities/favorite_pokemon.dart`, `recent_pokemon.dart`, `pokemon_summary.dart`, `pokemon_team.dart`.
+
+**Required behavior:**
+- Subscribe to `_player.errorStream` in `JustAudioCryController` (and cancel it in `dispose()`) so runtime and iOS `just_audio_media_kit` playback/decode failures immediately mark `_unavailable = true`, `_loading = false`, and emit (`audit finding`).
+- Require `!_loading && _player.processingState != ProcessingState.idle` before taking `JustAudioCryController.play()`'s fast path so concurrent `play(sameUrl)` while loading never wedges `_loading = true` (`audit finding`).
+- Wrap `_player.play()`, `seek()`, `stop()`, and `setVolume()` calls in `try/catch` (logging errors and setting `_unavailable = true` on playback failures) and call `_player.stop()` (ignoring errors) on `_load()` timeout (`audit finding`).
+- Replace unsafe `as T?` casts with runtime `is` checks across `FavoritesCubit.fromJson`, `RecentHistoryCubit.fromJson`, `PreferencesCubit.fromJson`, `LanguageCubit.fromJson`, `FavoritePokemon.fromJson`, and `RecentPokemon.fromJson` so one malformed field never throws `TypeError` and triggers `HydratedBloc` storage wipe (`audit finding` / `repo policy`).
+- Validate `cryVolume` with `isFinite` in both `PreferencesCubit.setCryVolume` and `fromJson` so `NaN` or infinity never breaks serialization (`audit finding`).
+- In `RecentHistoryCubit.fromJson`, filter `recentSearches` to trimmed non-empty strings (`whereType<String>()`) and cap hydrated lists to `kMaxRecentPokemon` and `kMaxRecentSearches` (`audit finding`).
+- In `PokemonSummary.fromJson`, reject `parentSpeciesId <= 0` and normalize blank `parentSpeciesName` to `null` while keeping the current canonical fallback (`user decision`); in `PokemonTeam.fromJson`, accept only scalar string/numeric `id` values instead of stringifying maps or booleans (`audit finding`).
+- Protect `errorStream` failures, concurrent `play()` while loading, timeout cleanup, player method exceptions, and corrupt-type JSON hydration across all affected cubits and entities (`repo policy`).
+
+**Acceptance criteria:**
+- Emitting an error on `errorStream` transitions `CryPlaybackState` to `unavailable: true, loading: false`.
+- Calling `play(sameUrl)` while `_load` is in flight never leaves `loading: true` after completion; player exceptions never escape unhandled.
+- Passing wrong types for any top-level or nested JSON field to `FavoritesCubit`, `RecentHistoryCubit`, `PreferencesCubit`, or `LanguageCubit` returns a valid state preserving all valid records without throwing `TypeError`; `NaN` volume defaults cleanly.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 3 — Application Concurrency, State Hygiene, and Logging Privacy
+
+**Starting points (candidates):** `lib/src/2_application/bloc/preferences_cubit/preferences_cubit.dart`, `pokemon_list_cubit.dart`, `load_cubit.dart`, `pokedex_bloc.dart`, `home_bloc.dart`, `pokemon_form_details_cubit.dart`, `detail_bloc.dart`, `detail_event.dart`, `detail_state.dart`, `detail_moves_cubit.dart`, `teams_cubit.dart`, `language_cubit.dart`, `lib/src/4_repository/interceptors/logging_interceptor.dart`, `docs/logging_policy.md`, `test/release_hardening_test.dart`.
+
+**Required behavior:**
+- Add `isClosed` guards after every `await` and a shared generation counter in `PreferencesCubit` so closed cubits never emit and an older `refreshCacheSize()` cannot overwrite `0` after `clearCache()` (`audit finding`).
+- Add per-name request tokens in `PokemonListCubit` so stale failures cannot overwrite newer loads on retry or remove+re-add, and return early from `_setAll()` when the name is no longer in `_names` (`audit finding`).
+- Guard `LoadCubit.load()` with an entry `isClosed` check and a generation counter so overlapping retries never overwrite `LoadSuccess` with a stale `LoadFailure` (`audit finding`).
+- Register `PokedexBloc._onFetchIndex` and `HomeBloc._onLoadIndex` with `transformer: restartable()` and check `if (emit.isDone) return;` immediately after `await` (`repo policy` / `audit finding`).
+- Guard `PokemonFormDetailsCubit.load()` with `isClosed` at entry and skip form names already present in `state` (`agent choice`).
+- Add `_unset` sentinel support for `PokemonDetailSuccess.encounters` and `DetailMovesState.selectedVersionGroup` (`audit finding`).
+- Combine `DetailMovesCubit` filter updates and filtering into one consistent `emit` per interaction, and break `levelLearnedAt == 0` deduplication ties deterministically using learn-method rank (`audit finding`).
+- Make `PokemonDetailBloc` event handlers private, convert `PokemonDetailEvent` to a `sealed class ... extends Equatable` (keeping `ClearPokemonFormFailureEvent` for Checkpoint 6), and simplify redundant fallbacks in `PokemonDetailSuccess.summary` (`repo policy` / `audit finding`).
+- Narrow unnecessary Flutter/Material imports in `2_application/` (`package:bloc/bloc.dart` in pure cubits; `dart:ui` in `LanguageCubit`) (`agent choice`).
+- Wrap `TeamsCubit` user team names and `PokedexBloc._applyFilters` query with `sanitizeQueryForLog`; truncate verbose request headers in `LoggingInterceptor.onRequest` and log `err.message ?? err.type.name` in `onError`; fix the `_prefix` wording in `docs/logging_policy.md`; restore `sanitizeQueryForLog` redaction and `LoggingInterceptor` truncation checks in release-hardening verification (`repo policy` / `audit finding`).
+- Protect all concurrency races, single-emission/order-independent move filtering, and release-mode redaction/truncation contracts (`repo policy`).
+
+**Acceptance criteria:**
+- Overlapping `refreshCacheSize`/`clearCache`, `PokemonListCubit` remove+re-add/retry, `LoadCubit` double-retry, and `PokedexBloc`/`HomeBloc` overlapping fetches never emit stale state or throw on closed cubits.
+- `DetailMovesCubit` emits once per filter change and returns identical results regardless of input move order.
+- Release-mode logging redacts user team names and search queries, verbose headers truncate at `maxPayloadLength`, and release-hardening tests enforce redaction and truncation.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 4 — Domain Logic, Form Classification, and Sprite Gallery
+
+**Starting points (candidates):** `lib/src/3_domain/helpers/pokemon_form_classifier.dart`, `pokemon_index_filter_helper.dart`, `index_suggestions_filter.dart`, `sprite_gallery_helper.dart`, `game_version_mappings.dart`, `text_normalizer.dart`, `team_summary_helper.dart`, `lib/src/3_domain/entities/pokemon_index_entry.dart`, `ability_detail.dart`, `pokemon_species.dart`, `sprite_variant.dart`, `lib/src/3_domain/value_objects/pokemon_name.dart`, `lib/src/3_domain/domain.dart`.
+
+**Required behavior:**
+- Classify `-mega-z` forms as `PokemonFormCategory.mega` (reusing `isMegaFormName`), format them as `'Mega <Parent> Z'`, and badge them `'MEGA Z'` (`audit finding`).
+- Filter out entries failing `PokemonFormClassifier.hasRealForm(entry.name)` inside `enrichEntries` so vestigial `-mega` entries never appear in Pokédex browsing, Mega filter, or Home autocomplete (`repo policy` / `audit finding`).
+- Preserve sub-form qualifiers in multi-variant regional and Gigantamax display names and compute battle-mode badges by stripping the canonical parent species prefix as specified in §4 (`audit finding`).
+- Fix `PokemonFormClassifier._formatSuffixName` to strip the raw parent slug so punctuated species (`mr-mime`, `mime-jr`, `type-null`) do not duplicate their name (`audit finding`).
+- Fix `resolveIntroductionGeneration` for Gen 7–9 Megas and cross-generation battle modes (`dialga-origin`, `palkia-origin`, `ursaluna-bloodmoon`, `greninja-ash`) and remove redundant no-op checks (`audit finding`).
+- In `enrichEntries`, avoid adding `parentId` to `formsByParentId` when `parentId == entry.id`; add `_unset` sentinel support to `PokemonIndexEntry.copyWith` and align `props` vs `summary` parent fields (`audit finding`).
+- Update `SpriteGalleryHelper.buildAllVariants` to use `pokemon.sprites.frontDefault` directly so `artworkDefault` is never duplicated as `frontDefault` and missing fields return `null` (`audit finding`).
+- Make `PokemonName` extend `Equatable` with `props => [value]` (`repo policy`).
+- Export `entities/learn_method.dart` from `lib/src/3_domain/domain.dart` and remove unused `lib/src/3_domain/entities/entities.dart` (`repo policy` / `audit finding`).
+- Check `isNotEmpty` on fallback lookups in `AbilityDetail` and `PokemonSpecies` so empty strings never block non-empty or English fallbacks (`audit finding`).
+- Update `PokemonIndexFilterHelper.matchesQuery` to support localized form-name search (`languageCode` parameter, matching Italian `'archeo'`/`'gigamax'` and localized display names), apply prefix matching on numeric and `#` IDs per §4, and avoid per-entry `entry.types.toSet()` allocations (`audit finding`).
+- Wrap `GameVersionMappings.canonicalVersions` in `List.unmodifiable` with precomputed O(1) rank maps; make `SpriteVariant.isShiny` an exhaustive switch; precompile a single `\s+` regex in `TextNormalizer`; reuse `member.memberKey` and `Set` in `TeamSummaryHelper` (`audit finding`).
+- Protect all form classification/naming/badge rules, vestigial filtering, sprite gallery `null`/non-duplication rules, `PokemonName` equality, non-empty fallbacks, numeric prefix matching, and `GameVersionMappings` ordering (`repo policy`).
+
+**Acceptance criteria:**
+- `absol-mega-z` classifies as `mega`, displays as `Mega Absol Z`, and badges as `MEGA Z`; vestigial `staraptor-mega` is excluded from enriched index entries and suggestions.
+- Multi-variant examples from §4 (`tauros-paldea-combat-breed`, `darmanitan-galar-zen`, `urshifu-rapid-strike-gmax`, `ogerpon-wellspring-mask`, `urshifu-rapid-strike`, `oricorio-pom-pom`, `mr-mime-*`) match §4 formatting without duplication or collisions.
+- `SpriteGalleryHelper.buildAllVariants` never duplicates `artworkDefault` into `frontDefault` and returns `null` URLs when all sprite fields are null.
+- `PokemonName('  Pikachu ') == PokemonName('pikachu')` is `true`; searching `'25'` matches `25` and `250` but not `125`, while `'#004'` matches Charmander.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 5 — Detail Screen Core, Evolution Chain, and `flutter_spinkit` Removal
+
+**Starting points (candidates):** `lib/src/1_presentation/widgets/detail/evolution_chain_widget.dart`, `sprite_box_image.dart`, `lib/src/1_presentation/pages/detail/detail_page.dart`, `_app_bar.dart`, `_loading.dart`, `widgets/detail_header.dart`, `pubspec.yaml`.
+
+**Required behavior:**
+- In `EvolutionChainWidget`, resolve tapped evolution node routes with `PokemonFormClassifier.resolveParentSpeciesName(node.speciesId, fallback: node.speciesName)` so suffix-required species (`aegislash` -> `aegislash-shield`, `lycanroc`, `toxtricity`, `urshifu`, `palafin`, etc.) never 404 (`PokeAPI contract` / `audit finding`).
+- Fix `EvolutionChainWidget` when `rootNode.evolvesTo.length > 1` so Stage 3 descendants (e.g. Wurmple -> Silcoon -> Beautifly / Cascoon -> Dustox; Applin -> Dipplin -> Hydrapple) render recursively instead of disappearing, and remove the unused `fromNode` parameter on `_EvolutionStepRow` (`audit finding`).
+- Format evolution node species names with `context.translatePokemonName(...)` instead of `.capitalize()` so hyphenated names (`mr-mime`, `porygon-z`, `type-null`) display cleanly; key the evolution `BlocProvider` on `evolutionChainUrl`; eliminate duplicated screen-reader announcements (`audit finding`).
+- Pass `artworkDefault` and `artworkShiny` from `PokemonFormDetails` to `DetailHeader` so shiny mode displays high-resolution shiny artwork (`audit finding`).
+- Fix `DetailHeader` so the `#001` Pokédex number scales cleanly without vertical clipping at 2.0× text scale, and fix `SpriteBoxImage` to short-circuit `sprite.isEmpty` and scale its fallback error icon to the box size (`audit finding`).
+- Prevent `DetailAppBar` from overflowing on 320 dp phones when `isStale: true` (keeping primary Favorite/Shiny actions accessible and overflowing secondary actions or moving the stale indicator cleanly), and prevent `_DetailTabBar` from clipping Italian `"Statistiche"` on narrow phones (`audit finding`).
+- Add `persist: false` and a `context.mounted` guard on the form-failure `SnackBar` in `DetailPage` (`audit finding`).
+- Replace `SpinKitPouringHourGlassRefined` in `DetailLoading` with Material 3 `CircularProgressIndicator`, remove `flutter_spinkit` from `pubspec.yaml`, and run `fvm flutter pub get` (`user decision`).
+- Protect evolution suffix routing, multi-stage root branching, hyphenated species names, shiny artwork rendering, `DetailAppBar(isStale: true)` 320 dp layout, and `DetailPage` form-failure SnackBar behavior (`repo policy`).
+
+**Acceptance criteria:**
+- Tapping `aegislash` in an evolution chain pushes `aegislash-shield`; Wurmple and Applin chains display Beautifly, Dustox, and Hydrapple; `mr-mime` renders `"Mr. Mime"`.
+- Toggling shiny in `DetailHeader` uses `artworkShiny` when present.
+- `flutter_spinkit` is absent from `pubspec.yaml` and `pubspec.lock`.
+- `DetailAppBar(isStale: true)`, `_DetailTabBar` (Italian), and `DetailHeader` render with zero overflow on 320 dp and 2.0× text scale.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 6 — Detail Tabs, Bottom Sheets, and Detail Widgets
+
+**Starting points (candidates):** `lib/src/1_presentation/pages/detail/widgets/form_selection_bottom_sheet.dart`, `tabs/detail_info_tab.dart`, `tabs/detail_stats_tab.dart`, `tabs/detail_moves_tab.dart`, `tabs/detail_items_games_tab.dart`, `lib/src/1_presentation/widgets/detail/ability_detail_bottom_sheet.dart`, `move_detail_bottom_sheet.dart`, `cry_play_button.dart`, `detail_game_version_selector.dart`, `sprite_gallery_widget.dart`, `alternate_forms_widget.dart`.
+
+**Required behavior:**
+- Update `FormSelectionBottomSheet` to read live `pokemon`, `forms`, `speciesName`, and `typeColor` from `BlocBuilder` state rather than stale `widget.*` snapshots, dismiss form errors via `ClearPokemonFormFailureEvent` cleanly without triggering failing offline fetches, remove the unused `textColor` parameter, and remove the duplicate `Semantics` wrapper around `SwitchListTile.adaptive` (`audit finding`).
+- Replace rigid horizontal `Row`s with `Wrap`/`Flexible` in `FormSelectionBottomSheet` (error actions), `AbilityDetailBottomSheet` (title + Hidden badge), and `MoveDetailBottomSheet` (stat badges) so none overflow on 320 dp, Italian locale, or 2.0× text scale; normalize move effect text with `TextNormalizer.cleanPokeApiText` (`audit finding`).
+- Wrap `DetailStatsTab`'s missing-stats fallback (`stats.length < 6`) inside `DetailTabScrollView` so it respects `SliverOverlapInjector` inside `NestedScrollView` (`audit finding`).
+- Key `DetailInfoTab`'s species `BlocProvider` on `pokemon.speciesUrl` and pass the localized Pokémon display name (not raw `pokemon.name`) to `CryPlayButton` (`audit finding`).
+- Disable `CryPlayButton` (`onTap: null`, `Semantics.enabled: false`) when `cryUrl.isEmpty` or `mode == CryButtonMode.loading` (`audit finding`).
+- Remove `isDense: true` on `DetailGameVersionSelector` to keep a 48 dp touch target and associate the `"Game Version"` label for screen readers (`audit finding`).
+- In `DetailItemsGamesTab`, show `noData` when `_GameIndicesSection` is empty (Gen 6–9 and alternate forms), build encounter cards lazily with `SliverList.builder`, and keep `_GameIndicesSection` outside version-selection rebuilds (`audit finding`).
+- Narrow `BlocBuilder<DetailMovesCubit, DetailMovesState>` in `DetailMovesTab` so the scroll container, version selector, and search field do not rebuild unnecessarily (`audit finding`).
+- Use `Theme.of(dialogContext)` inside `SpriteGalleryWidget`'s `showDialog` builder, and eliminate duplicated screen-reader announcements in `AlternateFormsWidget` (`audit finding`).
+- Protect bottom-sheet 2.0×/Italian overflow safety, `FormSelectionBottomSheet` multi-switch rollback, `DetailStatsTab`, `DetailItemsGamesTab`, and `CryPlayButton` empty-URL disabled state (`repo policy`).
+
+**Acceptance criteria:**
+- `FormSelectionBottomSheet` (with `formFailure != null`), `AbilityDetailBottomSheet` (`isHidden: true`), and `MoveDetailBottomSheet` render with zero overflow at 320 dp in Italian and at 2.0× text scale.
+- Switching Form A -> Form B -> Form C (fails) inside `FormSelectionBottomSheet` and dismissing/rolling back clears the failure cleanly without refetching Form A.
+- `CryPlayButton` with an empty URL does not invoke `controller.toggle('')`.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 7 — Core UI Lifecycles, Layouts, Routing, and Accessibility
+
+**Starting points (candidates):** `lib/src/1_presentation/helpers/comparison_toggle.dart`, `lib/src/1_presentation/pages/teams/add_to_team_sheet.dart`, `team_summary_section.dart`, `team_detail_page.dart`, `teams_list_page.dart`, `lib/src/1_presentation/pages/pokedex_browse/pokedex_browse_page.dart`, `lib/src/1_presentation/widgets/pokedex/pokedex_filter_bottom_sheet.dart`, `pokemon_card.dart`, `lib/src/1_presentation/pages/comparison/comparison_page.dart`, `widgets/comparison_stats.dart`, `lib/src/1_presentation/pages/home/_drawer.dart`, `_bloc.dart`, `home_page.dart`, `lib/src/1_presentation/widgets/home/recent_history_shelf.dart`, `lib/src/1_presentation/router/app_router.dart`, `lib/src/1_presentation/pages/settings/settings_page.dart`, `route_error/route_error_page.dart`, `startup_error/startup_error_page.dart`.
+
+**Required behavior:**
+- Fix action `SnackBar`s in `comparison_toggle.dart` and `add_to_team_sheet.dart`: set `persist: false` and capture `GoRouter.of(context)` before `showSnackBar` so tapping "View" never crashes or silently fails after the source card unmounts (`audit finding`).
+- Call `FocusManager.instance.primaryFocus?.unfocus()` before navigation pushes from `HomeDrawer`, `PokemonCard`, and `PokedexBrowsePage` (and before opening `PokedexFilterBottomSheet`) (`repo policy` / `audit finding`).
+- Fix `PokedexBrowsePage`: sync `_searchController` from bloc state only on external clears (never overwriting active user typing during 250 ms debounce), set `AlwaysScrollableScrollPhysics()` on `CustomScrollView` for pull-to-refresh on short lists, and show loading feedback inside `PokedexFilterBottomSheet` while type IDs fetch (`audit finding`).
+- Fix `ComparisonPage` and Teams UI: lay out `ComparisonPage._SlotHeader` so Pokémon names get full column width above/below actions rather than ~50 dp; show `entry.isAlternateForm ? entry.dexNumberDisplay : entry.formattedId` on `ComparisonPage` and `TeamDetailPage`; render localized member names and typed failure messages in `TeamSummarySection` failure rows; guard `TeamSummarySection` `isLoading` with `widget.members.isNotEmpty` so empty teams show `noData` under Type coverage; add bottom list padding in `TeamsListPage` so the FAB never overlaps the last team card's menu (`audit finding`).
+- Fix routing and utility pages: handle `?query=` updates when `/` is already mounted without recreating `HomeBloc` or losing its loaded index; add a `GoRouter` `redirect` normalizing two-slash `pokefinder://pokemon/<id>` URIs to `/pokemon/<id>`; add vertical spacing below dividers in `SettingsPage`; fix `RouteErrorPage` (`excludeFromSemantics: true` on illustration, `context.go(AppRoutes.home)` on "Go to Home", avoid fixed `Positioned` overlap on compact landscape, drop unused `rawParam`); pass `AppPalette.lightTheme`/`darkTheme` to `StartupErrorApp` and make `StartupErrorPage` scrollable (`audit finding`).
+- Fix accessibility, contrast, and scaling in `RecentHistoryShelf`, `PokemonCard`, `TeamDetailPage`, and `ComparisonStats`: remove `shrinkWrap` tap-target reduction on recent search chips, allow shelf/chip heights to expand at 2.0× without clipping, mark decorative/redundant `Image.network` widgets `excludeFromSemantics: true`, use `onSurfaceVariant` instead of `outline` for small text, and add semantics/spacing to comparison stat bars (`audit finding`).
+- Protect SnackBar auto-dismissal & post-unmount "View" taps, debounced search typing preservation, empty-team summary display, and two-slash deep-link routing (`repo policy`).
+
+**Acceptance criteria:**
+- Adding a Pokémon to comparison or a team shows a SnackBar with `persist: false` whose "View" button still navigates after the source card is scrolled away or unfavorited.
+- Typing continuously in Pokédex Browse across debounce boundaries never drops characters.
+- `pokefinder://pokemon/pikachu` and `pokefinder:///pokemon/pikachu` both resolve to Pikachu's detail route.
+- Empty teams show `noData` under Type coverage, and failed team members display localized names + error messages.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 8 — Localization Fixes and ARB Cleanup
+
+**Starting points (candidates):** `lib/l10n/app_en.arb`, `lib/l10n/app_it.arb`, `lib/l10n/translation_helper.dart`, `lib/l10n/locations_db.dart`, `lib/src/1_presentation/helpers/evolution_trigger_formatter.dart`, `lib/src/3_domain/helpers/string_casing_extensions.dart`, `test/widget/translation_coverage_test.dart`.
+
+**Required behavior:**
+- Add the `evolutionTriggerMoveType` ARB key (EN + IT, see §7) and use it in `EvolutionTriggerFormatter` for `knownMoveType` so Italian no longer renders hardcoded English `"move"` (`repo policy` / `audit finding`).
+- Delegate `EvolutionTriggerFormatter._locationName` to `translateLocationSlug` (and `_moveName` to `translateMoveSlug`) so aliases like `mt-coronet` -> `Monte Corona` resolve consistently (`audit finding`).
+- Fix `translateLocationSlug` to check exact `db` matches before stripping `-area` so `fight-area`, `resort-area`, and `survival-area` translate properly in Italian (`audit finding`).
+- Fix `TranslationExtension.translateType` fallback from `.capitalize()` to `.toDisplayCase()`, and lowercase tail characters inside `StringCasingExtensions.toDisplayCase()` so uppercase unknown slugs (`'MYSTERY-ITEM'`) never render ALL-CAPS (`repo policy` / `audit finding`).
+- Strip UTF-8 BOM (`\xef\xbb\xbf`) from `app_en.arb`, `app_it.arb`, and `locations_db.dart`; remove the 3 unused ARB keys (`rarity`, `genus`, `abilityDetail`) after confirming zero callers; apply the Italian copy corrections in §7; fix the orphaned doc comment and add `.toLowerCase().trim()` normalization in `translateGeneration` and `translateHabitat` (`audit finding`).
+- Run `fvm flutter gen-l10n` and verify `untranslated_messages.txt` is `{}` (`repo policy`).
+- Protect all slug translators (including `translateType`, `translateGameVersion`, `translateGeneration`, `translateHabitat`), uppercase unknown inputs, `fight-area`/`mt-coronet`, and EN/IT `knownMoveType` evolution triggers (`repo policy`).
+
+**Acceptance criteria:**
+- Both `app_en.arb` and `app_it.arb` start without UTF-8 BOM and parse as valid RFC 8259 JSON; `untranslated_messages.txt` is `{}`.
+- `translateLocationSlug('fight-area', 'it') == 'Area Sfida'`, `EvolutionTriggerFormatter` formats `mt-coronet` in Italian as `"Monte Corona"` and `knownMoveType: 'fairy'` without English `"move"`, and `'MYSTERY-ITEM'.toDisplayCase() == 'Mystery Item'`.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 9 — Android, iOS, CI, and Scripts Hardening
+
+**Starting points (candidates):** `android/app/build.gradle`, `android/build.gradle`, `android/gradle.properties`, `android/app/src/main/AndroidManifest.xml`, `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj`, `ios/Flutter/Debug.xcconfig`, `ios/Flutter/Release.xcconfig`, `ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme`, `.github/workflows/ci.yml`, `scripts/coverage.sh`, `scripts/post_build.dart`, `scripts/generate_canonical_table.dart`, `scripts/sync-ai-docs.sh`, `scripts/verify.sh`, `.gitignore`.
+
+**Required behavior:**
+- Harden `android/app/build.gradle`: validate all four release signing values (`storeFile` existing on disk, `storePassword`, `keyAlias`, `keyPassword`), fail Gradle configuration fast if `prodRelease` lacks release signing, and keep debug-signing fallback strictly for `devRelease` (`audit finding`).
+- Add `<queries>` for `https` (`ACTION_VIEW`) to `android/app/src/main/AndroidManifest.xml` for `url_launcher` on Android 11+, remove duplicate AGP classpath and deprecated `buildDir` in `android/build.gradle`, remove `android.enableJetifier=true` in `android/gradle.properties`, and remove the boilerplate `// TODO` in `android/app/build.gradle` (`audit finding`).
+- Update iOS flavor config carefully without breaking `project.pbxproj` syntax: set `APP_DISPLAY_NAME` (`Pokefinder Dev` on `Debug-dev`, `Release-dev`, `Profile-dev`; `Pokefinder` on `Debug-prod`, `Release-prod`, `Profile-prod`), reference `$(APP_DISPLAY_NAME)` in `ios/Runner/Info.plist`, declare `CFBundleLocalizations` (`en`, `it`), and align Pods xcconfig includes and `Runner.xcscheme` prepare pre-action (`audit finding`).
+- Update `.github/workflows/ci.yml` to add a `macos-latest` iOS `--no-codesign` build job scoped per §8 assumption (on `main` pushes and PRs touching `ios/**` or `pubspec.*`) (`audit finding`).
+- Update `scripts/coverage.sh` to exclude generated files (`*.g.dart`, `app_localizations*.dart`, `bootstrap.config.dart`, `canonical_species_data.dart`), run `awk` under `LC_ALL=C`, reject non-numeric threshold arguments, and compare raw percentage before display rounding (`user decision` / `audit finding`).
+- Harden `scripts/post_build.dart` (exact tag check via `git show-ref --tags --verify`, clean recovery guidance or rollback if `git push` fails), `scripts/generate_canonical_table.dart` (check HTTP 200 and close `HttpClient` in `try/finally`), `scripts/sync-ai-docs.sh` (exit non-zero on frontmatter name mismatch and align `bash scripts/sync-ai-docs.sh` header), align `scripts/verify.sh` format path with CI, and normalize `.gitignore` to LF (`audit finding`).
+- Protect script behaviors (including `post_build.dart` tag/failure paths and `release_hardening_test.dart` platform checks) (`repo policy`).
+
+**Acceptance criteria:**
+- `bash scripts/coverage.sh 70` excludes generated files, passes under both `LC_ALL=C` and `LC_ALL=it_IT.UTF-8`, and rejects a non-numeric threshold argument with non-zero exit.
+- `bash scripts/sync-ai-docs.sh` runs cleanly with zero unexpected drift; `.gitignore` uses LF endings.
+- `android/app/build.gradle` fails fast on unsigned `prodRelease` while preserving `devRelease` CI builds; `Info.plist` uses `$(APP_DISPLAY_NAME)` and lists `en` + `it` localizations.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 10 — `MockPokemonRepository` Alignment and Test Suite Hygiene
+
+**Starting points (candidates):** `lib/src/4_repository/repositories/mock_pokemon_repository.dart`, `test/helpers/pump_app.dart`, `test/helpers/in_memory_hydrated_storage.dart`, `test/integration/critical_journeys_test.dart`, `test/unit/`, `test/presentation/`, `test/bootstrap/`, `test/domain/evolution_chain_parser_test.dart`, `test/domain/game_version_mappings_test.dart`, `test/domain/stat_calculator_test.dart`, `test/application/`, `test/widget/`, `test/scripts/post_build_test.dart`, `test/release_hardening_test.dart`.
+
+**Required behavior:**
+- Align `MockPokemonRepository` with `PokemonRepositoryImpl`: validate `PokemonName`, look up requested Pokémon and abilities from mock data (including at least one alternate form), track mutable cache size across `clearCache()`, enrich mock index entries, populate form types/`/pokemon/` URLs and artwork URLs, and remove the stray U+00AD soft hyphen (`audit finding`).
+- Fix integration Journey 7 in `critical_journeys_test.dart` so it resets DI (`configureDependencies`) while keeping the same `HydratedBloc.storage`, proving a fresh `LanguageCubit` hydrates from storage (`audit finding`).
+- Reset `HydratedBloc.storage = InMemoryHydratedStorage()` in `pumpApp()` when creating default `TestAppCubits` so tests cannot leak persisted state across files, and replace duplicate local `_InMemoryStorage` classes with `test/helpers/in_memory_hydrated_storage.dart` (`repo policy` / `audit finding`).
+- Replace slow `Future.delayed` sleeps and `warnIfMissed: false` in `critical_journeys_test.dart` with deterministic pumping, and add critical-journey coverage for rc2 flows (Pokédex browse/filter, Favorites, Teams, Comparison, Matchups, or `pokefinder://` deep link) (`audit finding`).
+- Realign test directory placement with `docs/ai/skills/flutter-project-conventions.md`: move `test/unit/` files into `test/domain/` (and `pokemon_name_translation_test.dart` to `test/widget/`), move `test/presentation/` and `test/bootstrap/` tests to their documented folders, and move `test/domain/evolution_chain_parser_test.dart` to `test/repository/` (`repo policy`).
+- Fix defective or brittle tests identified in the audit: `game_version_mappings_test.dart` (`versionsForGroup` call), `stat_calculator_test.dart` (hardcoded ground-truth numbers), `preferences_cubit_test.dart` (assert `clearCache()` boolean return & drop unused stubs), `pokemon_detail_bloc_test.dart` (assert base form reload count), `detail_game_version_cubit_test.dart` (include `heldItems`), `favorites_cubit_test.dart` (call `toggleFavorite`), `teams_cubit_test.dart` (realistic form ID >= 10001), `detail_preferences_test.dart` (restore `getIt` in `tearDown`), `detail_game_version_selector_test.dart` (close cubits), `post_build_test.dart` (`Platform.resolvedExecutable`), and `release_hardening_test.dart` (avoid brittle substring checks and assert deep-link schemes) (`audit finding`).
+
+**Acceptance criteria:**
+- `test/unit/` no longer exists; test directory structure matches `docs/ai/skills/flutter-project-conventions.md`.
+- Journey 7 genuinely exercises `LanguageCubit.fromJson` on restart; `TestAppCubits` never leaks hydrated state between tests.
+- `fvm flutter test` and `bash scripts/coverage.sh 70` pass cleanly and faster than baseline.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 11 — Strict Static Analysis (`analysis_options.yaml`)
+
+**Starting points (candidates):** `analysis_options.yaml` and any files in `lib/`, `test/`, and `scripts/` flagged by the analyzer.
+
+**Required behavior:**
+- Enable strict analyzer language modes (`strict-casts: true`, `strict-inference: true`, `strict-raw-types: true`) and bug-catching linter rules (`unawaited_futures`, `cancel_subscriptions`, `close_sinks`, `avoid_dynamic_calls`) in `analysis_options.yaml` (`user decision`).
+- Resolve every diagnostic reported by `fvm flutter analyze --fatal-infos` cleanly through proper types, explicit `unawaited(...)` / `await`, and proper disposal — without adding `// ignore` or `// ignore_for_file` suppressions in hand-written code (`user decision` / `repo policy`).
+- Re-run `fvm dart format` on all touched files and confirm all tests stay green (`repo policy`).
+
+**Acceptance criteria:**
+- `analysis_options.yaml` contains the exact strict language modes and lint rules in §4.
+- `fvm flutter analyze --fatal-infos` exits `0` with zero issues and zero new `// ignore` comments in hand-written `lib/` or `test/`.
+- All checks in §5 pass, diff review completes cleanly, section 9 is updated, one local commit is created, and a brief Italian recap is posted.
+
+---
+
+### Checkpoint 12 — Dependency Bounds, Dead Code Cleanup, Final Polish, and Changelog
+
+**Starting points (candidates):** `pubspec.yaml`, `lib/src/1_presentation/widgets/detail/bold_label_value.dart`, `lib/src/1_presentation/extensions/extensions.dart`, `lib/src/1_presentation/presentation.dart`, `lib/src/1_presentation/pages/home/home_page.dart`, `lib/src/1_presentation/widgets/home/poke_text_field.dart`, `recent_history_shelf.dart`, `lib/src/1_presentation/pages/favorites/favorites_page.dart`, `teams/team_detail_page.dart`, `teams/team_summary_section.dart`, `about/about_page.dart`, `lib/src/1_presentation/widgets/pokedex/pokedex_filter_bottom_sheet.dart`, `lib/src/4_repository/repositories/pokemon_repository_impl.dart`, `lib/bootstrap.dart`, `.vscode/settings.json`, `CHANGELOG.md`.
+
+**Required behavior:**
+- Tighten `pubspec.yaml` version bounds: replace `intl: any` with `^0.20.0` and update stale lower bounds (`build_runner`, `json_serializable`, `hive_ce`, `meta`), then run `fvm flutter pub get` (`audit finding`).
+- Remove verified dead code (after confirming zero remaining callers): `bold_label_value.dart` (and its dead test), `extensions/extensions.dart`, unused `presentation.dart` exports (`about_page.dart`, `route_error_page.dart`), unused domain symbols (`TypeMatchupGroups.isEmpty`, `PokemonIndexEntry.customDisplayName`, `Language.description`, `EvolutionNode.speciesUrl`, `String.capitalizeWords()`, `PokemonTeam.canAdd`), no-op `ConstrainedBox(maxWidth: 500)` in `RecentHistoryShelf`, and stale `cSpell.words` (`usecase`, `usecases`) in `.vscode/settings.json` (`audit finding`).
+- Consolidate shared UI components: reuse `TypeMatchupChart.battleTypes` in `PokedexFilterBottomSheet`; align `FavoritesPage` grid breakpoints and aspect ratio with `PokedexBrowsePage`; reuse `EmptyStateView`, `SurfaceCard`, `SectionTitle`, and `FailureRetryCard` where hand-rolled (`TeamDetailPage`, `AboutPage`, detail bottom sheets); remove redundant 48×48 `SizedBox` wrappers around Material 3 `IconButton`s in `TeamDetailPage` and `TeamSummarySection` (`audit finding`).
+- Apply final performance and lifecycle polish: use `MediaQuery.sizeOf` / `MediaQuery.viewInsetsOf` in `PokeTextField` and `AddToTeamSheet`; avoid repeated O(N) scans per suggestion in `PokeTextField`; move `RecentHistoryShelf` outside `BlocBuilder<HomeBloc, HomeBlocState>`; add a 24 h TTL (with injected `Clock`) and concurrent catalog load in `PokemonRepositoryImpl`; register `@disposeMethod` / `dispose:` cleanup hooks for `getIt` singletons and regenerate `bootstrap.config.dart` if annotations change (`audit finding`).
+- Add a concise, grouped `## [Unreleased]` entry in `CHANGELOG.md` summarizing the meaningful improvements without touching released sections (`repo policy`).
+- Run the full repository verification suite (`fvm dart format --output=none --set-exit-if-changed .`, `bash scripts/verify.sh`, `bash scripts/coverage.sh 70`) (`repo policy`).
+
+**Acceptance criteria:**
+- `fvm dart format --output=none --set-exit-if-changed .`, `bash scripts/verify.sh`, and `bash scripts/coverage.sh 70` all pass with zero issues.
+- `CHANGELOG.md` has a clean `## [Unreleased]` section reflecting the improvements.
+- Diff review completes cleanly, section 9 is updated, one local commit is created, and the final Italian recap notes that the branch is ready for final verification and removal of `docs/improvements/` before squash-merging into `main`.
+
+## 7. User-visible texts
+
+| Key | Action | English (`app_en.arb`) | Italian (`app_it.arb`) | Source |
+|---|---|---|---|---|
+| `evolutionTriggerMoveType` | Add | `Knows a {type}-type move` | `Conosce una mossa di tipo {type}` | Audit finding / Repo policy |
+| `teamNameHint` | Update IT | *(keep `E.g. Kanto starters`)* | `Es. Starter di Kanto` | Audit finding |
+| `moveBadgeTutor` | Update IT | *(keep `Tutor`)* | `Esperto` | Audit finding |
+| `moveBadgeLevel` | Update IT | *(keep existing EN)* | `Liv. {level}` | Audit finding |
+| `defaultForm` | Update IT | *(keep `Default Form`)* | `Forma predefinita` | Audit finding |
+| `gameLegendsArceus` | Update IT | *(keep existing EN)* | `Leggende Pokémon: Arceus` | Audit finding |
+| `spriteTitle` | Update IT | *(keep existing EN)* | `Galleria degli sprite` | Audit finding |
+| `formBadgeRegionalIndicator` | Update IT | *(keep `🌍 Regional`)* | `🌍 Regionale` | Audit finding |
+| `rarity`, `genus`, `abilityDetail` | Remove | *(unused — verify zero callers before deleting)* | *(unused)* | Audit finding |
+
+## 8. Open questions
+
+1. **Android R8 shrinking (`minifyEnabled` + `shrinkResources`) in Checkpoint 9:** Enabling R8 reduces APK/AAB size, but native plugins (`just_audio`, `jni`, `url_launcher`, `package_info_plus`) should be smoke-tested with a real release build on a device/emulator to verify keep rules.
+   - **Options:** (A) Skip R8 in Checkpoint 9 and enable it later during a device release smoke test; (B) Enable R8 in Checkpoint 9 with standard keep rules.
+   - **Recommendation:** Option A.
+   - **Assumption until answered:** Skip R8 shrinking in Checkpoint 9.
+2. **GitHub Actions `macos-latest` iOS build job in Checkpoint 9:** Catches native iOS regressions automatically, but consumes macOS runner minutes on private repos (free on public repos).
+   - **Options:** (A) Run on every PR and `main`; (B) Run on `main` pushes and PRs touching `ios/**` or `pubspec.*`; (C) Skip iOS CI build.
+   - **Recommendation:** Option B (good coverage with minimal runner minutes).
+   - **Assumption until answered:** Option B.
+3. **`HiveLocalStorage` `Box<String>` vs `LazyBox<String>`:** Switching to `LazyBox<String>` saves ~15–30 MB of resident RAM when cache is full, but changes `getByteSize()` and unindexed pinned checks to async disk reads.
+   - **Options:** (A) Keep `Box<String>` and focus on corruption recovery and LRU correctness; (B) Migrate to `LazyBox<String>`.
+   - **Recommendation:** Option A.
+   - **Assumption until answered:** Keep `Box<String>`.
+4. **Splitting files over ~400 lines:** Four files (`pokemon_repository_impl.dart`, `pokemon_form_classifier.dart`, `evolution_chain_widget.dart`, `detail_info_tab.dart`) are between 406 and 537 lines.
+   - **Options:** (A) Split only if a checkpoint grows a file further or exposes a natural seam; (B) Split all four proactively.
+   - **Recommendation:** Option A.
+   - **Assumption until answered:** Option A.
+
+## 9. Progress log
+
+### Session 0 — Plan created and refined (2026-12-06)
+
+- **Start state:** Branch `feat/improvements` created from `main` (`602b5e6`); working tree contains `docs/improvements/audit_report.md` and `docs/improvements/plan.md`.
+- **Completed:** Full repository audit verified (`720/720` tests passing, 87.7% total / 91.8% hand-written coverage), user decisions recorded, and 12 atomic checkpoints finalized for sequential execution with per-checkpoint local commits.
+- **Next checkpoint:** Checkpoint 1 — Storage, Cache, Network, DTOs, and Startup Resilience.
+
+### Checkpoint 1 — Storage, Cache, Network, DTOs, and Startup Resilience (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `602b5e6`; working tree clean except the untracked `docs/improvements/` planning files (included in this commit).
+- **What was done:**
+  - `HiveLocalStorage`: corrupt-box recovery (delete the corrupt box from disk, reset `_accessOrder`/`_pinnedKeys`, reopen a clean one) behind a single in-flight open so concurrent callers join the same recovery; `clear()`/`delete()` mutate the LRU trackers only after the box operation (no ghost keys); `_evictLru()` purges ghost keys, evicts in a `while` loop, and `write()` is serialized so `box.length` never exceeds `_maxEntries` under concurrent writes.
+  - `PokeApiCache`: storage reads guarded with `try/catch` (a storage failure never aborts an online fetch nor masks a `forceRefresh` network error); `clear()` empties `_inFlight` so post-clear callers refetch; persistence moved into the shared request (once per request, not per joined caller); a `_persistedEpochs` map prevents a slow pre-clear write from deleting a newer post-clear entry; the post-clear `delete` is guarded and identity-checked.
+  - `DioApiClient`: unwraps `DioExceptionType.unknown` — a wrapped `FormatException` is rethrown (→ `InvalidResponseFailure` downstream), a wrapped `SocketException` maps to `isConnectionError: true` (→ `NetworkUnavailableFailure` downstream).
+  - DTOs: `RawPokemon.cries`/`Cries.latest`/`height`/`weight` accept `null` (repository defaults: `cry: ''`, `height`/`weight: 0.0`); dropped unused required fields `RawGameIndex.gameIndex`, `StatContainer.effort`, `Stat.url`; `*.g.dart` regenerated.
+  - `PokemonRepositoryImpl`: `getMoveDetail` normalizes flavor text with `TextNormalizer.cleanPokeApiText`; `_toFailure` maps `FileSystemException` to `StorageFailure`.
+  - `bootstrap()`: re-entry guard for repeated Retry taps; startup errors logged with stack traces in debug mode (get_it logger when registered, standalone `EnLogger` fallback otherwise).
+  - `configureDependencies`: registers a `Bloc.observer` forwarding `onError` to `EnLogger` (HydratedBloc persistence errors are no longer silently dropped).
+  - `initializeMobileStorage`: closes the previous `HydratedStorage` before rebuilding, so a retry after a partial startup failure cannot collide with the box the old instance holds.
+  - 23 new tests covering every fixed behavior (corrupt-box recovery incl. concurrent opens, ghost-key LRU cap, concurrent-write cap, storage-read fallback/masking, persist-once, `_inFlight` clearing, slow pre-clear delete, Dio unknown-wrapping ×2, nullable DTO parsing, move-text normalization, `FileSystemException` mapping, `getAbilityDetail` mapping/error coverage, bootstrap re-entry, startup-error logging, observer error forwarding, storage re-initialization).
+- **Changed files:**
+  - `lib/`: `main.dart`, `bootstrap.dart`, `bootstrap/mobile_storage_initializer.dart`, `src/4_repository/datasources/implementations/{hive_local_storage,poke_api_cache,dio_api_client}.dart`, `src/4_repository/repositories/pokemon_repository_impl.dart`, `src/4_repository/models/raw_pokemon/**` (5 DTOs + 5 regenerated `*.g.dart`).
+  - `test/`: `repository/{hive_local_storage,poke_api_cache,dio_api_client,pokemon_repository_impl}_test.dart`, `widget/bootstrap_test.dart`, `bootstrap/mobile_storage_initializer_test.dart`.
+- **Verification output:** `fvm dart format` on all 18 touched files (generated files unchanged by codegen); `fvm flutter analyze --fatal-infos` → No issues found; `fvm flutter test` → 743/743 passed (720 baseline + 23 new); `bash scripts/coverage.sh 70` → 88.4% total line coverage; `bash scripts/verify.sh` → all checks passed; `fvm flutter gen-l10n` → `untranslated_messages.txt` is `{}`; `fvm dart run build_runner build` → only the five expected `*.g.dart` files changed, `bootstrap.config.dart` untouched.
+- **Review outcome:** Independent fresh-context subagent review: no Blocker/Major findings, 4 Minor. Fixed: M1 (concurrent box-open during corrupt recovery could strand a write — single in-flight `_openingBox` guard + concurrent-recovery regression test), M3 (`delete before first open` test had no regression leverage — strengthened with cap-filling writes), M4 (the new `Bloc.observer` had no test — end-to-end test drives a HydratedBloc write failure through `configureDependencies` and asserts the logged message). Kept as-is: M2 (the storage re-initialization test cannot fail on POSIX without the fix because the colliding `hydrated_box.lock` semantics are Windows-specific; the fix itself is correct and the test still documents the contract, per the reviewer's accepted option).
+- **Deviations from plan:** None.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Harden storage, cache, network and startup resilience" (SHA visible in `git log`, not self-referenceable).
+
+<!--
+Template for each checkpoint session:
+
+### Checkpoint N — <Title> (<YYYY-MM-DD>)
+
+- **Start state:** <branch / HEAD SHA / clean check>
+- **What was done:** <concise summary of delivered behaviors>
+- **Changed files:** <grouped list of touched files>
+- **Verification output:** <format, analyze, tests, coverage, l10n/codegen if run>
+- **Review outcome:** <issues found and fixed during diff review, or clean>
+- **Deviations from plan:** <none, or concrete explanation>
+- **Commit:** <short SHA + commit subject>
+-->
+
+## 10. Hand-off prompt
+
+```text
+Work on the PokeFinder improvements branch `feat/improvements` using `docs/improvements/plan.md`.
+
+1. Verify you are on branch `feat/improvements` and check `git status --short`. If there are unexpected uncommitted code changes from a previous checkpoint, stop and ask the user before proceeding (note: before Checkpoint 1, `docs/improvements/` may still be untracked and should be included in Checkpoint 1's commit or left clean once committed).
+2. Read these repo files first:
+   - `docs/improvements/plan.md` (especially section 4 Contract, section 8 Open questions, and section 9 Progress log)
+   - `docs/ai/context.md`
+   - `docs/ai/skills/flutter-project-conventions.md`
+   - `docs/localization_policy.md` and `docs/logging_policy.md` (when relevant to the checkpoint)
+   - Consult `docs/improvements/audit_report.md` for line-level evidence on any item in the current checkpoint.
+   - If your host also provides `flutter-conventions`, `reviewing-code-changes`, or `writing-code-comments` skills, follow them too.
+3. Execute ONLY the next incomplete checkpoint from section 6 of `docs/improvements/plan.md`. Complete every bullet and every acceptance criterion in that checkpoint; do not start the following checkpoint.
+4. Run all verification commands required by section 5 (`fvm dart format <touched files>`, `fvm flutter analyze --fatal-infos`, `fvm flutter test`, plus `fvm flutter gen-l10n`, `fvm dart run build_runner build`, and `bash scripts/coverage.sh 70` when applicable). Fix every failure before moving on.
+5. Review your full `git diff` critically: if your host supports launching a fresh-context review subagent, use it; otherwise perform a dedicated self-review pass checking correctness, edge cases, acceptance criteria, and repo conventions. Fix any confirmed issues and re-run verification.
+6. Update section 9 (Progress log) in `docs/improvements/plan.md` with what was done, changed files, verification output, review outcome, and any deviations.
+7. Stage all changes for this checkpoint and create ONE local git commit with a clear imperative English commit message (NO AI co-author trailer, NO "Generated with..." line). NEVER run `git push`, `git commit --amend`, or create tags.
+8. Stop and reply to the user in Italian with a very brief, human-readable recap (what changed, checks passed, commit subject, and any question if blocked) so the user can push before launching the next checkpoint.
+```

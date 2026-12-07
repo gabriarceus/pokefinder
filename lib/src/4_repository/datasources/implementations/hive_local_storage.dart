@@ -47,16 +47,61 @@ class HiveLocalStorage implements LocalStorage {
   /// Lazily opened Hive box, shared across all read/write calls.
   Box<String>? _box;
 
+  /// The single in-flight open: concurrent callers join the same open (and
+  /// the same corruption recovery) instead of racing on the box file.
+  Future<Box<String>>? _openingBox;
+
+  /// Serializes write operations so concurrent writes at capacity cannot
+  /// push the box past [_maxEntries].
+  Future<void> _writeLock = Future<void>.value();
+
   /// Opens (or returns the already-opened) Hive box and initializes access tracking.
   Future<Box<String>> _getBox() async {
     if (_box != null && _box!.isOpen) return _box!;
-    final box = await Hive.openBox<String>(_kBoxName);
+    final opening = _openingBox;
+    if (opening != null) return opening;
+
+    final future = _openAndTrack();
+    _openingBox = future;
+    try {
+      return await future;
+    } finally {
+      _openingBox = null;
+    }
+  }
+
+  Future<Box<String>> _openAndTrack() async {
+    final box = await _openBox();
     _box = box;
     for (final key in box.keys) {
       final keyStr = key.toString();
       _accessOrder.putIfAbsent(keyStr, () => 0);
     }
     return box;
+  }
+
+  /// Opens the cache box, recovering from a corrupt box on disk.
+  ///
+  /// A corrupt box would otherwise fail every read, write and clear forever.
+  /// The API cache is disposable, so the safe recovery is to delete the
+  /// corrupt box and start from a clean one.
+  Future<Box<String>> _openBox() async {
+    try {
+      return await Hive.openBox<String>(_kBoxName);
+    } on HiveError {
+      await Hive.deleteBoxFromDisk(_kBoxName);
+      _accessOrder.clear();
+      _pinnedKeys.clear();
+      return await Hive.openBox<String>(_kBoxName);
+    }
+  }
+
+  /// Runs [action] after all previously scheduled writes, in call order.
+  Future<T> _synchronized<T>(Future<T> Function() action) {
+    final result = _writeLock.then((_) => action());
+    // The chain must keep advancing even when an action fails.
+    _writeLock = result.then<void>((_) {}, onError: (_) {});
+    return result;
   }
 
   void _recordAccess(String key, int timestampMs) {
@@ -111,67 +156,94 @@ class HiveLocalStorage implements LocalStorage {
   }
 
   @override
-  Future<void> write<T>(String key, T data, {bool evictable = true}) async {
-    final box = await _getBox();
-    final nowMs = _clock.now().millisecondsSinceEpoch;
+  Future<void> write<T>(String key, T data, {bool evictable = true}) =>
+      _synchronized(() async {
+        final box = await _getBox();
+        final nowMs = _clock.now().millisecondsSinceEpoch;
 
-    // If new entry and cache is full, evict the least-recently used entry
-    if (!box.containsKey(key) && box.length >= _maxEntries) {
-      await _evictLru(box);
-    }
+        // If new entry and cache is full, evict the least-recently used
+        // entries until the box is below the cap.
+        if (!box.containsKey(key) && box.length >= _maxEntries) {
+          await _evictLru(box);
+        }
 
-    final envelope = {
-      _kVersionKey: kCurrentCacheSchemaVersion,
-      _kDataKey: data,
-      _kStoredAtKey: nowMs,
-      _kPinnedKey: !evictable,
-    };
+        final envelope = {
+          _kVersionKey: kCurrentCacheSchemaVersion,
+          _kDataKey: data,
+          _kStoredAtKey: nowMs,
+          _kPinnedKey: !evictable,
+        };
 
-    await box.put(key, jsonEncode(envelope));
-    _recordAccess(key, nowMs);
-    if (evictable) {
-      _pinnedKeys.remove(key);
-    } else {
-      _pinnedKeys.add(key);
-    }
-  }
+        await box.put(key, jsonEncode(envelope));
+        _recordAccess(key, nowMs);
+        if (evictable) {
+          _pinnedKeys.remove(key);
+        } else {
+          _pinnedKeys.add(key);
+        }
+      });
 
-  /// Removes the least-recently used entry that is not pinned from [box].
+  /// Evicts least-recently-used entries until [box] is below [_maxEntries].
   Future<void> _evictLru(Box<String> box) async {
-    bool evictable(String key) {
-      if (_pinnedKeys.contains(key)) return false;
-      // After a restart the set is empty: the stored envelope is the source.
-      // The pinned flag is the last field written by [write].
-      if (box.get(key)?.endsWith('"$_kPinnedKey":true}') ?? false) {
-        _pinnedKeys.add(key);
-        return false;
-      }
-      return true;
-    }
-
-    final candidateKey =
-        _accessOrder.keys.where(evictable).firstOrNull ??
-        box.keys.map((key) => key.toString()).where(evictable).firstOrNull;
-    if (candidateKey != null) {
+    while (box.length >= _maxEntries) {
+      final candidateKey = await _nextEvictionCandidate(box);
+      if (candidateKey == null) return;
       _accessOrder.remove(candidateKey);
       await box.delete(candidateKey);
     }
   }
 
+  /// The least-recently used key present in [box] and not pinned, or null
+  /// when only pinned entries remain. Ghost keys (tracked in memory but
+  /// absent from the box, e.g. after a [clear]) are purged along the way.
+  Future<String?> _nextEvictionCandidate(Box<String> box) async {
+    for (final key in _accessOrder.keys.toList()) {
+      if (!box.containsKey(key)) {
+        _accessOrder.remove(key);
+        _pinnedKeys.remove(key);
+        continue;
+      }
+      if (!_isEvictable(box, key)) continue;
+      return key;
+    }
+    for (final key in box.keys.map((key) => key.toString())) {
+      // Keys already considered (or purged) in the first pass.
+      if (_accessOrder.containsKey(key)) continue;
+      if (!_isEvictable(box, key)) continue;
+      return key;
+    }
+    return null;
+  }
+
+  /// Whether [key] can be evicted, learning the stored pinned flag on first
+  /// look.
+  bool _isEvictable(Box<String> box, String key) {
+    if (_pinnedKeys.contains(key)) return false;
+    // After a restart the set is empty: the stored envelope is the source.
+    // The pinned flag is the last field written by [write].
+    if (box.get(key)?.endsWith('"$_kPinnedKey":true}') ?? false) {
+      _pinnedKeys.add(key);
+      return false;
+    }
+    return true;
+  }
+
   @override
   Future<void> delete(String key) async {
-    _accessOrder.remove(key);
-    _pinnedKeys.remove(key);
     final box = await _getBox();
     await box.delete(key);
+    // Only after the box operation: a pre-open mutation would be undone by
+    // the keys [_getBox] loads from disk, leaving ghost LRU entries.
+    _accessOrder.remove(key);
+    _pinnedKeys.remove(key);
   }
 
   @override
   Future<void> clear() async {
-    _accessOrder.clear();
-    _pinnedKeys.clear();
     final box = await _getBox();
     await box.clear();
+    _accessOrder.clear();
+    _pinnedKeys.clear();
   }
 
   @override

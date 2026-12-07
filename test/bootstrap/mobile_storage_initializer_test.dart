@@ -52,5 +52,44 @@ void main() {
         }
       }
     });
+
+    test(
+      're-initializes durable storage after a previous initialization',
+      () async {
+        final tempRoot = Directory.systemTemp.createTempSync(
+          'poke_reinit_test_',
+        );
+        final docsDir = Directory('${tempRoot.path}/documents');
+        final cacheDir = Directory('${tempRoot.path}/cache');
+
+        try {
+          await initializeMobileStorage(
+            getDurableStorageDirectory: () async => docsDir,
+            getDisposableCacheDirectory: () async => cacheDir,
+            initAudio: () {},
+          );
+          await HydratedBloc.storage.write('test_pref', 'dark_theme');
+
+          // A retry after a partial startup failure must rebuild cleanly on
+          // top of the storage the previous attempt left open.
+          await initializeMobileStorage(
+            getDurableStorageDirectory: () async => docsDir,
+            getDisposableCacheDirectory: () async => cacheDir,
+            initAudio: () {},
+          );
+
+          expect(HydratedBloc.storage.read('test_pref'), equals('dark_theme'));
+          await HydratedBloc.storage.write('test_pref2', 'value2');
+          expect(HydratedBloc.storage.read('test_pref2'), equals('value2'));
+        } finally {
+          try {
+            await HydratedBloc.storage.close();
+            tempRoot.deleteSync(recursive: true);
+          } catch (_) {
+            // In Windows, open file handles may prevent synchronous deletion during test execution.
+          }
+        }
+      },
+    );
   });
 }

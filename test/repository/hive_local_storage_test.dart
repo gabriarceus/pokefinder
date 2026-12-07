@@ -207,4 +207,134 @@ void main() {
     await storage.clear();
     expect(await storage.readEntry('k2'), isNull);
   });
+
+  group('corrupt box recovery', () {
+    /// Overwrites the box file with a plausible frame length followed by
+    /// garbage, the way a damaged or half-written box looks on disk.
+    void corruptBoxFile() {
+      final file = File('${tempDir.path}/data_cache.hive');
+      file.writeAsBytesSync([8, 0, 0, 0, ...List.filled(64, 0xFF)]);
+    }
+
+    test(
+      'recovers from a corrupt box on disk instead of failing forever',
+      () async {
+        await storage.write('k1', 'v1');
+        await Hive.close();
+        corruptBoxFile();
+
+        // A plain open fails on the corrupt file...
+        await expectLater(
+          Hive.openBox<String>('data_cache'),
+          throwsA(isA<HiveError>()),
+        );
+
+        // ...but the storage deletes it and reopens a clean box.
+        await storage.write('k2', 'v2');
+        final entry = await storage.readEntry<String>('k2');
+        expect(entry?.data, 'v2');
+
+        final box = await Hive.openBox<String>('data_cache');
+        expect(box.containsKey('k1'), isFalse);
+        expect(box.containsKey('k2'), isTrue);
+      },
+    );
+
+    test('clear recovers from a corrupt box instead of throwing', () async {
+      await storage.write('k1', 'v1');
+      await Hive.close();
+      corruptBoxFile();
+
+      await expectLater(storage.clear(), completes);
+
+      await storage.write('k2', 'v2');
+      expect(await storage.readEntry<String>('k2'), isNotNull);
+    });
+
+    test(
+      'concurrent first reads recover from a corrupt box together',
+      () async {
+        await storage.write('k1', 'v1');
+        await Hive.close();
+        corruptBoxFile();
+
+        // Without a single in-flight open, one recovery can delete the box the
+        // other recovery just reopened, surfacing HiveError to the callers.
+        final entries = await Future.wait([
+          storage.readEntry<String>('k1'),
+          storage.readEntry<String>('k2'),
+        ]);
+
+        expect(entries, [isNull, isNull]);
+      },
+    );
+  });
+
+  group('clear and delete before the first open', () {
+    test('clear leaves no ghost LRU keys behind', () async {
+      final seeder = HiveLocalStorage.withMaxEntries(
+        clock: Clock(() => simulatedTime),
+        maxEntries: 3,
+      );
+      await seeder.write('k1', 'v1');
+      await seeder.write('k2', 'v2');
+      await seeder.write('k3', 'v3');
+
+      // A fresh instance clears before it ever opened the box: the keys
+      // loaded from disk during the open must not survive as ghost LRU
+      // entries that later evictions would delete from nothing.
+      final fresh = HiveLocalStorage.withMaxEntries(
+        clock: Clock(() => simulatedTime),
+        maxEntries: 3,
+      );
+      await fresh.clear();
+
+      // Five writes against a cap of 3: ghost keys let the box grow past it.
+      for (final key in ['k4', 'k5', 'k6', 'k7', 'k8']) {
+        await fresh.write(key, key);
+      }
+
+      final box = await Hive.openBox<String>('data_cache');
+      expect(box.length, 3);
+      expect(box.containsKey('k1'), isFalse);
+      expect(box.containsKey('k8'), isTrue);
+    });
+
+    test('delete succeeds cleanly', () async {
+      final seeder = HiveLocalStorage.withMaxEntries(
+        clock: Clock(() => simulatedTime),
+        maxEntries: 3,
+      );
+      await seeder.write('k1', 'v1');
+
+      final fresh = HiveLocalStorage.withMaxEntries(
+        clock: Clock(() => simulatedTime),
+        maxEntries: 3,
+      );
+      await expectLater(fresh.delete('k1'), completes);
+
+      expect(await fresh.readEntry<String>('k1'), isNull);
+
+      // A ghost LRU key left by a pre-open delete would be "evicted" against
+      // nothing, letting the box grow past the cap.
+      for (final key in ['k2', 'k3', 'k4', 'k5']) {
+        await fresh.write(key, key);
+      }
+
+      final box = await Hive.openBox<String>('data_cache');
+      expect(box.length, 3);
+      expect(box.containsKey('k5'), isTrue);
+    });
+  });
+
+  test('concurrent writes keep the box within maxEntries', () async {
+    // Without serialized writes, every caller checks the cap before any put
+    // lands and the box grows past maxEntries.
+    await Future.wait([
+      for (var i = 0; i < 10; i++) storage.write('k$i', 'v$i'),
+    ]);
+
+    final box = await Hive.openBox<String>('data_cache');
+    expect(box.length, lessThanOrEqualTo(3));
+  });
 }

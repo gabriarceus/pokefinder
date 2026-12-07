@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:en_logger/en_logger.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/main.dart';
 import 'package:pokefinder/src/1_presentation/pages/startup_error/startup_error_page.dart';
@@ -127,5 +131,126 @@ void main() {
         expect(getIt<IPokemonRepository>(), isA<IPokemonRepository>());
       },
     );
+
+    test(
+      'concurrent bootstrap calls are ignored while one is running',
+      () async {
+        var attempts = 0;
+        final gate = Completer<void>();
+
+        final first = bootstrap(
+          then: () => const Text('App Started'),
+          initializeStorage: () async {
+            attempts++;
+            await gate.future;
+          },
+          appRunner: (_) {},
+        );
+
+        // A second Retry tap while the first attempt is still running.
+        await bootstrap(
+          then: () => const Text('App Started'),
+          initializeStorage: () async {
+            attempts++;
+          },
+          appRunner: (_) {},
+        );
+        expect(attempts, 1);
+
+        gate.complete();
+        await first;
+        expect(attempts, 1);
+      },
+    );
+
+    test('logs the startup error with the stack trace in debug mode', () async {
+      await getIt.reset();
+      final logger = _MockEnLogger();
+      getIt.registerSingleton<EnLogger>(logger);
+      final failure = Exception('storage unavailable');
+
+      await bootstrap(
+        then: () => const Text('App Started'),
+        initializeStorage: () async => throw failure,
+        appRunner: (_) {},
+      );
+
+      verify(
+        () => logger.error(
+          'Startup failed',
+          prefix: any(named: 'prefix'),
+          error: failure,
+          stackTrace: any(named: 'stackTrace'),
+        ),
+      ).called(1);
+    });
+
+    test(
+      'configureDependencies registers an observer that logs bloc errors',
+      () async {
+        await configureDependencies(Environment.dev);
+        final messages = <String>[];
+        getIt<EnLogger>().addHandler(_CapturingHandler(messages));
+
+        // A storage whose writes always fail mimics a failing device disk:
+        // the HydratedBloc persistence errors must reach the observer
+        // instead of being silently dropped.
+        HydratedBloc.storage = _FailingWriteStorage();
+        addTearDown(() {
+          HydratedBloc.storage = InMemoryHydratedStorage();
+        });
+
+        getIt<PreferencesCubit>().setThemeMode(ThemeMode.dark);
+        await pumpEventQueue();
+
+        expect(messages, contains('PreferencesCubit reported an error'));
+      },
+    );
   });
+}
+
+class _MockEnLogger extends Mock implements EnLogger {}
+
+/// Captures log messages so tests can assert what the app logged.
+class _CapturingHandler extends EnLoggerHandler {
+  _CapturingHandler(this.messages);
+
+  final List<String> messages;
+
+  @override
+  void write(
+    String message, {
+    required Severity severity,
+    required DateTime timestamp,
+    required String eventId,
+    required Map<String, dynamic> tags,
+    required int sequenceNumber,
+    String? prefix,
+    Object? error,
+    StackTrace? stackTrace,
+    List<EnLoggerData>? data,
+    String? isolateName,
+    String? callerInfo,
+  }) {
+    messages.add(message);
+  }
+}
+
+/// A [Storage] whose writes always fail, mimicking a disk error.
+class _FailingWriteStorage implements Storage {
+  @override
+  dynamic read(String key) => null;
+
+  @override
+  Future<void> write(String key, dynamic value) async =>
+      throw Exception('disk write failed');
+
+  @override
+  Future<void> delete(String key) async {}
+
+  @override
+  Future<void> clear() async {}
+
+  @override
+  Future<void> close() async {}
 }

@@ -34,8 +34,22 @@ Future<void> initializeMobileStorage({
     }
   }
 
+  // A retry after a partial startup failure can find the previous durable
+  // storage still open; close it first so the rebuild does not collide with
+  // the box the old instance holds.
+  await _closeDurableStorage();
+
   // Initialize durable user preferences in documents storage
   HydratedBloc.storage = await HydratedStorage.build(
     storageDirectory: HydratedStorageDirectory(durableDir.path),
   );
+}
+
+/// Closes the durable storage left open by a previous startup attempt, if any.
+Future<void> _closeDurableStorage() async {
+  try {
+    await HydratedBloc.storage.close();
+  } catch (_) {
+    // Storage was never initialized, or is already closed: nothing to close.
+  }
 }

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/api_client.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/local_storage.dart';
@@ -221,6 +222,35 @@ void main() {
         );
       },
     );
+
+    test('a storage read error falls back to the network', () async {
+      when(
+        () => localStorage.readEntry<Map<String, dynamic>>(_endpoint),
+      ).thenAnswer((_) => Future.error(HiveError('corrupt box')));
+      stubNetworkPayload(_networkPayload);
+
+      final response = await cache.get<Map<String, dynamic>>(_endpoint);
+
+      expect(response.data, _networkPayload);
+      expect(response.isStale, isFalse);
+      verify(() => apiClient.get<Map<String, dynamic>>(_endpoint)).called(1);
+    });
+
+    test('a storage read error never masks the network failure', () async {
+      when(
+        () => localStorage.readEntry<Map<String, dynamic>>(_endpoint),
+      ).thenAnswer((_) => Future.error(HiveError('corrupt box')));
+      stubNetworkError(ApiException(message: 'offline', statusCode: 503));
+
+      await expectLater(
+        cache.get<Map<String, dynamic>>(_endpoint),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 503)
+              .having((e) => e.message, 'message', 'offline'),
+        ),
+      );
+    });
   });
 
   test('stores a payload requested as not evictable as pinned', () async {
@@ -310,6 +340,13 @@ void main() {
       expect(results.map((r) => r.data), [_networkPayload, _networkPayload]);
       expect(results.map((r) => r.isStale), [isFalse, isFalse]);
       verify(() => apiClient.get<Map<String, dynamic>>(_endpoint)).called(1);
+      // The shared request persists once, not once per joined caller.
+      verify(
+        () => localStorage.write<Map<String, dynamic>>(
+          _endpoint,
+          _networkPayload,
+        ),
+      ).called(1);
     });
 
     test('reads of different urls are not deduplicated', () async {
@@ -413,6 +450,79 @@ void main() {
         () => localStorage.write<Map<String, dynamic>>(_endpoint, any()),
       ).called(1);
     });
+
+    test(
+      'clear drops in-flight requests so post-clear callers refetch',
+      () async {
+        var calls = 0;
+        when(() => apiClient.get<Map<String, dynamic>>(_endpoint)).thenAnswer((
+          _,
+        ) {
+          calls++;
+          return calls == 1 ? pending.future : Future.value(_networkPayload);
+        });
+
+        final before = cache.get<Map<String, dynamic>>(_endpoint);
+        // Let the pre-clear request register its in-flight slot.
+        await Future<void>.delayed(Duration.zero);
+
+        await cache.clear();
+
+        final after = cache.get<Map<String, dynamic>>(_endpoint);
+        pending.complete(_cachedPayload);
+
+        expect((await after).data, _networkPayload);
+        expect((await before).data, _cachedPayload);
+        expect(calls, 2);
+      },
+    );
+
+    test(
+      'a slow pre-clear write never evicts a newer post-clear entry',
+      () async {
+        when(() => localStorage.delete(any())).thenAnswer((_) async {});
+
+        // The pre-clear write stays pending until the post-clear write lands.
+        final pendingWrite = Completer<void>();
+        var writeCalls = 0;
+        when(
+          () => localStorage.write<Map<String, dynamic>>(any(), any()),
+        ).thenAnswer((_) {
+          writeCalls++;
+          return writeCalls == 1 ? pendingWrite.future : Future.value();
+        });
+
+        var networkCalls = 0;
+        when(() => apiClient.get<Map<String, dynamic>>(_endpoint)).thenAnswer((
+          _,
+        ) {
+          networkCalls++;
+          return networkCalls == 1
+              ? pending.future
+              : Future.value(_networkPayload);
+        });
+
+        final before = cache.get<Map<String, dynamic>>(_endpoint);
+        pending.complete(_networkPayload);
+        // Let the pre-clear request reach its (pending) storage write.
+        await Future<void>.delayed(Duration.zero);
+        expect(writeCalls, 1);
+
+        await cache.clear();
+
+        // A post-clear request writes a newer entry for the same URL.
+        final after = cache.get<Map<String, dynamic>>(_endpoint);
+        await after;
+        expect(writeCalls, 2);
+
+        // The slow pre-clear write now lands: it must not delete the newer
+        // entry, because the post-clear write owns the key.
+        pendingWrite.complete();
+        await before;
+
+        verifyNever(() => localStorage.delete(any()));
+      },
+    );
   });
 
   group('forceRefresh and payload types', () {

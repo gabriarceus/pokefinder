@@ -1,3 +1,4 @@
+import 'package:bloc/bloc.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:en_logger/en_logger.dart';
@@ -17,6 +18,30 @@ final GetIt getIt = GetIt.instance;
 Future<void> configureDependencies(String environment) async {
   await getIt.reset();
   getIt.init(environment: environment);
+  // Surface bloc/cubit errors (e.g. HydratedBloc storage failures reported
+  // through `onError`) via the app logger instead of dropping them.
+  Bloc.observer = _LoggingBlocObserver(getIt<EnLogger>());
+}
+
+/// Forwards unhandled bloc and cubit errors to [EnLogger].
+class _LoggingBlocObserver extends BlocObserver {
+  const _LoggingBlocObserver(this._logger);
+
+  static const _prefix = 'Bloc';
+
+  final EnLogger _logger;
+
+  @override
+  void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
+    _logger.error(
+      '${bloc.runtimeType} reported an error',
+      prefix: _prefix,
+      error: error,
+      stackTrace: stackTrace,
+    );
+    // The default observer is a no-op; super must still be called last.
+    super.onError(bloc, error, stackTrace);
+  }
 }
 
 @module
