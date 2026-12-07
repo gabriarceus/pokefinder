@@ -151,11 +151,7 @@ class _DetailSuccessView extends StatelessWidget {
   final bool showShiny;
   final ValueChanged<bool> onShinyChanged;
 
-  void _showFormSelectionBottomSheet(
-    BuildContext context,
-    Color typeColor,
-    Color textColor,
-  ) {
+  void _showFormSelectionBottomSheet(BuildContext context) {
     final bloc = context.read<PokemonDetailBloc>();
     showModalBottomSheet(
       context: context,
@@ -167,9 +163,6 @@ class _DetailSuccessView extends StatelessWidget {
         return BlocProvider.value(
           value: bloc,
           child: FormSelectionBottomSheet(
-            pokemon: success.pokemon,
-            typeColor: typeColor,
-            textColor: textColor,
             showShiny: showShiny,
             onShinyChanged: onShinyChanged,
           ),
@@ -294,11 +287,7 @@ class _DetailSuccessView extends StatelessWidget {
                       child: DetailInfoTab(
                         pokemon: pokemon,
                         audioController: audioController,
-                        onFormTap: () => _showFormSelectionBottomSheet(
-                          context,
-                          typeColor,
-                          textColor,
-                        ),
+                        onFormTap: () => _showFormSelectionBottomSheet(context),
                         selectedFormName: formDetails.name,
                       ),
                     ),

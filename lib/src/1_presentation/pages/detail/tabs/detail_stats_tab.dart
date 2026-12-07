@@ -23,7 +23,15 @@ class DetailStatsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t();
     if (pokemon.stats.length < StatKind.values.length) {
-      return Center(child: Text(t.statsNotAvailable));
+      return DetailTabScrollView(
+        storageKey: 'detail_stats',
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: Text(t.statsNotAvailable)),
+          ),
+        ],
+      );
     }
     final locale = Localizations.localeOf(context).languageCode;
     final total = pokemon.stats.reduce((a, b) => a + b);

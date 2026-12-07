@@ -330,5 +330,38 @@ void main() {
         });
       },
     );
+
+    testWidgets('announces each form once and keeps its tap action', (
+      tester,
+    ) async {
+      await mockNetworkImagesFor(() async {
+        final forms = const [
+          PokemonForm(name: 'meowth', url: 'url/52/'),
+          PokemonForm(name: 'meowth-alola', url: 'url/10107/'),
+        ];
+        final pokemon = buildPokemon(name: 'meowth', forms: forms);
+
+        when(
+          () => mockBloc.state,
+        ).thenReturn(PokemonDetailSuccess(pokemon: pokemon));
+
+        await pumpWidgetUnderTest(
+          tester,
+          pokemon: pokemon,
+          selectedFormName: 'meowth',
+        );
+        await tester.pumpAndSettle();
+
+        // The card label is announced once, without the child text and type
+        // badges being repeated as separate nodes.
+        expect(find.bySemanticsLabel('Alolan Meowth'), findsOneWidget);
+        expect(find.bySemanticsLabel('Meowth, Current Form'), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel('Alolan Meowth'));
+        await tester.pump();
+
+        verify(() => mockBloc.add(SelectPokemonFormEvent(forms[1]))).called(1);
+      });
+    }, semanticsEnabled: true);
   });
 }

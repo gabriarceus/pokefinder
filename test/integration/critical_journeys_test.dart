@@ -617,15 +617,15 @@ void main() {
       await tester.tap(megaTile);
       await settle(tester);
 
-      // Verifies failure notice and rollback action are displayed in bottom sheet
-      final rollbackFinder = find.text('Reset to default form');
-      expect(rollbackFinder, findsOneWidget);
+      // Verifies failure notice and dismiss action are displayed in bottom sheet
+      final dismissFinder = find.text('Cancel');
+      expect(dismissFinder, findsOneWidget);
       expect(find.text('Venusaur'), findsWidgets);
 
-      // Triggers rollback action and verifies failure notice is dismissed
-      await tester.tap(rollbackFinder);
+      // Triggers dismiss action and verifies failure notice is dismissed
+      await tester.tap(dismissFinder);
       await settle(tester);
-      expect(find.text('Reset to default form'), findsNothing);
+      expect(find.text('Cancel'), findsNothing);
     });
   });
 

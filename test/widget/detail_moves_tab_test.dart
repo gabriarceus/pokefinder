@@ -194,5 +194,26 @@ void main() {
       expect(find.text('Tackle'), findsNothing);
       expect(find.text('No moves found for this game version.'), findsNothing);
     });
+
+    testWidgets('keeps the search text and focus across a filter change', (
+      tester,
+    ) async {
+      final gameVersionCubit = DetailGameVersionCubit()
+        ..initialize(samplePokemon);
+
+      await pumpTestWidget(tester, gameVersionCubit: gameVersionCubit);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'tack');
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Level'));
+      await tester.pumpAndSettle();
+
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.controller.text, 'tack');
+      expect(editable.focusNode.hasFocus, isTrue);
+    });
   });
 }

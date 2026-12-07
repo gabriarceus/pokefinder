@@ -142,21 +142,26 @@ class _AlternateFormCard extends StatelessWidget {
     final type1 = form.type1 ?? details?.type1;
     final type2 = form.type1 != null ? form.type2 : details?.type2;
 
+    void selectForm() {
+      final bloc = context.read<PokemonDetailBloc>();
+      if (bloc.state case PokemonDetailSuccess(
+        :final isLoadingForm,
+      ) when !isSelected || isLoadingForm) {
+        bloc.add(SelectPokemonFormEvent(form));
+      }
+    }
+
     return Semantics(
-      button: true,
+      button: !isSelected,
       selected: isSelected,
+      excludeSemantics: true,
       label: isSelected
           ? '$displayName, ${context.t().currentForm}'
           : displayName,
+      // The ink well below is excluded, so the node needs its own action.
+      onTap: isSelected ? null : selectForm,
       child: InkWell(
-        onTap: () {
-          final bloc = context.read<PokemonDetailBloc>();
-          if (bloc.state case PokemonDetailSuccess(
-            :final isLoadingForm,
-          ) when !isSelected || isLoadingForm) {
-            bloc.add(SelectPokemonFormEvent(form));
-          }
-        },
+        onTap: selectForm,
         borderRadius: BorderRadius.circular(16),
         child: Container(
           width: 110,

@@ -8,6 +8,7 @@ import 'package:pokefinder/src/1_presentation/widgets/failure_retry_card.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/3_domain/entities/move_detail.dart';
+import 'package:pokefinder/src/3_domain/helpers/text_normalizer.dart';
 
 class MoveDetailBottomSheet extends StatelessWidget {
   const MoveDetailBottomSheet({
@@ -109,17 +110,13 @@ class _MoveDetailContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        Wrap(
+          alignment: WrapAlignment.spaceEvenly,
+          spacing: 12,
+          runSpacing: 12,
           children: [
             _StatBadge(label: t.moveDetailType, value: typeName),
             _StatBadge(label: t.moveDetailClass, value: damageClassName),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
             _StatBadge(
               label: t.moveDetailPower,
               value: moveDetail.power?.toString() ?? '-',
@@ -143,7 +140,7 @@ class _MoveDetailContent extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          effectText.replaceAll('\n', ' '),
+          TextNormalizer.cleanPokeApiText(effectText),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ],

@@ -244,6 +244,10 @@ void main() {
             )
             .first,
       );
+      // The 48 dp selector makes the tab taller, so bring the button fully
+      // into view before tapping it.
+      await tester.ensureVisible(cryButton);
+      await tester.pump();
       await tester.tap(cryButton);
       await tester.pump();
       verifyInOrder([
@@ -272,6 +276,8 @@ void main() {
             .first,
       );
       getIt<PreferencesCubit>().setCryVolume(0.25);
+      await tester.pump();
+      await tester.ensureVisible(cryButton);
       await tester.pump();
       final volumeApplied = Completer<void>();
       when(

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
+import 'package:pokefinder/src/1_presentation/widgets/detail/type_color_scheme.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
@@ -11,21 +11,17 @@ import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
 /// Bottom sheet that lets the user toggle shiny sprites and pick an
 /// alternate Pokémon form.
 ///
-/// Uses internal state for the shiny toggle so the switch reflects user
-/// interaction immediately, then syncs back to the parent via [onShinyChanged].
+/// Reads the loaded Pokémon from [PokemonDetailBloc], so the selected form and
+/// the accent color follow in-sheet switches. Uses internal state for the shiny
+/// toggle so the switch reflects user interaction immediately, then syncs back
+/// to the parent via [onShinyChanged].
 class FormSelectionBottomSheet extends StatefulWidget {
   const FormSelectionBottomSheet({
     super.key,
-    required this.pokemon,
-    required this.typeColor,
-    required this.textColor,
     required this.showShiny,
     required this.onShinyChanged,
   });
 
-  final Pokemon pokemon;
-  final Color typeColor;
-  final Color textColor;
   final bool showShiny;
   final ValueChanged<bool> onShinyChanged;
 
@@ -52,26 +48,14 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
   Widget build(BuildContext context) {
     return BlocBuilder<PokemonDetailBloc, PokemonDetailState>(
       builder: (context, state) {
-        final (
-          selectedFormName,
-          isLoadingForm,
-          formFailure,
-          failedForm,
-        ) = switch (state) {
-          PokemonDetailSuccess() => (
-            state.formDetails.name,
-            state.isLoadingForm,
-            state.formFailure,
-            state.failedForm,
-          ),
-          PokemonDetailInitial() ||
-          PokemonDetailLoading() ||
-          PokemonDetailFailure() => (widget.pokemon.name, false, null, null),
-        };
+        // The sheet opens from a success state; any other state has no forms.
+        if (state is! PokemonDetailSuccess) return const SizedBox.shrink();
 
-        final accentColor = widget.typeColor.readableOn(
-          Theme.of(context).brightness,
-        );
+        final pokemon = state.pokemon;
+        final typeColor = TypeColorScheme.getColorFromType(pokemon.type1);
+        final accentColor = typeColor.readableOn(Theme.of(context).brightness);
+        final formFailure = state.formFailure;
+        final failedForm = state.failedForm;
 
         return SafeArea(
           child: SingleChildScrollView(
@@ -102,24 +86,20 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Semantics(
-                    toggled: _localShowShiny,
-                    label: context.t().formSelectorShiny,
-                    child: SwitchListTile.adaptive(
-                      secondary: Icon(
-                        _localShowShiny
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 28,
-                      ),
-                      title: Text(
-                        context.t().formSelectorShiny,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      value: _localShowShiny,
-                      onChanged: _onShinyToggled,
+                  SwitchListTile.adaptive(
+                    secondary: Icon(
+                      _localShowShiny
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 28,
                     ),
+                    title: Text(
+                      context.t().formSelectorShiny,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    value: _localShowShiny,
+                    onChanged: _onShinyToggled,
                   ),
                   const Divider(),
                   const SizedBox(height: 8),
@@ -175,8 +155,10 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              runSpacing: 8,
                               children: [
                                 if (failedForm != null)
                                   TextButton.icon(
@@ -191,23 +173,20 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                                     ),
                                     label: Text(context.t().retryButton),
                                   ),
-                                const SizedBox(width: 8),
                                 TextButton.icon(
                                   onPressed: () {
+                                    // Keep the form that is already loaded:
+                                    // re-requesting the default form would fail
+                                    // again while offline.
                                     context.read<PokemonDetailBloc>().add(
-                                      SelectPokemonFormEvent(
-                                        PokemonForm(
-                                          name: widget.pokemon.name,
-                                          url: '',
-                                        ),
-                                      ),
+                                      const ClearPokemonFormFailureEvent(),
                                     );
                                   },
                                   icon: const Icon(
-                                    Icons.restore_rounded,
+                                    Icons.close_rounded,
                                     size: 16,
                                   ),
-                                  label: Text(context.t().defaultFormRollback),
+                                  label: Text(context.t().cancel),
                                 ),
                               ],
                             ),
@@ -215,7 +194,7 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                         ),
                       ),
                     ),
-                  if (isLoadingForm)
+                  if (state.isLoadingForm)
                     const Center(
                       child: Padding(
                         padding: EdgeInsets.all(24.0),
@@ -226,30 +205,34 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                     constraints: const BoxConstraints(maxHeight: 200),
                     child: ListView.builder(
                       shrinkWrap: true,
-                      itemCount: widget.pokemon.forms.length,
+                      itemCount: pokemon.forms.length,
                       itemBuilder: (context, index) {
-                        final form = widget.pokemon.forms[index];
-                        final isSelected = form.name == selectedFormName;
+                        final form = pokemon.forms[index];
+                        final isSelected = form.name == pokemon.name;
                         final displayFormName = context.translatePokemonName(
                           name: form.name,
                           id: PokeApiUrlHelper.extractId(form.url),
-                          speciesName: widget.pokemon.speciesName,
+                          speciesName: pokemon.speciesName,
                         );
+
+                        void selectForm() {
+                          context.read<PokemonDetailBloc>().add(
+                            SelectPokemonFormEvent(form),
+                          );
+                        }
 
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4.0),
                           child: Semantics(
                             button: true,
                             selected: isSelected,
+                            excludeSemantics: true,
                             label: displayFormName,
+                            // The ink well below is excluded, so the node
+                            // needs its own action.
+                            onTap: selectForm,
                             child: InkWell(
-                              onTap: () {
-                                if (state case PokemonDetailSuccess()) {
-                                  context.read<PokemonDetailBloc>().add(
-                                    SelectPokemonFormEvent(form),
-                                  );
-                                }
-                              },
+                              onTap: selectForm,
                               borderRadius: BorderRadius.circular(12),
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
@@ -262,9 +245,7 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? widget.typeColor.withValues(
-                                            alpha: 0.1,
-                                          )
+                                        ? typeColor.withValues(alpha: 0.1)
                                         : Colors.transparent,
                                     border: Border.all(
                                       color: isSelected

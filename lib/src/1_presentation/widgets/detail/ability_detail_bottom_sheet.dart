@@ -69,8 +69,11 @@ class AbilityDetailBottomSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Text(
                       displayName,
@@ -79,8 +82,7 @@ class AbilityDetailBottomSheet extends StatelessWidget {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    if (isHidden) ...[
-                      const SizedBox(width: 8),
+                    if (isHidden)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -103,7 +105,6 @@ class AbilityDetailBottomSheet extends StatelessWidget {
                               ),
                         ),
                       ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 20),

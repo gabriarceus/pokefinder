@@ -106,7 +106,7 @@ class _SpriteGalleryTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         label,
-                        style: Theme.of(context).textTheme.titleMedium
+                        style: Theme.of(dialogContext).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -124,7 +124,7 @@ class _SpriteGalleryTile extends StatelessWidget {
                       Icons.broken_image_outlined,
                       size: 64,
                       color: Theme.of(
-                        context,
+                        dialogContext,
                       ).colorScheme.outline.withValues(alpha: 0.5),
                     ),
                   ),

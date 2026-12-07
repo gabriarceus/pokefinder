@@ -484,6 +484,31 @@ Fix every confirmed Major and Minor defect from `docs/improvements/audit_report.
 - **Deviations from plan:** `_EvolutionStepRow` was deleted outright rather than only losing its `fromNode` parameter, because the recursive `_buildChainRow` now renders every branch row. Coverage was run even though no coverage/script file changed.
 - **Commit:** the single local commit on `feat/improvements` whose subject is "Fix detail screen, evolution chain and drop flutter_spinkit" (SHA visible in `git log`, not self-referenceable).
 
+### Checkpoint 6 — Detail Tabs, Bottom Sheets, and Detail Widgets (2026-12-07)
+
+- **Start state:** Branch `feat/improvements` at `cc1c1af`; working tree clean.
+- **What was done:**
+  - `FormSelectionBottomSheet` reads live `pokemon`, `forms`, `speciesName` and type color from the `PokemonDetailBloc` state, so the selected row, accent color and list follow in-sheet switches; removed the `pokemon`, `typeColor` and `textColor` parameters and the duplicate `Semantics` wrapper around `SwitchListTile.adaptive`.
+  - Form-failure actions moved into a `Wrap`. Retry re-attempts the failed form; the dismiss action dispatches `ClearPokemonFormFailureEvent` and keeps the already loaded form, so an offline failure never triggers another request for the default form. The action now uses the existing `cancel` label (EN "Cancel" / IT "Annulla") because it dismisses the failure; `defaultFormRollback` becomes unused and is left for Checkpoint 8 ARB cleanup.
+  - Form rows set `excludeSemantics: true` with an explicit `onTap`, so each form name is announced once and keeps its tap action.
+  - `AbilityDetailBottomSheet` (title + Hidden badge) and `MoveDetailBottomSheet` (five stat badges) replace rigid `Row`s with `Wrap`; the move effect is normalized with `TextNormalizer.cleanPokeApiText`.
+  - `DetailStatsTab` renders the missing-stats fallback inside `DetailTabScrollView` (`SliverFillRemaining`, `hasScrollBody: false`), keeping both the overlap injector and vertical centering.
+  - `DetailInfoTab` keys the species `BlocProvider` on `pokemon.speciesUrl` and passes the localized Pokémon display name to `CryPlayButton`.
+  - `CryPlayButton` is disabled (`onTap: null`, `Semantics.enabled: false`) when the URL is empty or playback is loading, so it never calls `toggle('')`.
+  - `DetailGameVersionSelector` drops `isDense: true` to restore the 48 dp target and wraps its row in `MergeSemantics`, so the label and the selected version are announced together.
+  - `DetailItemsGamesTab` builds encounter cards with `SliverList.builder`, keeps `_GameIndicesSection` outside version-selection rebuilds, and shows `noData` when there are no game indices.
+  - `DetailMovesTab` narrows the moves `BlocBuilder`s to the method chips and the filtered list, so the scroll view, version selector and search field do not rebuild on moves-state changes.
+  - `SpriteGalleryWidget` reads `Theme.of(dialogContext)` inside the preview dialog; `AlternateFormsWidget` uses `excludeSemantics` plus an explicit `onTap`, so each form is announced once.
+  - 13 new tests: live form state and multi-switch dismiss without refetch, Italian 2.0x overflow for the three bottom sheets, move-effect normalization, stats fallback inside the scroll view, species reload on URL change, empty-URL cry disabling and volume ordering, 48 dp selector with merged semantics, no-data and lazy encounter cards, search focus preservation across filters, and a single alternate-form announcement.
+- **Changed files:**
+  - `lib/`: `src/1_presentation/pages/detail/{detail_page, tabs/detail_info_tab, tabs/detail_items_games_tab, tabs/detail_moves_tab, tabs/detail_stats_tab, widgets/form_selection_bottom_sheet}.dart`, `src/1_presentation/widgets/detail/{ability_detail_bottom_sheet, alternate_forms_widget, cry_play_button, detail_game_version_selector, move_detail_bottom_sheet, sprite_gallery_widget}.dart`.
+  - `test/`: `fixtures/pokemon_fixture.dart`, `widget/{ability_detail_bottom_sheet, cry_play_button, detail_game_version_selector, detail_info_tab, detail_items_games_tab, detail_moves_tab, detail_preferences, detail_stats_tab, form_selection_bottom_sheet, move_detail_bottom_sheet, responsive_detail_page}_test.dart`, `presentation/alternate_forms_widget_test.dart`, `integration/critical_journeys_test.dart`.
+  - `docs/improvements/plan.md` (progress log).
+- **Verification output:** `fvm dart format` on all touched Dart files; `fvm flutter analyze --fatal-infos` → No issues found; `fvm flutter test` → 829/829 passed (816 baseline + 13 new); `bash scripts/coverage.sh 70` → 89.9% total line coverage; `bash scripts/verify.sh` → all checks passed. No ARB or generated files changed, so `gen-l10n` and `build_runner` were not needed.
+- **Review outcome:** Independent fresh-context subagent review: no Blocker, 1 Major, 5 Minor, 2 Nits. Fixed: Major 1 (the dismiss action used the "Reset to default form" label → relabeled to the existing `cancel` key), the form-row duplicate announcement, the missing `AlternateFormsWidget` semantics test, the missing moves search-focus guard test, the stats fallback centering (`SliverFillRemaining`), and the brittle lazy-build bound (60 encounters, `lessThan(30)`). The 48 dp selector also shifted the info tab, so the two `detail_preferences_test` cry taps now call `ensureVisible` before tapping. Kept: the alternate-form card uses `button: !isSelected` to match the evolution-chain pattern; the shared `NestedScrollView` test scaffold was left to Checkpoint 10 test hygiene.
+- **Deviations from plan:** The dismiss action is labeled "Cancel" / "Annulla" (existing `cancel` key) instead of "Reset to default form", because it clears the failure and keeps the loaded form; `defaultFormRollback` is now unused and should be removed during Checkpoint 8 ARB cleanup. Coverage was run even though no coverage/script file changed.
+- **Commit:** the single local commit on `feat/improvements` whose subject is "Fix detail tabs, bottom sheets and detail widgets" (SHA visible in `git log`, not self-referenceable).
+
 <!--
 Template for each checkpoint session:
 

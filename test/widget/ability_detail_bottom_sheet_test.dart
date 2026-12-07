@@ -142,5 +142,65 @@ void main() {
         findsOneWidget,
       );
     });
+    testWidgets('renders the title and hidden badge without overflow at 2.0x', (
+      tester,
+    ) async {
+      when(() => mockPokemonRepository.getAbilityDetail('overgrow')).thenAnswer(
+        (_) async => const Right(
+          AbilityDetail(
+            id: 65,
+            name: 'overgrow',
+            flavorTexts: {
+              'it':
+                  'Potenzia le mosse di tipo Erba quando il Pokémon è in difficoltà.',
+            },
+            effects: {
+              'it':
+                  'Quando questo Pokémon ha un terzo o meno dei suoi PS rimanenti, le sue mosse di tipo Erba infliggono il 50% di danni in più.',
+            },
+            shortEffects: {
+              'it': 'Potenzia le mosse di tipo Erba quando i PS sono bassi.',
+            },
+          ),
+        ),
+      );
+
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpApp(
+        locale: const Locale('it'),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(2.0)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () => AbilityDetailBottomSheet.show(
+                  context,
+                  abilityName: 'overgrow',
+                  displayName: 'Aiutante con un nome molto lungo',
+                  isHidden: true,
+                ),
+                child: const Text('Open Sheet'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('NASCOSTA'), findsOneWidget);
+    });
   });
 }

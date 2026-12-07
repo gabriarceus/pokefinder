@@ -207,11 +207,11 @@ void main() {
         await pumpFrames(tester);
 
         expect(
-          find.bySemanticsLabel('Latest: Play cry for bulbasaur'),
+          find.bySemanticsLabel('Latest: Play cry for Bulbasaur'),
           findsOneWidget,
         );
         expect(
-          find.bySemanticsLabel('Legacy: Play cry for bulbasaur'),
+          find.bySemanticsLabel('Legacy: Play cry for Bulbasaur'),
           findsOneWidget,
         );
       } finally {

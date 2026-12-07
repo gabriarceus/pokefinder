@@ -45,6 +45,7 @@ class CryPlayButton extends StatelessWidget {
           snapshot.data ?? const CryPlaybackState(),
           cryUrl,
         );
+        final isDisabled = cryUrl.isEmpty || mode == CryButtonMode.loading;
 
         final tooltipMessage = switch (mode) {
           CryButtonMode.loading => t.cryLoadingTooltip,
@@ -67,7 +68,7 @@ class CryPlayButton extends StatelessWidget {
 
         return Semantics(
           button: true,
-          enabled: mode != CryButtonMode.loading,
+          enabled: !isDisabled,
           excludeSemantics: true,
           label: semanticLabel,
           child: Tooltip(
@@ -81,7 +82,7 @@ class CryPlayButton extends StatelessWidget {
                   context,
                 ).colorScheme.primary.withValues(alpha: 0.12),
                 child: InkWell(
-                  onTap: mode == CryButtonMode.loading
+                  onTap: isDisabled
                       ? null
                       : () async {
                           final volume = context

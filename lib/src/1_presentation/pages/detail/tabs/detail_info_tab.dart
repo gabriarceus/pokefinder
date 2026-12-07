@@ -29,6 +29,7 @@ class DetailInfoTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
+      key: ValueKey(pokemon.speciesUrl),
       create: (context) => createSpeciesCubit(pokemon.speciesUrl),
       child: _DetailInfoTabContent(
         pokemon: pokemon,
@@ -62,6 +63,11 @@ class _DetailInfoTabContent extends StatelessWidget {
       (cubit) => cubit.state.unitSystem,
     );
     final locale = Localizations.localeOf(context).languageCode;
+    final displayName = context.translatePokemonName(
+      name: pokemon.name,
+      id: pokemon.id,
+      speciesName: pokemon.speciesName,
+    );
 
     return DetailTabScrollView(
       storageKey: 'detail_info',
@@ -128,7 +134,7 @@ class _DetailInfoTabContent extends StatelessWidget {
                     controller: audioController,
                     cryUrl: pokemon.cry,
                     label: t.cryLatest,
-                    pokemonName: pokemon.name,
+                    pokemonName: displayName,
                   ),
                 ),
                 if (pokemon.cryLegacy != null) ...[
@@ -138,7 +144,7 @@ class _DetailInfoTabContent extends StatelessWidget {
                       controller: audioController,
                       cryUrl: pokemon.cryLegacy!,
                       label: t.cryLegacy,
-                      pokemonName: pokemon.name,
+                      pokemonName: displayName,
                     ),
                   ),
                 ],

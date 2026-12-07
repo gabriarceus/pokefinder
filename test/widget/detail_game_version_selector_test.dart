@@ -121,5 +121,37 @@ void main() {
       expect(find.text('Red').last, findsOneWidget);
       expect(find.text('Blue').last, findsOneWidget);
     });
+
+    testWidgets(
+      'keeps a 48 dp target and merges the label for screen readers',
+      (tester) async {
+        final cubit = DetailGameVersionCubit();
+        cubit.initialize(
+          buildPokemon(
+            moves: const [
+              PokemonMove(
+                name: 'thunderbolt',
+                learnMethod: 'level-up',
+                levelLearnedAt: 26,
+                versionGroup: 'red-blue',
+              ),
+            ],
+          ),
+        );
+
+        await pumpTestWidget(tester, cubit: cubit);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSize(find.byType(DropdownButton<String>)).height,
+          greaterThanOrEqualTo(48),
+        );
+
+        final semantics = tester.getSemantics(find.byType(MergeSemantics));
+        expect(semantics.label, contains('Game Version'));
+        expect(semantics.label, contains('All Versions'));
+      },
+      semanticsEnabled: true,
+    );
   });
 }

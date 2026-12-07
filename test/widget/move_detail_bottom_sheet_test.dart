@@ -74,4 +74,57 @@ void main() {
       verify(() => repository.getMoveDetail('tackle')).called(2);
     },
   );
+
+  testWidgets('renders badged stats and normalized effect at 2.0x in Italian', (
+    tester,
+  ) async {
+    when(() => repository.getMoveDetail(any())).thenAnswer(
+      (_) async => right(
+        const MoveDetail(
+          id: 33,
+          name: 'tackle',
+          accuracy: 100,
+          power: 40,
+          pp: 35,
+          type: PokemonType.normal,
+          damageClass: DamageClass.physical,
+          flavorTexts: {
+            'it': 'Un attacco fisico molto lungo\n\ncon   righe\tseparate.',
+          },
+        ),
+      ),
+    );
+
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpApp(
+      locale: const Locale('it'),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(2.0)),
+        child: child!,
+      ),
+      home: const Scaffold(
+        body: MoveDetailBottomSheet(
+          moveName: 'tackle',
+          capitalizedName: 'Azione',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Tipo'), findsOneWidget);
+    expect(find.text('Categoria'), findsOneWidget);
+    expect(
+      find.text('Un attacco fisico molto lungo con righe separate.'),
+      findsOneWidget,
+    );
+  });
 }
