@@ -15,10 +15,14 @@ jobs:
   verify:
     name: Quality Gates & Tests
     runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.ios.outputs.run }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
@@ -76,6 +80,47 @@ jobs:
           else
             flutter test --coverage
           fi
+
+      # iOS build minutes are only spent when native iOS inputs can change:
+      # every push to main and PRs touching ios/ or the dependency manifests.
+      - name: Detect if an iOS build is required
+        id: ios
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" \
+            | grep -Eq '^(ios/|pubspec\.(yaml|lock)$|\.fvmrc$|\.github/workflows/ci\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ios:
+    name: iOS Release Build (no codesign)
+    needs: verify
+    if: needs.verify.outputs.ios == 'true'
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+          cache-key: 'flutter-:os:-:channel:-:version:-:arch:-:hash:'
+          cache-path: '${{ runner.tool_cache }}/flutter/:channel:-:version:-:arch:'
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build iOS (dev flavor, release mode, no codesign)
+        run: flutter build ios --flavor dev --release --no-codesign
 
   build:
     name: Representative Release Build

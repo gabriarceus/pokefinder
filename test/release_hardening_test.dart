@@ -122,5 +122,164 @@ void main() {
       expect(content.contains('NSAllowsArbitraryLoads'), isFalse);
       expect(content.contains('<string>audio</string>'), isFalse);
     });
+
+    test('iOS flavors set display names and declare Italian localization', () {
+      final info = File('ios/Runner/Info.plist').readAsStringSync();
+      expect(info, contains(r'<string>$(APP_DISPLAY_NAME)</string>'));
+      expect(info, contains('<key>CFBundleLocalizations</key>'));
+      expect(info, contains('<string>en</string>'));
+      expect(info, contains('<string>it</string>'));
+    });
+
+    test('iOS build configurations map each flavor to its name and xcconfig', () {
+      final project = File(
+        'ios/Runner.xcodeproj/project.pbxproj',
+      ).readAsStringSync();
+
+      final fileReferences = <String, String>{};
+      for (final match in RegExp(
+        r'([0-9A-F]{24}) /\* [^*]+ \*/ = \{isa = PBXFileReference;[^}]*?path = "?([^";]+)"?;',
+        dotAll: true,
+      ).allMatches(project)) {
+        fileReferences[match.group(1)!] = match.group(2)!;
+      }
+
+      final configurations = <String, String>{};
+      for (final match in RegExp(
+        r'\t\t[0-9A-F]{24} /\* [^*]+ \*/ = \{\n\t\t\tisa = XCBuildConfiguration;\n(.*?)\n\t\t\};\n',
+        dotAll: true,
+      ).allMatches(project)) {
+        final body = match.group(1)!;
+        // Skip RunnerTests, which uses generated plists.
+        if (!body.contains('INFOPLIST_FILE = Runner/Info.plist;')) continue;
+        final name = RegExp(
+          r'name = "?([^";]+)"?;',
+        ).firstMatch(body)!.group(1)!;
+        configurations[name] = body;
+      }
+
+      const expected = {
+        'Debug-dev': ('Flutter/Debug-dev.xcconfig', '"Pokefinder Dev"'),
+        'Debug-prod': ('Flutter/Debug-prod.xcconfig', 'Pokefinder'),
+        'Release-dev': ('Flutter/Release-dev.xcconfig', '"Pokefinder Dev"'),
+        'Release-prod': ('Flutter/Release-prod.xcconfig', 'Pokefinder'),
+        'Profile-dev': ('Flutter/Profile-dev.xcconfig', '"Pokefinder Dev"'),
+        'Profile-prod': ('Flutter/Profile-prod.xcconfig', 'Pokefinder'),
+        'Debug': ('Flutter/Debug.xcconfig', 'Pokefinder'),
+        'Release': ('Flutter/Release.xcconfig', 'Pokefinder'),
+        'Profile': ('Flutter/Release.xcconfig', 'Pokefinder'),
+      };
+
+      for (final entry in expected.entries) {
+        final body = configurations[entry.key];
+        expect(body, isNotNull, reason: entry.key);
+        final reference = RegExp(
+          r'baseConfigurationReference = ([0-9A-F]{24})',
+        ).firstMatch(body!)!.group(1)!;
+        expect(
+          fileReferences[reference],
+          equals(entry.value.$1),
+          reason: entry.key,
+        );
+        expect(
+          body,
+          contains('APP_DISPLAY_NAME = ${entry.value.$2};'),
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('iOS flavor configurations include their own Pods xcconfig', () {
+      const configurations = {
+        'Debug-dev': 'debug-dev',
+        'Debug-prod': 'debug-prod',
+        'Release-dev': 'release-dev',
+        'Release-prod': 'release-prod',
+        'Profile-dev': 'profile-dev',
+        'Profile-prod': 'profile-prod',
+      };
+      for (final entry in configurations.entries) {
+        final xcconfig = File('ios/Flutter/${entry.key}.xcconfig');
+        expect(xcconfig.existsSync(), isTrue, reason: entry.key);
+        expect(
+          xcconfig.readAsStringSync(),
+          contains('Pods-Runner.${entry.value}.xcconfig'),
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('iOS schemes prepare the Flutter framework before building', () {
+      for (final scheme in ['Runner', 'dev', 'prod']) {
+        final content = File(
+          'ios/Runner.xcodeproj/xcshareddata/xcschemes/$scheme.xcscheme',
+        ).readAsStringSync();
+        expect(content, contains('xcode_backend.sh'), reason: scheme);
+        expect(content, contains('<PreActions>'), reason: scheme);
+      }
+    });
+
+    test('Android release signing fails fast without a complete keystore', () {
+      final content = File('android/app/build.gradle').readAsStringSync();
+      expect(
+        content,
+        contains('if (prodReleaseRequested && !hasReleaseSigning)'),
+      );
+      expect(content, contains('file(releaseStoreFile).exists()'));
+      expect(content, contains('GradleException'));
+      expect(
+        content,
+        contains(
+          'signingConfig hasReleaseSigning ? signingConfigs.release '
+          ': signingConfigs.debug',
+        ),
+      );
+    });
+
+    test('Android allows https queries for url_launcher', () {
+      final content = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+      expect(content, contains('<data android:scheme="https"/>'));
+      expect(content, contains('android.intent.action.VIEW'));
+    });
+
+    test('Android no longer enables Jetifier', () {
+      final content = File('android/gradle.properties').readAsStringSync();
+      expect(content, isNot(contains('android.enableJetifier')));
+    });
+
+    test('CI builds iOS on macOS for native and dependency changes', () {
+      final content = File('.github/workflows/ci.yml').readAsStringSync();
+      expect(content, contains('runs-on: macos-latest'));
+      expect(
+        content,
+        contains('flutter build ios --flavor dev --release --no-codesign'),
+      );
+      expect(content, contains("needs.verify.outputs.ios == 'true'"));
+    });
+
+    test('coverage gate is locale independent and skips generated files', () {
+      final content = File('scripts/coverage.sh').readAsStringSync();
+      expect(content, contains('export LC_ALL=C'));
+      expect(content, contains(r'\.g\.dart$'));
+      expect(content, contains('app_localizations'));
+      expect(content, contains(r'bootstrap\.config\.dart$'));
+      expect(content, contains(r'canonical_species_data\.dart$'));
+      expect(content, contains('threshold must be a number'));
+    });
+
+    test('verify.sh formats the whole repository like CI', () {
+      final content = File('scripts/verify.sh').readAsStringSync();
+      expect(
+        content,
+        contains('dart format --output=none --set-exit-if-changed .'),
+      );
+    });
+
+    test('.gitignore uses LF line endings', () {
+      final bytes = File('.gitignore').readAsBytesSync();
+      expect(bytes, isNot(contains(13)));
+    });
   });
 }

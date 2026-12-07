@@ -34,18 +34,34 @@ void main() {
       );
     }
 
+    Future<void> git(List<String> args) async {
+      final result = await Process.run(
+        'git',
+        args,
+        workingDirectory: tempDir.path,
+      );
+      if (result.exitCode != 0) {
+        fail('git ${args.join(' ')} failed: ${result.stderr}');
+      }
+    }
+
+    Future<void> initGitRepo() async {
+      await git(['init']);
+      await git(['config', 'user.name', 'Test User']);
+      await git(['config', 'user.email', 'test@example.com']);
+    }
+
+    Future<void> commitAll(String message) async {
+      await git(['add', '.']);
+      await git(['commit', '-m', message]);
+    }
+
+    Future<void> writePubspec(String content) {
+      return File(p.join(tempDir.path, 'pubspec.yaml')).writeAsString(content);
+    }
+
     test('aborts with exit code 1 when worktree is dirty', () async {
-      await Process.run('git', ['init'], workingDirectory: tempDir.path);
-      await Process.run('git', [
-        'config',
-        'user.name',
-        'Test User',
-      ], workingDirectory: tempDir.path);
-      await Process.run('git', [
-        'config',
-        'user.email',
-        'test@example.com',
-      ], workingDirectory: tempDir.path);
+      await initGitRepo();
 
       // Create an untracked/dirty file
       File(p.join(tempDir.path, 'dirty.txt')).writeAsStringSync('dirty');
@@ -57,25 +73,10 @@ void main() {
     });
 
     test('aborts with exit code 1 when pubspec.yaml is missing', () async {
-      await Process.run('git', ['init'], workingDirectory: tempDir.path);
-      await Process.run('git', [
-        'config',
-        'user.name',
-        'Test User',
-      ], workingDirectory: tempDir.path);
-      await Process.run('git', [
-        'config',
-        'user.email',
-        'test@example.com',
-      ], workingDirectory: tempDir.path);
+      await initGitRepo();
 
       File(p.join(tempDir.path, 'init.txt')).writeAsStringSync('init');
-      await Process.run('git', ['add', '.'], workingDirectory: tempDir.path);
-      await Process.run('git', [
-        'commit',
-        '-m',
-        'initial',
-      ], workingDirectory: tempDir.path);
+      await commitAll('initial');
 
       final result = await runScript(tempDir);
 
@@ -89,27 +90,10 @@ void main() {
     test(
       'aborts with exit code 1 when version is missing or empty in pubspec.yaml',
       () async {
-        await Process.run('git', ['init'], workingDirectory: tempDir.path);
-        await Process.run('git', [
-          'config',
-          'user.name',
-          'Test User',
-        ], workingDirectory: tempDir.path);
-        await Process.run('git', [
-          'config',
-          'user.email',
-          'test@example.com',
-        ], workingDirectory: tempDir.path);
+        await initGitRepo();
 
-        File(
-          p.join(tempDir.path, 'pubspec.yaml'),
-        ).writeAsStringSync('name: test_app\n');
-        await Process.run('git', ['add', '.'], workingDirectory: tempDir.path);
-        await Process.run('git', [
-          'commit',
-          '-m',
-          'add pubspec without version',
-        ], workingDirectory: tempDir.path);
+        await writePubspec('name: test_app\n');
+        await commitAll('add pubspec without version');
 
         final result = await runScript(tempDir);
 
@@ -124,27 +108,10 @@ void main() {
     test(
       'aborts with exit code 1 when version is blank whitespace in pubspec.yaml',
       () async {
-        await Process.run('git', ['init'], workingDirectory: tempDir.path);
-        await Process.run('git', [
-          'config',
-          'user.name',
-          'Test User',
-        ], workingDirectory: tempDir.path);
-        await Process.run('git', [
-          'config',
-          'user.email',
-          'test@example.com',
-        ], workingDirectory: tempDir.path);
+        await initGitRepo();
 
-        File(
-          p.join(tempDir.path, 'pubspec.yaml'),
-        ).writeAsStringSync('name: test_app\nversion: "   "\n');
-        await Process.run('git', ['add', '.'], workingDirectory: tempDir.path);
-        await Process.run('git', [
-          'commit',
-          '-m',
-          'add pubspec with blank version',
-        ], workingDirectory: tempDir.path);
+        await writePubspec('name: test_app\nversion: "   "\n');
+        await commitAll('add pubspec with blank version');
 
         final result = await runScript(tempDir);
 
@@ -155,5 +122,75 @@ void main() {
         );
       },
     );
+
+    test('aborts when the exact tag is already present', () async {
+      await initGitRepo();
+      await writePubspec('name: test_app\nversion: 1.0.0\n');
+      await commitAll('release candidate');
+      await git(['tag', '-a', '1.0.0', '-m', '1.0.0']);
+
+      final result = await runScript(tempDir);
+
+      expect(result.exitCode, equals(1));
+      expect(result.stderr.toString(), contains('tag 1.0.0 already exists'));
+    });
+
+    test('pushes the version tag when only a similar tag exists', () async {
+      await initGitRepo();
+      await writePubspec('name: test_app\nversion: 1.0.0\n');
+      await commitAll('release candidate');
+      await git(['tag', '-a', '1.0.0-rc1', '-m', '1.0.0-rc1']);
+
+      final remote = Directory.systemTemp.createTempSync('post_build_remote_');
+      addTearDown(() {
+        try {
+          remote.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+      await git(['init', '--bare', remote.path]);
+      await git(['remote', 'add', 'origin', remote.path]);
+
+      final result = await runScript(tempDir);
+
+      expect(result.exitCode, equals(0), reason: result.stderr.toString());
+      expect(result.stdout.toString(), contains('Pushed tag 1.0.0'));
+
+      final localTags = await Process.run('git', [
+        'tag',
+        '--list',
+      ], workingDirectory: tempDir.path);
+      expect(
+        (localTags.stdout as String).trim().split('\n'),
+        containsAll(['1.0.0', '1.0.0-rc1']),
+      );
+
+      final remoteTags = await Process.run('git', [
+        'tag',
+        '--list',
+      ], workingDirectory: remote.path);
+      expect(
+        (remoteTags.stdout as String).trim().split('\n'),
+        equals(['1.0.0']),
+      );
+    });
+
+    test('removes the local tag when the push fails', () async {
+      await initGitRepo();
+      await writePubspec('name: test_app\nversion: 1.0.0\n');
+      await commitAll('release candidate');
+      await git(['remote', 'add', 'origin', p.join(tempDir.path, 'missing')]);
+
+      final result = await runScript(tempDir);
+
+      expect(result.exitCode, equals(1));
+      expect(result.stderr.toString(), contains('failed to push tag 1.0.0'));
+      expect(result.stderr.toString(), contains('local tag 1.0.0 was removed'));
+
+      final localTags = await Process.run('git', [
+        'tag',
+        '--list',
+      ], workingDirectory: tempDir.path);
+      expect(localTags.stdout.toString().trim(), isEmpty);
+    });
   });
 }
