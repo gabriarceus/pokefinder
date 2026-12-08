@@ -23,7 +23,6 @@ class _MockPokemonRepository extends Mock implements IPokemonRepository {}
 
 void main() {
   setUpAll(() async {
-    registerFallbackValue(PokemonName('pikachu'));
     ensureHydratedStorage();
     await configureDependencies(Environment.dev);
   });

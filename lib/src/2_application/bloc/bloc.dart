@@ -10,7 +10,6 @@ export 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/deta
 export 'package:pokefinder/src/2_application/bloc/comparison_cubit/comparison_cubit.dart';
 export 'package:pokefinder/src/2_application/bloc/pokemon_list_cubit/pokemon_list_cubit.dart';
 export 'package:pokefinder/src/2_application/bloc/pokemon_form_details_cubit/pokemon_form_details_cubit.dart';
-export 'package:pokefinder/src/2_application/bloc/pokemon_load/pokemon_load.dart';
 export 'package:pokefinder/src/2_application/bloc/teams_cubit/teams_cubit.dart';
 export 'package:pokefinder/src/2_application/bloc/language_cubit/language_cubit.dart';
 

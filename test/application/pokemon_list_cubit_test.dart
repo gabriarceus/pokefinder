@@ -4,8 +4,8 @@ import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/2_application/bloc/pokemon_list_cubit/pokemon_list_cubit.dart';
-import 'package:pokefinder/src/2_application/bloc/pokemon_load/pokemon_load.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 import '../fixtures/pokemon_fixture.dart';
@@ -18,8 +18,6 @@ void main() {
   late _MockPokemonRepository repository;
   late PokemonListCubit cubit;
 
-  setUpAll(() => registerFallbackValue(PokemonName('bulbasaur')));
-
   setUp(() {
     repository = _MockPokemonRepository();
     cubit = PokemonListCubit(_MockEnLogger(), repository);
@@ -31,8 +29,7 @@ void main() {
   void stubPokemon(Map<String, Either<PokemonFailure, Pokemon>> results) {
     when(() => repository.getPokemon(any())).thenAnswer(
       (invocation) async =>
-          results[(invocation.positionalArguments.first as PokemonName)
-              .rightOrCrash()]!,
+          results[invocation.positionalArguments.first as String]!,
     );
   }
 
@@ -44,12 +41,15 @@ void main() {
     });
 
     cubit.load(['bulbasaur', 'mew']);
-    expect(cubit.state, [const PokemonLoading(), const PokemonLoading()]);
+    expect(cubit.state, [
+      const LoadInProgress<Pokemon>(),
+      const LoadInProgress<Pokemon>(),
+    ]);
     await pumpEventQueue();
 
     expect(cubit.state, [
-      PokemonLoaded(bulbasaur),
-      const PokemonLoadFailed(NetworkUnavailableFailure('offline')),
+      LoadSuccess(bulbasaur),
+      const LoadFailure<Pokemon>(NetworkUnavailableFailure('offline')),
     ]);
   });
 
@@ -65,7 +65,7 @@ void main() {
     cubit.retry(0);
     await pumpEventQueue();
 
-    expect(cubit.state, [PokemonLoaded(bulbasaur)]);
+    expect(cubit.state, [LoadSuccess(bulbasaur)]);
     verify(() => repository.getPokemon(any())).called(2);
   });
 
@@ -73,8 +73,7 @@ void main() {
     final pending = Completer<Either<PokemonFailure, Pokemon>>();
     final mew = buildPokemon(id: 151, name: 'mew');
     when(() => repository.getPokemon(any())).thenAnswer((invocation) {
-      final name = (invocation.positionalArguments.first as PokemonName)
-          .rightOrCrash();
+      final name = invocation.positionalArguments.first as String;
       return name == 'mew' ? Future.value(right(mew)) : pending.future;
     });
 
@@ -84,7 +83,7 @@ void main() {
     pending.complete(right(buildPokemon()));
     await pumpEventQueue();
 
-    expect(cubit.state, [PokemonLoaded(mew)]);
+    expect(cubit.state, [LoadSuccess(mew)]);
   });
 
   test('a stale retry cannot overwrite a newer result', () async {
@@ -101,11 +100,11 @@ void main() {
 
     stale.complete(left(const NetworkUnavailableFailure('offline')));
     await pumpEventQueue();
-    expect(cubit.state, [const PokemonLoading()]);
+    expect(cubit.state, [const LoadInProgress<Pokemon>()]);
 
     fresh.complete(right(bulbasaur));
     await pumpEventQueue();
-    expect(cubit.state, [PokemonLoaded(bulbasaur)]);
+    expect(cubit.state, [LoadSuccess(bulbasaur)]);
   });
 
   test(
@@ -125,12 +124,12 @@ void main() {
 
       fresh.complete(right(bulbasaur));
       await pumpEventQueue();
-      expect(cubit.state, [PokemonLoaded(bulbasaur)]);
+      expect(cubit.state, [LoadSuccess(bulbasaur)]);
 
       stale.complete(left(const NetworkUnavailableFailure('offline')));
       await pumpEventQueue();
 
-      expect(cubit.state, [PokemonLoaded(bulbasaur)]);
+      expect(cubit.state, [LoadSuccess(bulbasaur)]);
     },
   );
 
@@ -138,12 +137,11 @@ void main() {
     final pending = Completer<Either<PokemonFailure, Pokemon>>();
     final mew = buildPokemon(id: 151, name: 'mew');
     when(() => repository.getPokemon(any())).thenAnswer((invocation) {
-      final name = (invocation.positionalArguments.first as PokemonName)
-          .rightOrCrash();
+      final name = invocation.positionalArguments.first as String;
       return name == 'mew' ? Future.value(right(mew)) : pending.future;
     });
 
-    final emitted = <List<PokemonLoad>>[];
+    final emitted = <List<LoadState<Pokemon>>>[];
     final subscription = cubit.stream.listen(emitted.add);
 
     cubit.load(['bulbasaur']);
@@ -156,7 +154,7 @@ void main() {
     await subscription.cancel();
 
     expect(emitted.length, emitsBefore);
-    expect(cubit.state, [PokemonLoaded(mew)]);
+    expect(cubit.state, [LoadSuccess(mew)]);
   });
 
   test(
@@ -170,11 +168,11 @@ void main() {
       clearInteractions(repository);
 
       cubit.load(['mew', 'bulbasaur']);
-      expect(cubit.state, [PokemonLoaded(mew), PokemonLoaded(bulbasaur)]);
+      expect(cubit.state, [LoadSuccess(mew), LoadSuccess(bulbasaur)]);
       cubit.load(['mew']);
       await pumpEventQueue();
 
-      expect(cubit.state, [PokemonLoaded(mew)]);
+      expect(cubit.state, [LoadSuccess(mew)]);
       verifyNever(() => repository.getPokemon(any()));
     },
   );

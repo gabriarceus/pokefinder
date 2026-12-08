@@ -49,27 +49,23 @@ final class PokemonDetailSuccess extends PokemonDetailState {
   final PokemonFailure? encountersFailure;
   final PokemonForm? failedForm;
 
-  /// Details of the loaded Pokémon.
-  PokemonFormDetails get formDetails => PokemonFormDetails.fromPokemon(pokemon);
-
   /// Summary of the active Pokémon, including its exact identity and lineage.
   PokemonSummary get summary {
-    final form = formDetails;
     return PokemonSummary(
-      id: form.id,
-      name: form.name,
-      spriteUrl: form.artworkDefault,
-      types: [form.type1, form.type2].whereType<PokemonType>().toList(),
+      id: pokemon.id,
+      name: pokemon.name,
+      spriteUrl: pokemon.artworkDefault,
+      types: [pokemon.type1, pokemon.type2].whereType<PokemonType>().toList(),
       parentSpeciesId: PokemonFormClassifier.resolveParentSpeciesId(
         pokemon.name,
         id: pokemon.id,
       ),
       parentSpeciesName: pokemon.speciesName,
       formCategory: PokemonFormClassifier.classifyCategory(
-        form.name,
-        id: form.id,
+        pokemon.name,
+        id: pokemon.id,
       ),
-      regionalGroup: PokemonFormClassifier.resolveRegionalGroup(form.name),
+      regionalGroup: PokemonFormClassifier.resolveRegionalGroup(pokemon.name),
     );
   }
 

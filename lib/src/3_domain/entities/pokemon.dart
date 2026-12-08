@@ -44,6 +44,9 @@ class Pokemon extends Equatable {
 
   double get weightInKg => weight / 10;
   double get heightInMeters => height / 10;
+  String get artworkDefault => sprites.artworkDefault ?? sprite;
+  String get artworkShiny =>
+      sprites.artworkShiny ?? sprites.frontShiny ?? sprite;
 
   /// [stats] is a list of base stats in the order: HP, Attack, Defense, Special Attack, Special Defense, Speed
   final List<int> stats;
@@ -154,49 +157,16 @@ class PokemonFormDetails extends Equatable {
     required this.name,
     required this.type1,
     this.type2,
-    required this.spriteDefault,
-    required this.spriteShiny,
-    required this.artworkDefault,
-    required this.artworkShiny,
   });
-
-  /// Builds the default form details from a [Pokemon]'s own attributes,
-  /// falling back to the base sprite when shiny/artwork variants are missing.
-  factory PokemonFormDetails.fromPokemon(Pokemon pokemon) => PokemonFormDetails(
-    id: pokemon.id,
-    name: pokemon.name,
-    type1: pokemon.type1,
-    type2: pokemon.type2,
-    spriteDefault: pokemon.sprite,
-    spriteShiny: pokemon.sprites.frontShiny ?? pokemon.sprite,
-    artworkDefault: pokemon.sprites.artworkDefault ?? pokemon.sprite,
-    artworkShiny:
-        pokemon.sprites.artworkShiny ??
-        pokemon.sprites.frontShiny ??
-        pokemon.sprite,
-  );
 
   /// Pokédex identifier of this exact form.
   final int id;
   final String name;
   final PokemonType? type1;
   final PokemonType? type2;
-  final String spriteDefault;
-  final String spriteShiny;
-  final String artworkDefault;
-  final String artworkShiny;
 
   @override
-  List<Object?> get props => [
-    id,
-    name,
-    type1,
-    type2,
-    spriteDefault,
-    spriteShiny,
-    artworkDefault,
-    artworkShiny,
-  ];
+  List<Object?> get props => [id, name, type1, type2];
 }
 
 class PokemonEncounter extends Equatable {

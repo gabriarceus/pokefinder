@@ -53,7 +53,6 @@ class TestAppCubits {
   late final TeamsCubit teams;
 
   static IPokemonRepository _offlineRepository() {
-    registerFallbackValue(PokemonName('bulbasaur'));
     final repository = _MockPokemonRepository();
     const offline = NetworkUnavailableFailure('offline');
     when(

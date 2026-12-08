@@ -609,12 +609,23 @@ void main() {
           parentSpeciesName: 'rotom',
           formCategory: PokemonFormCategory.battleMode,
         ),
+        PokemonIndexEntry(
+          id: 10103,
+          name: 'vulpix-alola',
+          detailUrl: '',
+          parentSpeciesId: 37,
+          parentSpeciesName: 'vulpix',
+          formCategory: PokemonFormCategory.regional,
+          regionalGroup: PokemonRegionalGroup.alola,
+        ),
       ];
 
       final expected = {
         'archeo': 'kyogre-primal',
         'gigamax': 'gengar-gmax',
         'lavaggio': 'rotom-wash',
+        'regionale': 'vulpix-alola',
+        'regionali': 'vulpix-alola',
       };
       for (final entry in expected.entries) {
         final matches = PokemonIndexFilterHelper.filterAndSort(

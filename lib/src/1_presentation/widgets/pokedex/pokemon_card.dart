@@ -77,7 +77,7 @@ class PokemonCard extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final displayName = context.translatePokemonIndexEntry(entry);
-    final idDisplay = entry.displayDexNumber;
+    final idDisplay = entry.dexNumberDisplay;
     final genNumber = entry.generation > 0
         ? entry.generation
         : entry.effectiveSpeciesGeneration;

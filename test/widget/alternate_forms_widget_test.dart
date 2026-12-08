@@ -166,10 +166,6 @@ void main() {
               id: 10107,
               name: 'meowth-alola',
               type1: PokemonType.dark,
-              spriteDefault: '',
-              spriteShiny: '',
-              artworkDefault: '',
-              artworkShiny: '',
             ),
           ),
         );
@@ -200,15 +196,7 @@ void main() {
     ) async {
       await mockNetworkImagesFor(() async {
         PokemonFormDetails details(String name, int id, PokemonType type) =>
-            PokemonFormDetails(
-              id: id,
-              name: name,
-              type1: type,
-              spriteDefault: '',
-              spriteShiny: '',
-              artworkDefault: '',
-              artworkShiny: '',
-            );
+            PokemonFormDetails(id: id, name: name, type1: type);
         when(
           () => repository.getFormDetails(
             PokeApiUrlHelper.pokemonUrl('meowth-alola'),

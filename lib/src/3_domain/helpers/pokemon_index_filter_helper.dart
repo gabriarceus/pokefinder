@@ -132,18 +132,12 @@ class PokemonIndexFilterHelper {
     String normalizedQuery, {
     String languageCode = 'en',
   }) {
-    final englishName = entry.displayName.toLowerCase();
-    final matchesName =
-        entry.name.toLowerCase().contains(normalizedQuery) ||
-        englishName.contains(normalizedQuery) ||
-        (languageCode != 'en' &&
-            entry
-                .getDisplayName(languageCode: languageCode)
-                .toLowerCase()
-                .contains(normalizedQuery)) ||
+    if (entry.name.toLowerCase().contains(normalizedQuery) ||
         entry.effectiveParentSpeciesName.toLowerCase().contains(
           normalizedQuery,
-        );
+        )) {
+      return true;
+    }
 
     // Prefix match on the numeric ids: `25` matches 25 and 250 but never 125
     // or 1025. A leading `#` is accepted and zero padding is ignored, so
@@ -152,28 +146,37 @@ class PokemonIndexFilterHelper {
         ? normalizedQuery.substring(1)
         : normalizedQuery;
     final idQuery = rawIdQuery.replaceFirst(_leadingZeros, '');
-    final matchesId =
-        idQuery.isNotEmpty &&
+    if (idQuery.isNotEmpty &&
         _digitsOnly.hasMatch(idQuery) &&
         (entry.id.toString().startsWith(idQuery) ||
-            entry.effectiveParentSpeciesId.toString().startsWith(idQuery));
+            entry.effectiveParentSpeciesId.toString().startsWith(idQuery))) {
+      return true;
+    }
 
-    // Only entries without a name or id match pay for the keyword switch.
-    return matchesName ||
-        matchesId ||
-        switch (normalizedQuery) {
-          'mega' => entry.formCategory == PokemonFormCategory.mega,
-          'primal' ||
-          'archeo' => entry.formCategory == PokemonFormCategory.primal,
-          'gmax' || 'gigamax' => entry.formCategory == PokemonFormCategory.gmax,
-          'regional' ||
-          'regionali' => entry.formCategory == PokemonFormCategory.regional,
-          'alola' => entry.regionalGroup == PokemonRegionalGroup.alola,
-          'galar' => entry.regionalGroup == PokemonRegionalGroup.galar,
-          'hisui' => entry.regionalGroup == PokemonRegionalGroup.hisui,
-          'paldea' => entry.regionalGroup == PokemonRegionalGroup.paldea,
-          _ => false,
-        };
+    if (entry.displayName.toLowerCase().contains(normalizedQuery)) {
+      return true;
+    }
+    if (!languageCode.toLowerCase().startsWith('en') &&
+        entry
+            .getDisplayName(languageCode: languageCode)
+            .toLowerCase()
+            .contains(normalizedQuery)) {
+      return true;
+    }
+
+    return switch (normalizedQuery) {
+      'mega' => entry.formCategory == PokemonFormCategory.mega,
+      'primal' || 'archeo' => entry.formCategory == PokemonFormCategory.primal,
+      'gmax' || 'gigamax' => entry.formCategory == PokemonFormCategory.gmax,
+      'regional' ||
+      'regionale' ||
+      'regionali' => entry.formCategory == PokemonFormCategory.regional,
+      'alola' => entry.regionalGroup == PokemonRegionalGroup.alola,
+      'galar' => entry.regionalGroup == PokemonRegionalGroup.galar,
+      'hisui' => entry.regionalGroup == PokemonRegionalGroup.hisui,
+      'paldea' => entry.regionalGroup == PokemonRegionalGroup.paldea,
+      _ => false,
+    };
   }
 
   static final RegExp _digitsOnly = RegExp(r'^\d+$');

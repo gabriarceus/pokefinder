@@ -12,8 +12,8 @@ import 'package:pokefinder/src/3_domain/entities/pokemon_summary.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokemon_form_classifier.dart';
+import 'package:pokefinder/src/3_domain/helpers/pokemon_route_param_parser.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
-import 'package:pokefinder/src/3_domain/value_objects/pokemon_name.dart';
 
 export 'detail_moves_cubit.dart';
 
@@ -52,8 +52,8 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
     FetchPokemonEvent event,
     Emitter<PokemonDetailState> emit,
   ) async {
-    final name = PokemonName(event.pokemonName);
-    if (!name.isValid()) {
+    final canonical = parsePokemonRouteParam(event.pokemonName);
+    if (canonical == null) {
       return;
     }
 
@@ -61,11 +61,11 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
     _encountersGeneration++;
     emit(const PokemonDetailLoading());
     _logger.info(
-      'Fetching data for Pokemon: ${sanitizeQueryForLog(name.rightOrCrash())}',
+      'Fetching data for Pokemon: ${sanitizeQueryForLog(canonical)}',
       prefix: _prefix,
     );
     final Either<PokemonFailure, Pokemon> result = await _repository.getPokemon(
-      name,
+      canonical,
     );
 
     if (emit.isDone || generation != _detailGeneration) return;
@@ -167,7 +167,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
       ),
     );
 
-    final result = await _repository.getPokemon(PokemonName(event.form.name));
+    final result = await _repository.getPokemon(event.form.name);
 
     if (emit.isDone || generation != _detailGeneration) return;
 

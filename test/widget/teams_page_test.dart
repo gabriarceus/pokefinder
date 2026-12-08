@@ -55,7 +55,6 @@ void main() {
   setUpAll(() async {
     // O11: build the DI graph, then inject a local mock repository so the
     // summary fetches of the team detail page never reach the network.
-    registerFallbackValue(PokemonName('bulbasaur'));
     ensureHydratedStorage();
     repository = _MockPokemonRepository();
     await configureDependencies(Environment.dev);

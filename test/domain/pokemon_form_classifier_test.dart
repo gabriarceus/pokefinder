@@ -3,45 +3,21 @@ import 'package:pokefinder/src/3_domain/domain.dart';
 
 void main() {
   group('PokemonFormClassifier', () {
-    group('real Mega Evolutions', () {
-      test('accepts the species that have one', () {
-        for (final name in [
-          'charizard-mega',
-          'charizard-mega-x',
-          'charizard-mega-y',
-          'absol-mega-z',
-          'meowstic-male-mega',
-          'magearna-original-mega',
-          'raichu-mega-x',
-          'venusaur-mega',
-          'blastoise-mega',
-          'garchomp-mega',
-          'abomasnow-mega',
-          'audino-mega',
-        ]) {
-          expect(PokemonFormClassifier.hasRealForm(name), isTrue, reason: name);
-        }
-      });
-
-      test('rejects the vestigial index entries', () {
-        for (final name in ['staraptor-mega', 'pikachu-mega']) {
-          expect(
-            PokemonFormClassifier.hasRealForm(name),
-            isFalse,
-            reason: name,
-          );
-        }
-      });
-
-      test('leaves non-mega forms alone', () {
-        for (final name in [
-          'charizard-gmax',
-          'vulpix-alola',
-          'rotom-wash',
-          'zygarde-10',
-        ]) {
-          expect(PokemonFormClassifier.hasRealForm(name), isTrue, reason: name);
-        }
+    group('Gen 6 Mega Evolution species set', () {
+      test('contains the 46 Generation 6 Mega species only', () {
+        expect(kGen6MegaSpecies.length, 46);
+        expect(
+          kGen6MegaSpecies,
+          containsAll(['charizard', 'absol', 'venusaur', 'diancie', 'audino']),
+        );
+        expect(
+          kGen6MegaSpecies,
+          isNot(
+            anyElement(
+              isIn(['golurk', 'raichu', 'dragonite', 'groudon', 'kyogre']),
+            ),
+          ),
+        );
       });
     });
 
@@ -189,7 +165,7 @@ void main() {
     test('formats localized display titles in English and Italian', () {
       // Megas
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'charizard-mega-x',
           parentSpeciesName: 'charizard',
           category: PokemonFormCategory.mega,
@@ -198,7 +174,7 @@ void main() {
         'Mega Charizard X',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'charizard-mega-x',
           parentSpeciesName: 'charizard',
           category: PokemonFormCategory.mega,
@@ -206,10 +182,28 @@ void main() {
         ),
         'Mega Charizard X',
       );
+      expect(
+        PokemonDisplayNameFormatter.formatDisplayName(
+          name: 'magearna-original-mega',
+          parentSpeciesName: 'magearna',
+          category: PokemonFormCategory.mega,
+          languageCode: 'en',
+        ),
+        'Mega Magearna (Original)',
+      );
+      expect(
+        PokemonDisplayNameFormatter.formatDisplayName(
+          name: 'meowstic-male-mega',
+          parentSpeciesName: 'meowstic-male',
+          category: PokemonFormCategory.mega,
+          languageCode: 'en',
+        ),
+        'Mega Meowstic (Male)',
+      );
 
       // Primals
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'kyogre-primal',
           parentSpeciesName: 'kyogre',
           category: PokemonFormCategory.primal,
@@ -218,7 +212,7 @@ void main() {
         'Primal Kyogre',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'kyogre-primal',
           parentSpeciesName: 'kyogre',
           category: PokemonFormCategory.primal,
@@ -229,7 +223,7 @@ void main() {
 
       // Regionals
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'vulpix-alola',
           parentSpeciesName: 'vulpix',
           category: PokemonFormCategory.regional,
@@ -239,7 +233,7 @@ void main() {
         'Alolan Vulpix',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'vulpix-alola',
           parentSpeciesName: 'vulpix',
           category: PokemonFormCategory.regional,
@@ -250,7 +244,7 @@ void main() {
       );
 
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'meowth-galar',
           parentSpeciesName: 'meowth',
           category: PokemonFormCategory.regional,
@@ -260,7 +254,7 @@ void main() {
         'Galarian Meowth',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'meowth-galar',
           parentSpeciesName: 'meowth',
           category: PokemonFormCategory.regional,
@@ -271,7 +265,7 @@ void main() {
       );
 
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'zorua-hisui',
           parentSpeciesName: 'zorua',
           category: PokemonFormCategory.regional,
@@ -281,7 +275,7 @@ void main() {
         'Hisuian Zorua',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'zorua-hisui',
           parentSpeciesName: 'zorua',
           category: PokemonFormCategory.regional,
@@ -292,7 +286,7 @@ void main() {
       );
 
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'wooper-paldea',
           parentSpeciesName: 'wooper',
           category: PokemonFormCategory.regional,
@@ -302,7 +296,7 @@ void main() {
         'Paldean Wooper',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'wooper-paldea',
           parentSpeciesName: 'wooper',
           category: PokemonFormCategory.regional,
@@ -314,7 +308,7 @@ void main() {
 
       // Gigantamax
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'gengar-gmax',
           parentSpeciesName: 'gengar',
           category: PokemonFormCategory.gmax,
@@ -323,7 +317,7 @@ void main() {
         'Gigantamax Gengar',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'gengar-gmax',
           parentSpeciesName: 'gengar',
           category: PokemonFormCategory.gmax,
@@ -334,7 +328,7 @@ void main() {
 
       // Rotom battle modes
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'rotom-wash',
           parentSpeciesName: 'rotom',
           category: PokemonFormCategory.battleMode,
@@ -343,7 +337,7 @@ void main() {
         'Rotom (Wash)',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'rotom-wash',
           parentSpeciesName: 'rotom',
           category: PokemonFormCategory.battleMode,
@@ -352,7 +346,7 @@ void main() {
         'Rotom (Lavaggio)',
       );
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'giratina-origin',
           parentSpeciesName: 'giratina',
           category: PokemonFormCategory.battleMode,
@@ -363,7 +357,7 @@ void main() {
 
       // Special species display name formatting
       expect(
-        PokemonFormClassifier.formatDisplayName(
+        PokemonDisplayNameFormatter.formatDisplayName(
           name: 'mr-mime',
           parentSpeciesName: 'mr-mime',
           category: PokemonFormCategory.canonical,
@@ -570,13 +564,51 @@ void main() {
       );
     });
 
-    test('later-generation Mega species stay in the real Mega set', () {
-      expect(kLaterGenerationMegaSpecies, isNotEmpty);
-      expect(
-        kMegaEvolutionSpecies.containsAll(kLaterGenerationMegaSpecies),
-        isTrue,
-      );
-    });
+    test(
+      'keeps qualifiers on default-form G-Max and battle variants while preserving distinct species',
+      () {
+        final entries = PokemonFormClassifier.enrichEntries(const [
+          PokemonIndexEntry(
+            id: 10226,
+            name: 'urshifu-single-strike-gmax',
+            detailUrl: '',
+          ),
+          PokemonIndexEntry(
+            id: 10219,
+            name: 'toxtricity-amped-gmax',
+            detailUrl: '',
+          ),
+          PokemonIndexEntry(
+            id: 10119,
+            name: 'zygarde-50-power-construct',
+            detailUrl: '',
+          ),
+          PokemonIndexEntry(id: 474, name: 'porygon-z', detailUrl: ''),
+        ]);
+
+        expect(
+          entries
+              .firstWhere((e) => e.name == 'urshifu-single-strike-gmax')
+              .displayName,
+          'Gigantamax Urshifu (Single Strike)',
+        );
+        expect(
+          entries
+              .firstWhere((e) => e.name == 'toxtricity-amped-gmax')
+              .displayName,
+          'Gigantamax Toxtricity (Amped)',
+        );
+        final zygarde = entries.firstWhere(
+          (e) => e.name == 'zygarde-50-power-construct',
+        );
+        expect(zygarde.displayName, 'Zygarde (50 Power Construct)');
+        expect(zygarde.formBadgeText, '50 POWER CONSTRUCT');
+        expect(
+          PokemonFormClassifier.resolveSpeciesSlugPrefix('porygon-z'),
+          'porygon-z',
+        );
+      },
+    );
 
     test(
       'derives battle badges from the parent prefix, not the last token',
@@ -637,7 +669,7 @@ void main() {
       for (final entry in cases.entries) {
         final parent = entry.key.substring(0, entry.key.lastIndexOf('-'));
         expect(
-          PokemonFormClassifier.formatDisplayName(
+          PokemonDisplayNameFormatter.formatDisplayName(
             name: entry.key,
             parentSpeciesName: parent,
             category: PokemonFormCategory.cosmetic,
@@ -648,16 +680,30 @@ void main() {
       }
     });
 
-    test('drops vestigial Mega entries instead of leaking them', () {
+    test('keeps all PokeAPI Mega forms without a static blocklist', () {
       final entries = PokemonFormClassifier.enrichEntries(const [
         PokemonIndexEntry(id: 398, name: 'staraptor', detailUrl: ''),
         PokemonIndexEntry(id: 10999, name: 'staraptor-mega', detailUrl: ''),
-        PokemonIndexEntry(id: 25, name: 'pikachu', detailUrl: ''),
-        PokemonIndexEntry(id: 10998, name: 'pikachu-mega', detailUrl: ''),
+        PokemonIndexEntry(id: 149, name: 'dragonite', detailUrl: ''),
+        PokemonIndexEntry(id: 10998, name: 'dragonite-mega', detailUrl: ''),
       ]);
 
-      expect(entries.map((e) => e.name), ['staraptor', 'pikachu']);
-      expect(entries.every((e) => !e.hasAlternateForms), isTrue);
+      expect(entries.map((e) => e.name), [
+        'staraptor',
+        'staraptor-mega',
+        'dragonite',
+        'dragonite-mega',
+      ]);
+      expect(
+        entries.firstWhere((e) => e.name == 'staraptor').hasAlternateForms,
+        isTrue,
+      );
+      expect(
+        entries
+            .firstWhere((e) => e.name == 'dragonite-mega')
+            .effectiveIntroductionGeneration,
+        9,
+      );
     });
 
     test('an unrecognized form never advertises itself as a form', () {
@@ -677,7 +723,11 @@ void main() {
       final cases = <(String, PokemonFormCategory, int, int)>[
         ('venusaur-mega', PokemonFormCategory.mega, 3, 6),
         ('charizard-mega-x', PokemonFormCategory.mega, 6, 6),
+        ('absol-mega', PokemonFormCategory.mega, 359, 6),
         ('meowstic-male-mega', PokemonFormCategory.mega, 678, 9),
+        ('golurk-mega', PokemonFormCategory.mega, 623, 9),
+        ('dragonite-mega', PokemonFormCategory.mega, 149, 9),
+        ('slowbro-galar-mega', PokemonFormCategory.mega, 80, 9),
         ('absol-mega-z', PokemonFormCategory.mega, 359, 9),
         ('kyogre-primal', PokemonFormCategory.primal, 382, 6),
         ('dialga-origin', PokemonFormCategory.battleMode, 483, 8),

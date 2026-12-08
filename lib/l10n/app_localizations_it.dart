@@ -919,12 +919,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get evolutionTriggerHappiness => 'Amicizia alta';
 
   @override
-  String get evolutionTriggerHappinessDay => 'Amicizia (Giorno)';
-
-  @override
-  String get evolutionTriggerHappinessNight => 'Amicizia (Notte)';
-
-  @override
   String evolutionTriggerLocation({required String location}) {
     return 'Sali di livello a $location';
   }
@@ -967,65 +961,19 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessuna mossa trovata per questa versione.';
 
   @override
-  String evolutionTriggerLevelUpsideDown({required int level}) {
-    return 'Liv. $level (Sottosopra)';
-  }
+  String get evolutionTriggerDay => 'Giorno';
 
   @override
-  String evolutionTriggerLevelRain({required int level}) {
-    return 'Liv. $level (Con pioggia)';
-  }
+  String get evolutionTriggerNight => 'Notte';
 
   @override
-  String evolutionTriggerLevelAtkGtDef({required int level}) {
-    return 'Liv. $level (Att > Dif)';
-  }
+  String get evolutionTriggerAtkGtDef => 'Att > Dif';
 
   @override
-  String evolutionTriggerLevelDefGtAtk({required int level}) {
-    return 'Liv. $level (Dif > Att)';
-  }
+  String get evolutionTriggerDefGtAtk => 'Dif > Att';
 
   @override
-  String evolutionTriggerLevelAtkEqDef({required int level}) {
-    return 'Liv. $level (Att = Dif)';
-  }
-
-  @override
-  String evolutionTriggerLevelDay({required int level}) {
-    return 'Liv. $level (Giorno)';
-  }
-
-  @override
-  String evolutionTriggerLevelNight({required int level}) {
-    return 'Liv. $level (Notte)';
-  }
-
-  @override
-  String evolutionTriggerLevelParty({
-    required int level,
-    required String species,
-  }) {
-    return 'Liv. $level (con $species)';
-  }
-
-  @override
-  String evolutionTriggerLevelPartyType({
-    required int level,
-    required String type,
-  }) {
-    return 'Liv. $level (tipo $type in squadra)';
-  }
-
-  @override
-  String evolutionTriggerLevelGenderFemale({required int level}) {
-    return 'Liv. $level (Femmina)';
-  }
-
-  @override
-  String evolutionTriggerLevelGenderMale({required int level}) {
-    return 'Liv. $level (Maschio)';
-  }
+  String get evolutionTriggerAtkEqDef => 'Att = Dif';
 
   @override
   String evolutionTriggerTradeSpecies({required String species}) {
@@ -1036,7 +984,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get evolutionTriggerShed => 'Spazio libero e Poké Ball';
 
   @override
-  String get evolutionTriggerTurnUpsideDown => 'Gira la console sottosopra';
+  String get evolutionTriggerTurnUpsideDown => 'Sottosopra';
 
   @override
   String get evolutionTriggerRain => 'Con pioggia';
@@ -1056,38 +1004,8 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String evolutionTriggerItemGenderMale({required String item}) {
-    return 'Usa $item (Maschio)';
-  }
-
-  @override
-  String evolutionTriggerItemGenderFemale({required String item}) {
-    return 'Usa $item (Femmina)';
-  }
-
-  @override
-  String evolutionTriggerItemDay({required String item}) {
-    return 'Usa $item (Giorno)';
-  }
-
-  @override
-  String evolutionTriggerItemNight({required String item}) {
-    return 'Usa $item (Notte)';
-  }
-
-  @override
   String evolutionTriggerHeldItem({required String item}) {
     return 'Tiene $item';
-  }
-
-  @override
-  String evolutionTriggerHeldItemDay({required String item}) {
-    return 'Tiene $item (Giorno)';
-  }
-
-  @override
-  String evolutionTriggerHeldItemNight({required String item}) {
-    return 'Tiene $item (Notte)';
   }
 
   @override

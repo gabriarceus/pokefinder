@@ -15,7 +15,7 @@ void main() {
       expect(entry.name, 'pikachu');
       expect(entry.detailUrl, 'https://pokeapi.co/api/v2/pokemon/25/');
       expect(entry.types, [PokemonType.electric]);
-      expect(entry.formattedId, '#025');
+      expect(entry.dexNumberDisplay, '#0025');
       expect(
         entry.officialArtworkUrl,
         'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png',
@@ -268,6 +268,37 @@ void main() {
       expect(withoutParent.summary, isNot(withParent.summary));
       expect(withoutParent.summary.parentSpeciesId, isNull);
       expect(withParent.summary.parentSpeciesId, 6);
+    });
+
+    test(
+      'equality tracks raw generation fields consistently with copyWith',
+      () {
+        const inferred = PokemonIndexEntry(
+          id: 6,
+          name: 'charizard',
+          detailUrl: '',
+        );
+        const explicit = PokemonIndexEntry(
+          id: 6,
+          name: 'charizard',
+          detailUrl: '',
+          introductionGeneration: 1,
+          speciesGeneration: 1,
+        );
+
+        expect(inferred, isNot(explicit));
+      },
+    );
+
+    test('resolves regional badge from slug when regionalGroup is unset', () {
+      const entry = PokemonIndexEntry(
+        id: 10103,
+        name: 'vulpix-alola',
+        detailUrl: '',
+        formCategory: PokemonFormCategory.regional,
+      );
+
+      expect(entry.formBadgeText, 'ALOLA');
     });
   });
 }

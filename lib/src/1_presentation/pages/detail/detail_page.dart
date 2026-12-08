@@ -176,7 +176,6 @@ class _DetailSuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pokemon = success.pokemon;
-    final formDetails = success.formDetails;
     final summary = success.summary;
     final isFavorite = context.select<FavoritesCubit, bool>(
       (cubit) => cubit.isFavorite(summary.id),
@@ -185,7 +184,7 @@ class _DetailSuccessView extends StatelessWidget {
       (cubit) => cubit.isSelected(summary.id),
     );
 
-    final typeColor = TypeColorScheme.getColorFromType(formDetails.type1);
+    final typeColor = TypeColorScheme.getColorFromType(pokemon.type1);
     final textColor = contrastingTextColor(typeColor);
     final accentColor = typeColor.readableOn(Theme.of(context).brightness);
     final mediaQuery = MediaQuery.of(context);
@@ -228,8 +227,8 @@ class _DetailSuccessView extends StatelessWidget {
                     background: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: TypeColorScheme.gradient(
-                          formDetails.type1,
-                          formDetails.type2,
+                          pokemon.type1,
+                          pokemon.type2,
                         ),
                       ),
                       child: Padding(
@@ -240,15 +239,15 @@ class _DetailSuccessView extends StatelessWidget {
                           _kTabBarHeight + 8,
                         ),
                         child: DetailHeader(
-                          selectedFormName: formDetails.name,
+                          selectedFormName: pokemon.name,
                           pokemonId: pokemon.id,
                           speciesName: pokemon.speciesName,
-                          type1: formDetails.type1,
-                          type2: formDetails.type2,
+                          type1: pokemon.type1,
+                          type2: pokemon.type2,
                           textColor: textColor,
                           showShiny: showShiny,
-                          spriteDefault: formDetails.artworkDefault,
-                          spriteShiny: formDetails.artworkShiny,
+                          spriteDefault: pokemon.artworkDefault,
+                          spriteShiny: pokemon.artworkShiny,
                         ),
                       ),
                     ),
@@ -290,7 +289,7 @@ class _DetailSuccessView extends StatelessWidget {
                         pokemon: pokemon,
                         audioController: audioController,
                         onFormTap: () => _showFormSelectionBottomSheet(context),
-                        selectedFormName: formDetails.name,
+                        selectedFormName: pokemon.name,
                       ),
                     ),
                     _KeepAlive(child: DetailStatsTab(pokemon: pokemon)),

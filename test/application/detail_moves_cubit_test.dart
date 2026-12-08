@@ -2,7 +2,6 @@ import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_moves_cubit.dart';
-import 'package:pokefinder/src/2_application/helpers/move_name_resolver.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 
 class MockEnLogger extends Mock implements EnLogger {}
@@ -46,7 +45,7 @@ void main() {
   ];
 
   final logger = MockEnLogger();
-  const moveName = MoveNameResolver(_displayName);
+  const MoveNameResolver moveName = _displayName;
 
   group('DetailMovesCubit', () {
     test('initial state derives methods and defaults to the latest group', () {
@@ -186,10 +185,9 @@ void main() {
     });
 
     test('search query also matches the resolved display name', () {
-      const labelledResolver = MoveNameResolver(_labelledDisplayName);
       final cubit = DetailMovesCubit(
         moves: moves,
-        moveName: labelledResolver,
+        moveName: _labelledDisplayName,
         logger: logger,
       );
 
@@ -340,10 +338,9 @@ void main() {
         ),
       ];
 
-      const renamingResolver = MoveNameResolver(_swapDisplayNames);
       final cubit = DetailMovesCubit(
         moves: tiedMoves,
-        moveName: renamingResolver,
+        moveName: _swapDisplayNames,
         logger: logger,
       );
 

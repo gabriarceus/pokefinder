@@ -138,7 +138,7 @@ void main() {
       );
       expect(
         EvolutionTriggerFormatter.format(dayHappiness, l10n: enL10n),
-        'Friendship (Day)',
+        'High Friendship (Day)',
       );
 
       const nightHappiness = EvolutionTriggerDetail(
@@ -148,7 +148,7 @@ void main() {
       );
       expect(
         EvolutionTriggerFormatter.format(nightHappiness, l10n: enL10n),
-        'Friendship (Night)',
+        'High Friendship (Night)',
       );
 
       const simpleHappiness = EvolutionTriggerDetail(
@@ -169,6 +169,16 @@ void main() {
       expect(
         EvolutionTriggerFormatter.format(affection, l10n: enL10n),
         'High Affection',
+      );
+
+      const sylveon = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.levelUp,
+        minAffection: 2,
+        knownMoveType: 'fairy',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(sylveon, l10n: enL10n),
+        'High Affection (Knows a Fairy-type move)',
       );
 
       const beauty = EvolutionTriggerDetail(
@@ -229,7 +239,7 @@ void main() {
       );
       expect(
         EvolutionTriggerFormatter.format(withoutLevel, l10n: enL10n),
-        'Turn device upside down',
+        'Upside down',
       );
     });
 
@@ -294,7 +304,7 @@ void main() {
       );
       expect(
         EvolutionTriggerFormatter.format(withLevelSpecies, l10n: enL10n),
-        'Lv. 30 (with Remoraid)',
+        'Lv. 30 (With Remoraid)',
       );
 
       const withoutLevelSpecies = EvolutionTriggerDetail(
@@ -443,6 +453,56 @@ void main() {
       expect(
         EvolutionTriggerFormatter.format(fairyMoveType, l10n: l10n),
         'Conosce una mossa di tipo Folletto',
+      );
+
+      const sylveon = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.levelUp,
+        minAffection: 2,
+        knownMoveType: 'fairy',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(sylveon, l10n: l10n),
+        'Affetto elevato (Conosce una mossa di tipo Folletto)',
+      );
+
+      const paddedUnknown = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.useItem,
+        item: '  mystery-stone  ',
+        partyType: '  cosmic  ',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(paddedUnknown, l10n: l10n),
+        'Usa Mystery Stone (Cosmic in squadra)',
+      );
+    });
+
+    test('ignores blank string fields and keeps extra trade conditions', () {
+      const blankItem = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.useItem,
+        item: '   ',
+        partySpecies: '  ',
+        timeOfDay: ' DAY ',
+      );
+      expect(EvolutionTriggerFormatter.format(blankItem, l10n: enL10n), 'Day');
+
+      const blankTradeSpecies = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.trade,
+        tradeSpecies: '   ',
+        heldItem: 'metal-coat',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(blankTradeSpecies, l10n: enL10n),
+        'Trade holding Metal Coat',
+      );
+
+      const tradeWithSpeciesAndItem = EvolutionTriggerDetail(
+        triggerType: EvolutionTriggerType.trade,
+        tradeSpecies: 'shelmet',
+        heldItem: 'metal-coat',
+      );
+      expect(
+        EvolutionTriggerFormatter.format(tradeWithSpeciesAndItem, l10n: enL10n),
+        'Trade for Shelmet (Hold Metal Coat)',
       );
     });
   });

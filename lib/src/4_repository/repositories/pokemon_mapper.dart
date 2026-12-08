@@ -170,17 +170,11 @@ PokemonFormDetails mapRawFormDetails(RawJson json) {
   final type2 = raw.types.length > 1
       ? typeFromApiUrl(raw.types[1].type.url)
       : null;
-  final artworkDefault = PokeApiUrlHelper.officialArtworkUrl(raw.id);
-  final artworkShiny = PokeApiUrlHelper.officialArtworkUrl(raw.id, shiny: true);
   return PokemonFormDetails(
     id: raw.id,
     name: raw.name,
     type1: type1,
     type2: type2,
-    spriteDefault: raw.sprites.frontDefault ?? artworkDefault,
-    spriteShiny: raw.sprites.frontShiny ?? artworkShiny,
-    artworkDefault: artworkDefault,
-    artworkShiny: artworkShiny,
   );
 }
 

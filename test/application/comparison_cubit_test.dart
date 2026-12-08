@@ -5,7 +5,7 @@ import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/bloc/comparison_cubit/comparison_cubit.dart';
-import 'package:pokefinder/src/2_application/bloc/pokemon_load/pokemon_load.dart';
+import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 import '../fixtures/pokemon_fixture.dart';
@@ -36,9 +36,6 @@ const _squirtle = PokemonIndexEntry(
 void main() {
   late _MockEnLogger logger;
   late _MockPokemonRepository repository;
-
-  // ComparisonCubit loads the details of every entry through a PokemonName.
-  setUpAll(() => registerFallbackValue(PokemonName('bulbasaur')));
 
   setUp(() {
     logger = _MockEnLogger();
@@ -77,14 +74,14 @@ void main() {
           await pumpEventQueue();
           expect(
             cubit.state.detailOf(_bulbasaur.summary),
-            PokemonLoaded(pokemon),
+            LoadSuccess(pokemon),
           );
 
           first.complete(left(const NetworkUnavailableFailure('obsolete')));
           await pumpEventQueue();
           expect(
             cubit.state.detailOf(_bulbasaur.summary),
-            PokemonLoaded(pokemon),
+            LoadSuccess(pokemon),
           );
         },
       );
@@ -108,16 +105,13 @@ void main() {
         await pumpEventQueue();
         expect(
           cubit.state.detailOf(_bulbasaur.summary),
-          const PokemonLoading(),
+          const LoadInProgress<Pokemon>(),
         );
 
         final pokemon = buildPokemon();
         second.complete(right(pokemon));
         await retry;
-        expect(
-          cubit.state.detailOf(_bulbasaur.summary),
-          PokemonLoaded(pokemon),
-        );
+        expect(cubit.state.detailOf(_bulbasaur.summary), LoadSuccess(pokemon));
       },
     );
 
@@ -225,10 +219,16 @@ void main() {
       final cubit = buildCubit();
 
       cubit.addEntry(_bulbasaur.summary);
-      expect(cubit.state.detailOf(_bulbasaur.summary), const PokemonLoading());
+      expect(
+        cubit.state.detailOf(_bulbasaur.summary),
+        const LoadInProgress<Pokemon>(),
+      );
 
       await pumpEventQueue();
-      expect(cubit.state.detailOf(_bulbasaur.summary), isA<PokemonLoaded>());
+      expect(
+        cubit.state.detailOf(_bulbasaur.summary),
+        isA<LoadSuccess<Pokemon>>(),
+      );
     });
 
     test('addEntry requests the details of the added entry', () async {
@@ -240,15 +240,12 @@ void main() {
       final captured = verify(
         () => repository.getPokemon(captureAny()),
       ).captured;
-      expect(captured.length, 1);
-      expect(captured.single, isA<PokemonName>());
-      expect((captured.single as PokemonName).rightOrCrash(), 'bulbasaur');
+      expect(captured, ['bulbasaur']);
     });
 
     test('a failing load marks only the failing entry as failed', () async {
       when(() => repository.getPokemon(any())).thenAnswer((invocation) {
-        final name = (invocation.positionalArguments.first as PokemonName)
-            .rightOrCrash();
+        final name = invocation.positionalArguments.first as String;
         if (name == 'charmander') {
           return Future.value(left(const NetworkUnavailableFailure('offline')));
         }
@@ -262,9 +259,12 @@ void main() {
 
       expect(
         cubit.state.detailOf(_charmander.summary),
-        const PokemonLoadFailed(NetworkUnavailableFailure('offline')),
+        const LoadFailure<Pokemon>(NetworkUnavailableFailure('offline')),
       );
-      expect(cubit.state.detailOf(_bulbasaur.summary), isA<PokemonLoaded>());
+      expect(
+        cubit.state.detailOf(_bulbasaur.summary),
+        isA<LoadSuccess<Pokemon>>(),
+      );
     });
 
     test('removing an entry drops its loaded details', () async {

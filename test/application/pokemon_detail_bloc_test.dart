@@ -12,7 +12,6 @@ import 'package:pokefinder/src/3_domain/entities/pokemon_sprites.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
-import 'package:pokefinder/src/3_domain/value_objects/pokemon_name.dart';
 
 import '../fixtures/pokemon_fixture.dart';
 
@@ -45,17 +44,11 @@ final _megaPokemon = buildPokemon(
   ),
 );
 
-final _megaDetails = PokemonFormDetails.fromPokemon(_megaPokemon);
-
 const _encounters = [
   PokemonEncounter(rawLocationAreaName: 'Viridian Forest', versions: ['red']),
 ];
 
 void main() {
-  setUpAll(() {
-    registerFallbackValue(PokemonName('placeholder'));
-  });
-
   late _MockPokemonRepository repository;
   late _MockEnLogger logger;
   late PokemonDetailBloc bloc;
@@ -75,13 +68,7 @@ void main() {
   /// Drives a successful fetch to completion and returns the resulting state.
   Future<PokemonDetailSuccess> fetchSuccessfully(Pokemon pokemon) async {
     when(
-      () => repository.getPokemon(
-        any(
-          that: predicate<PokemonName>(
-            (name) => name.rightOrCrash() == pokemon.name,
-          ),
-        ),
-      ),
+      () => repository.getPokemon(pokemon.name),
     ).thenAnswer((_) async => right(pokemon));
     bloc.add(FetchPokemonEvent(pokemon.name));
     await pumpEventQueue();
@@ -157,12 +144,6 @@ void main() {
         final firstSuccess = emitted[1] as PokemonDetailSuccess;
         expect(firstSuccess.pokemon, pokemon);
         expect(firstSuccess.isLoadingEncounters, isTrue);
-        // B2: the form getters expose the active form without the caller
-        // having to know whether a form has been selected yet.
-        expect(
-          firstSuccess.formDetails,
-          PokemonFormDetails.fromPokemon(pokemon),
-        );
         expect(firstSuccess.summary.id, pokemon.id);
         expect(firstSuccess.summary.name, 'venusaur');
         // Lists render the high-resolution artwork, never the pixel sprite.
@@ -310,13 +291,7 @@ void main() {
       await fetchSuccessfully(base);
       final pending = Completer<Either<PokemonFailure, Pokemon>>();
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) => pending.future);
       bloc.add(SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
@@ -336,26 +311,14 @@ void main() {
       final base = buildPokemon(id: 3, name: 'venusaur');
       await fetchSuccessfully(base);
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) async => left(const NetworkUnavailableFailure()));
       bloc.add(SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
       expect((bloc.state as PokemonDetailSuccess).pokemon, base);
       expect((bloc.state as PokemonDetailSuccess).summary.id, 3);
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) async => right(_megaPokemon));
       bloc.add(SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
@@ -377,13 +340,7 @@ void main() {
         ).thenAnswer((_) => pending.future);
         await fetchSuccessfully(base);
         when(
-          () => repository.getPokemon(
-            any(
-              that: predicate<PokemonName>(
-                (name) => name.rightOrCrash() == _megaForm.name,
-              ),
-            ),
-          ),
+          () => repository.getPokemon(_megaForm.name),
         ).thenAnswer((_) async => right(_megaPokemon));
         bloc.add(SelectPokemonFormEvent(_megaForm));
         await pumpEventQueue();
@@ -401,13 +358,7 @@ void main() {
       await fetchSuccessfully(buildPokemon(id: 3, name: 'venusaur'));
       final pending = Completer<Either<PokemonFailure, Pokemon>>();
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) => pending.future);
       bloc.add(SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
@@ -432,13 +383,7 @@ void main() {
         buildPokemon(name: 'venusaur', forms: [_megaForm]),
       );
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) async => right(_megaPokemon));
 
       final emitted = <PokemonDetailSuccess>[];
@@ -453,8 +398,6 @@ void main() {
       expect(emitted.first.isLoadingForm, isTrue);
       expect(emitted.last.isLoadingForm, isFalse);
       expect(emitted.last.formFailure, isNull);
-      // B2: formDetails/summary follow the selected form.
-      expect(emitted.last.formDetails, _megaDetails);
       expect(emitted.last.summary.name, 'venusaur-mega');
       // Keyed by the form's own id, so favouriting a form never replaces the
       // base species entry.
@@ -475,13 +418,7 @@ void main() {
         final pokemon = buildPokemon(name: 'venusaur', forms: [_megaForm]);
         await fetchSuccessfully(pokemon);
         when(
-          () => repository.getPokemon(
-            any(
-              that: predicate<PokemonName>(
-                (name) => name.rightOrCrash() == _megaForm.name,
-              ),
-            ),
-          ),
+          () => repository.getPokemon(_megaForm.name),
         ).thenAnswer((_) async => left(const UnexpectedFailure('nope')));
 
         bloc.add(SelectPokemonFormEvent(_megaForm));
@@ -491,7 +428,7 @@ void main() {
         expect(state.isLoadingForm, isFalse);
         expect(state.formFailure, const UnexpectedFailure('nope'));
         expect(state.failedForm, _megaForm);
-        expect(state.formDetails, PokemonFormDetails.fromPokemon(pokemon));
+        expect(state.pokemon, pokemon);
       },
     );
 
@@ -499,13 +436,7 @@ void main() {
       final pokemon = buildPokemon(name: 'venusaur', forms: [_megaForm]);
       await fetchSuccessfully(pokemon);
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) async => left(const UnexpectedFailure('nope')));
 
       bloc.add(SelectPokemonFormEvent(_megaForm));
@@ -527,47 +458,22 @@ void main() {
       final pokemon = buildPokemon(name: 'venusaur', forms: [_megaForm]);
       await fetchSuccessfully(pokemon);
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) async => right(_megaPokemon));
 
       bloc.add(SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
-      expect((bloc.state as PokemonDetailSuccess).formDetails, _megaDetails);
+      expect((bloc.state as PokemonDetailSuccess).pokemon, _megaPokemon);
 
       bloc.add(
         SelectPokemonFormEvent(PokemonForm(name: pokemon.name, url: 'ignored')),
       );
       await pumpEventQueue();
 
-      expect(
-        (bloc.state as PokemonDetailSuccess).formDetails,
-        PokemonFormDetails.fromPokemon(pokemon),
-      );
+      expect((bloc.state as PokemonDetailSuccess).pokemon, pokemon);
       // The initial fetch and the reselect both requested the base form.
-      verify(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == pokemon.name,
-            ),
-          ),
-        ),
-      ).called(2);
-      verify(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
-      ).called(1);
+      verify(() => repository.getPokemon(pokemon.name)).called(2);
+      verify(() => repository.getPokemon(_megaForm.name)).called(1);
     });
   });
 

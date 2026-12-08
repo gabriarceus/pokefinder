@@ -148,17 +148,14 @@ class MockPokemonRepository implements IPokemonRepository {
   int _cacheSizeBytes = 512 * 1024;
 
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(PokemonName name) {
-    return name.value.fold<Future<Either<PokemonFailure, Pokemon>>>(
-      (failure) async => left(failure),
-      (canonical) async {
-        await Future<void>.delayed(const Duration(seconds: 1));
-        final pokemon = _find(canonical);
-        return pokemon == null
-            ? left(const PokemonNotFoundFailure())
-            : right(pokemon);
-      },
-    );
+  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) async {
+    final canonical = parsePokemonRouteParam(nameOrId);
+    if (canonical == null) return left(const BadRequestFailure());
+    await Future<void>.delayed(const Duration(seconds: 1));
+    final pokemon = _find(canonical);
+    return pokemon == null
+        ? left(const PokemonNotFoundFailure())
+        : right(pokemon);
   }
 
   @override
@@ -168,22 +165,12 @@ class MockPokemonRepository implements IPokemonRepository {
     final pokemon = _find(_canonicalFromUrl(url));
     if (pokemon == null) return left(const PokemonNotFoundFailure());
 
-    final artworkDefault =
-        pokemon.sprites.artworkDefault ??
-        PokeApiUrlHelper.officialArtworkUrl(pokemon.id);
-    final artworkShiny =
-        pokemon.sprites.artworkShiny ??
-        PokeApiUrlHelper.officialArtworkUrl(pokemon.id, shiny: true);
     return right(
       PokemonFormDetails(
         id: pokemon.id,
         name: pokemon.name,
         type1: pokemon.type1,
         type2: pokemon.type2,
-        spriteDefault: pokemon.sprites.frontDefault ?? artworkDefault,
-        spriteShiny: pokemon.sprites.frontShiny ?? artworkShiny,
-        artworkDefault: artworkDefault,
-        artworkShiny: artworkShiny,
       ),
     );
   }

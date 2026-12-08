@@ -19,7 +19,6 @@ class _MockPokemonRepository extends Mock implements IPokemonRepository {}
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(PokemonName('bulbasaur'));
     registerFallbackValue(
       SelectPokemonFormEvent(const PokemonForm(name: 'fallback', url: '')),
     );
@@ -91,8 +90,7 @@ void main() {
         forms: forms,
       );
       when(() => repository.getPokemon(any())).thenAnswer((invocation) async {
-        final name = (invocation.positionalArguments.first as PokemonName)
-            .rightOrCrash();
+        final name = invocation.positionalArguments.first as String;
         return switch (name) {
           'venusaur' => right(base),
           'venusaur-mega' => right(mega),
@@ -139,10 +137,8 @@ void main() {
       // The form that was already loaded stays selected.
       expect(state.pokemon.name, 'venusaur-mega');
       // Only the initial fetch requested the default form.
-      verify(() => repository.getPokemon(PokemonName('venusaur'))).called(1);
-      verify(
-        () => repository.getPokemon(PokemonName('venusaur-gmax')),
-      ).called(1);
+      verify(() => repository.getPokemon('venusaur')).called(1);
+      verify(() => repository.getPokemon('venusaur-gmax')).called(1);
     },
   );
 

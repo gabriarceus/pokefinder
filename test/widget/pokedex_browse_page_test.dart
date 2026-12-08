@@ -52,8 +52,6 @@ void main() {
   ];
 
   setUpAll(() {
-    // ComparisonCubit loads the details of every entry it holds.
-    registerFallbackValue(PokemonName('bulbasaur'));
     // PokemonCard reads FavoritesCubit, which is hydrated.
     ensureHydratedStorage();
   });

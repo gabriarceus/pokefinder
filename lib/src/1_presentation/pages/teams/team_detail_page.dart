@@ -242,7 +242,7 @@ class _TeamMemberTile extends StatelessWidget {
     final t = context.t();
     final entry = member.pokemon.toIndexEntry();
     final displayName = context.translatePokemonIndexEntry(entry);
-    final idDisplay = entry.displayDexNumber;
+    final idDisplay = entry.dexNumberDisplay;
     return Card(
       child: ListTile(
         leading: member.pokemon.spriteUrl.isNotEmpty

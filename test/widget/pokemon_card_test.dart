@@ -81,7 +81,7 @@ void main() {
         );
         await settle(tester);
 
-        expect(find.text('#025'), findsOneWidget);
+        expect(find.text('#0025'), findsOneWidget);
         expect(find.text('Pikachu'), findsOneWidget);
         expect(find.text('Gen 1'), findsOneWidget);
         expect(find.text('Electric'), findsOneWidget);
@@ -161,7 +161,7 @@ void main() {
           final semanticsWidget = tester.widget<Semantics>(
             semanticsFinder.first,
           );
-          expect(semanticsWidget.properties.label, '#025, Pikachu, Electric');
+          expect(semanticsWidget.properties.label, '#0025, Pikachu, Electric');
           expect(semanticsWidget.properties.button, isTrue);
           expect(semanticsWidget.excludeSemantics, isTrue);
         });
@@ -224,7 +224,7 @@ void main() {
           );
           await settle(tester);
 
-          expect(find.text('#006'), findsOneWidget);
+          expect(find.text('#0006'), findsOneWidget);
           expect(find.text('Charizard'), findsOneWidget);
           expect(find.text('⚡ Mega'), findsOneWidget);
 
@@ -237,7 +237,7 @@ void main() {
           );
           expect(
             semanticsWidget.properties.label,
-            '#006, Charizard, alternate forms available, Fire, Flying',
+            '#0006, Charizard, alternate forms available, Fire, Flying',
           );
         });
       },
@@ -267,7 +267,7 @@ void main() {
           );
           await settle(tester);
 
-          expect(find.text('#037'), findsOneWidget);
+          expect(find.text('#0037'), findsOneWidget);
           expect(find.text('Vulpix'), findsOneWidget);
           expect(find.text('🌍 Regionale'), findsOneWidget);
 
@@ -280,7 +280,7 @@ void main() {
           );
           expect(
             semanticsWidget.properties.label,
-            '#037, Vulpix, forme alternative disponibili, Fuoco',
+            '#0037, Vulpix, forme alternative disponibili, Fuoco',
           );
         });
       },

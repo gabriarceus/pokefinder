@@ -74,14 +74,17 @@ void main() {
       expect(charizardMatches, ['charizard', 'charizard-mega-x']);
     });
 
-    test('never suggests vestigial Mega entries from an enriched catalog', () {
+    test('suggests newer Mega entries from an enriched catalog', () {
       final catalog = PokemonFormClassifier.enrichEntries(const [
         PokemonIndexEntry(id: 398, name: 'staraptor', detailUrl: ''),
         PokemonIndexEntry(id: 10999, name: 'staraptor-mega', detailUrl: ''),
       ]);
 
-      expect(filterIndexSuggestions(catalog, 'staraptor'), ['staraptor']);
-      expect(filterIndexSuggestions(catalog, 'mega'), isEmpty);
+      expect(filterIndexSuggestions(catalog, 'staraptor'), [
+        'staraptor',
+        'staraptor-mega',
+      ]);
+      expect(filterIndexSuggestions(catalog, 'mega'), ['staraptor-mega']);
     });
 
     test('matches localized Italian form terms', () {

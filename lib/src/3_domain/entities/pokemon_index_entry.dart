@@ -4,6 +4,7 @@ import 'package:pokefinder/src/3_domain/entities/pokemon_regional_group.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_summary.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
+import 'package:pokefinder/src/3_domain/helpers/pokemon_display_name_formatter.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokemon_form_classifier.dart';
 
 /// Represents a lightweight entry in the Pokémon index catalog.
@@ -75,11 +76,7 @@ class PokemonIndexEntry extends Equatable {
 
   /// Formatted Pokédex number of the canonical parent species (e.g. "#0006").
   String get dexNumberDisplay =>
-      '#${effectiveParentSpeciesId.toString().padLeft(4, '0')}';
-
-  /// Number shown in lists: the parent species number for alternate forms.
-  String get displayDexNumber =>
-      isAlternateForm ? dexNumberDisplay : formattedId;
+      PokemonDisplayNameFormatter.formatDexNumber(effectiveParentSpeciesId);
 
   /// High-resolution official artwork URL derived from [id].
   String get officialArtworkUrl => PokeApiUrlHelper.officialArtworkUrl(id);
@@ -100,9 +97,6 @@ class PokemonIndexEntry extends Equatable {
     formCategory: formCategory,
     regionalGroup: regionalGroup,
   );
-
-  /// Formats the [id] with a leading '#' and minimum 3 digits (e.g. "#025").
-  String get formattedId => '#${id.toString().padLeft(3, '0')}';
 
   /// Resolves the Pokémon generation (1-9) based on canonical Pokédex ID ranges,
   /// or 0 for alternate forms outside standard generation bounds.
@@ -130,7 +124,7 @@ class PokemonIndexEntry extends Equatable {
 
   /// Returns localized display name for [languageCode].
   String getDisplayName({String languageCode = 'en'}) =>
-      PokemonFormClassifier.formatDisplayName(
+      PokemonDisplayNameFormatter.formatDisplayName(
         name: name,
         parentSpeciesName: effectiveParentSpeciesName,
         category: formCategory,
@@ -139,52 +133,12 @@ class PokemonIndexEntry extends Equatable {
       );
 
   /// Label for form badge pill tag, if any.
-  String? get formBadgeText {
-    return switch (formCategory) {
-      PokemonFormCategory.mega =>
-        name.endsWith('-mega-x')
-            ? 'MEGA X'
-            : name.endsWith('-mega-y')
-            ? 'MEGA Y'
-            : name.endsWith('-mega-z')
-            ? 'MEGA Z'
-            : 'MEGA',
-      PokemonFormCategory.primal => 'PRIMAL',
-      PokemonFormCategory.regional =>
-        regionalGroup?.name.toUpperCase() ?? 'REGIONAL',
-      PokemonFormCategory.gmax => 'G-MAX',
-      PokemonFormCategory.battleMode => _resolveBattleBadge(
-        name,
-        parentSpeciesName ??
-            PokemonFormClassifier.resolveParentSpeciesName(
-              PokemonFormClassifier.resolveParentSpeciesId(name),
-            ),
-      ),
-      PokemonFormCategory.cosmetic => 'SPECIAL',
-      PokemonFormCategory.canonical => null,
-    };
-  }
-
-  /// Battle-mode badge from the form part after the canonical parent slug, so
-  /// multi-word qualifiers keep every word (`RAPID STRIKE`, `POM POM`).
-  static String _resolveBattleBadge(String name, String parentSpeciesName) {
-    final speciesPrefix = PokemonFormClassifier.resolveSpeciesSlugPrefix(name);
-    final parentSlug =
-        (speciesPrefix.isNotEmpty ? speciesPrefix : parentSpeciesName)
-            .toLowerCase();
-    var remainder = name;
-    if (parentSlug.isNotEmpty &&
-        name.toLowerCase().startsWith('$parentSlug-')) {
-      remainder = name.substring(parentSlug.length + 1);
-    } else {
-      final lastDash = name.lastIndexOf('-');
-      if (lastDash != -1 && lastDash < name.length - 1) {
-        remainder = name.substring(lastDash + 1);
-      }
-    }
-    if (remainder.isEmpty) return 'FORM';
-    return remainder.replaceAll('-', ' ').toUpperCase();
-  }
+  String? get formBadgeText => PokemonDisplayNameFormatter.formatFormBadge(
+    name: name,
+    category: formCategory,
+    regionalGroup: regionalGroup,
+    parentSpeciesName: parentSpeciesName,
+  );
 
   static const _unset = Object();
 
@@ -246,7 +200,7 @@ class PokemonIndexEntry extends Equatable {
     regionalGroup,
     hasAlternateForms,
     availableFormCategories,
-    effectiveIntroductionGeneration,
-    effectiveSpeciesGeneration,
+    introductionGeneration,
+    speciesGeneration,
   ];
 }

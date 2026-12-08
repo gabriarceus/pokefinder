@@ -1817,18 +1817,6 @@ abstract class AppLocalizations {
   /// **'High Friendship'**
   String get evolutionTriggerHappiness;
 
-  /// No description provided for @evolutionTriggerHappinessDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Friendship (Day)'**
-  String get evolutionTriggerHappinessDay;
-
-  /// No description provided for @evolutionTriggerHappinessNight.
-  ///
-  /// In en, this message translates to:
-  /// **'Friendship (Night)'**
-  String get evolutionTriggerHappinessNight;
-
   /// No description provided for @evolutionTriggerLocation.
   ///
   /// In en, this message translates to:
@@ -1895,77 +1883,35 @@ abstract class AppLocalizations {
   /// **'No moves found for this game version.'**
   String get movesUnavailableForVersion;
 
-  /// No description provided for @evolutionTriggerLevelUpsideDown.
+  /// No description provided for @evolutionTriggerDay.
   ///
   /// In en, this message translates to:
-  /// **'Lv. {level} (Upside down)'**
-  String evolutionTriggerLevelUpsideDown({required int level});
+  /// **'Day'**
+  String get evolutionTriggerDay;
 
-  /// No description provided for @evolutionTriggerLevelRain.
+  /// No description provided for @evolutionTriggerNight.
   ///
   /// In en, this message translates to:
-  /// **'Lv. {level} (Rain)'**
-  String evolutionTriggerLevelRain({required int level});
+  /// **'Night'**
+  String get evolutionTriggerNight;
 
-  /// No description provided for @evolutionTriggerLevelAtkGtDef.
+  /// No description provided for @evolutionTriggerAtkGtDef.
   ///
   /// In en, this message translates to:
-  /// **'Lv. {level} (Atk > Def)'**
-  String evolutionTriggerLevelAtkGtDef({required int level});
+  /// **'Atk > Def'**
+  String get evolutionTriggerAtkGtDef;
 
-  /// No description provided for @evolutionTriggerLevelDefGtAtk.
+  /// No description provided for @evolutionTriggerDefGtAtk.
   ///
   /// In en, this message translates to:
-  /// **'Lv. {level} (Def > Atk)'**
-  String evolutionTriggerLevelDefGtAtk({required int level});
+  /// **'Def > Atk'**
+  String get evolutionTriggerDefGtAtk;
 
-  /// No description provided for @evolutionTriggerLevelAtkEqDef.
+  /// No description provided for @evolutionTriggerAtkEqDef.
   ///
   /// In en, this message translates to:
-  /// **'Lv. {level} (Atk = Def)'**
-  String evolutionTriggerLevelAtkEqDef({required int level});
-
-  /// No description provided for @evolutionTriggerLevelDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Lv. {level} (Day)'**
-  String evolutionTriggerLevelDay({required int level});
-
-  /// No description provided for @evolutionTriggerLevelNight.
-  ///
-  /// In en, this message translates to:
-  /// **'Lv. {level} (Night)'**
-  String evolutionTriggerLevelNight({required int level});
-
-  /// No description provided for @evolutionTriggerLevelParty.
-  ///
-  /// In en, this message translates to:
-  /// **'Lv. {level} (with {species})'**
-  String evolutionTriggerLevelParty({
-    required int level,
-    required String species,
-  });
-
-  /// No description provided for @evolutionTriggerLevelPartyType.
-  ///
-  /// In en, this message translates to:
-  /// **'Lv. {level} ({type} in party)'**
-  String evolutionTriggerLevelPartyType({
-    required int level,
-    required String type,
-  });
-
-  /// No description provided for @evolutionTriggerLevelGenderFemale.
-  ///
-  /// In en, this message translates to:
-  /// **'Lv. {level} (Female)'**
-  String evolutionTriggerLevelGenderFemale({required int level});
-
-  /// No description provided for @evolutionTriggerLevelGenderMale.
-  ///
-  /// In en, this message translates to:
-  /// **'Lv. {level} (Male)'**
-  String evolutionTriggerLevelGenderMale({required int level});
+  /// **'Atk = Def'**
+  String get evolutionTriggerAtkEqDef;
 
   /// No description provided for @evolutionTriggerTradeSpecies.
   ///
@@ -1982,7 +1928,7 @@ abstract class AppLocalizations {
   /// No description provided for @evolutionTriggerTurnUpsideDown.
   ///
   /// In en, this message translates to:
-  /// **'Turn device upside down'**
+  /// **'Upside down'**
   String get evolutionTriggerTurnUpsideDown;
 
   /// No description provided for @evolutionTriggerRain.
@@ -2015,47 +1961,11 @@ abstract class AppLocalizations {
   /// **'With {species}'**
   String evolutionTriggerPartySpecies({required String species});
 
-  /// No description provided for @evolutionTriggerItemGenderMale.
-  ///
-  /// In en, this message translates to:
-  /// **'Use {item} (Male)'**
-  String evolutionTriggerItemGenderMale({required String item});
-
-  /// No description provided for @evolutionTriggerItemGenderFemale.
-  ///
-  /// In en, this message translates to:
-  /// **'Use {item} (Female)'**
-  String evolutionTriggerItemGenderFemale({required String item});
-
-  /// No description provided for @evolutionTriggerItemDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Use {item} (Day)'**
-  String evolutionTriggerItemDay({required String item});
-
-  /// No description provided for @evolutionTriggerItemNight.
-  ///
-  /// In en, this message translates to:
-  /// **'Use {item} (Night)'**
-  String evolutionTriggerItemNight({required String item});
-
   /// No description provided for @evolutionTriggerHeldItem.
   ///
   /// In en, this message translates to:
   /// **'Hold {item}'**
   String evolutionTriggerHeldItem({required String item});
-
-  /// No description provided for @evolutionTriggerHeldItemDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold {item} (Day)'**
-  String evolutionTriggerHeldItemDay({required String item});
-
-  /// No description provided for @evolutionTriggerHeldItemNight.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold {item} (Night)'**
-  String evolutionTriggerHeldItemNight({required String item});
 
   /// No description provided for @evolutionTriggerAffection.
   ///

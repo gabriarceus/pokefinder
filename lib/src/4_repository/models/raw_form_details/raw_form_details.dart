@@ -10,29 +10,12 @@ class RawFormDetails {
     required this.id,
     required this.name,
     required this.types,
-    required this.sprites,
   });
 
   final int id;
   final String name;
   final List<TypeContainer> types;
-  final RawFormSprites sprites;
 
   factory RawFormDetails.fromJson(Map<String, dynamic> json) =>
       _$RawFormDetailsFromJson(json);
-}
-
-/// Sprite URLs for a Pokémon form.
-@JsonSerializable(createToJson: false)
-class RawFormSprites {
-  const RawFormSprites({this.frontDefault, this.frontShiny});
-
-  @JsonKey(name: 'front_default')
-  final String? frontDefault;
-
-  @JsonKey(name: 'front_shiny')
-  final String? frontShiny;
-
-  factory RawFormSprites.fromJson(Map<String, dynamic> json) =>
-      _$RawFormSpritesFromJson(json);
 }

@@ -2,17 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pokefinder/src/3_domain/helpers/string_casing_extensions.dart';
 
 void main() {
-  group('capitalize', () {
-    test('upper-cases only the first character', () {
-      expect('fire'.capitalize(), 'Fire');
-      expect('aBC'.capitalize(), 'ABC');
-    });
-
-    test('returns empty string unchanged', () {
-      expect(''.capitalize(), '');
-    });
-  });
-
   group('toDisplayCase', () {
     test('replaces hyphens with spaces and capitalizes each word', () {
       expect('ultra-sun'.toDisplayCase(), 'Ultra Sun');

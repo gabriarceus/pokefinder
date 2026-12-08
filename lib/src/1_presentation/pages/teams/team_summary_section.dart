@@ -58,22 +58,22 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
   Widget build(BuildContext context) {
     // Reads `_cubit.state`, not the builder value: after a member change the
     // builder value lags one frame behind `widget.members`.
-    return BlocBuilder<PokemonListCubit, List<PokemonLoad>>(
+    return BlocBuilder<PokemonListCubit, List<LoadState<Pokemon>>>(
       bloc: _cubit,
       builder: (context, _) => _buildSummary(context, _cubit.state),
     );
   }
 
-  Widget _buildSummary(BuildContext context, List<PokemonLoad> loads) {
+  Widget _buildSummary(BuildContext context, List<LoadState<Pokemon>> loads) {
     final t = context.t();
     final locale = Localizations.localeOf(context).languageCode;
     final loaded = [
       for (final load in loads)
-        if (load case PokemonLoaded(:final pokemon)) pokemon,
+        if (load case LoadSuccess(value: final pokemon)) pokemon,
     ];
     final failures = [
       for (final load in loads)
-        if (load case PokemonLoadFailed(:final failure)) failure else null,
+        if (load case LoadFailure(:final failure)) failure else null,
     ];
     final isLoading =
         widget.members.isNotEmpty &&

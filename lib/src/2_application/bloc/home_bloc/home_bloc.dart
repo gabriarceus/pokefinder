@@ -41,15 +41,21 @@ class HomeBloc extends Bloc<HomeBlocEvent, HomeBlocState> {
   void _onSearchSubmitted(SearchSubmitted event, Emitter<HomeBlocState> emit) {
     final inputLog = sanitizeQueryForLog(event.input);
     _logger.info('Search submitted: $inputLog', prefix: _prefix);
-    PokemonName(event.input).value.fold(
-      (failure) =>
-          emit(state.copyWith(userInput: event.input, searchFailure: failure)),
-      (_) => emit(
+    final canonical = parsePokemonRouteParam(event.input);
+    if (canonical == null) {
+      emit(
         state.copyWith(
           userInput: event.input,
-          searchFailure: null,
-          pendingNavigation: SearchNavigation(event.input.trim()),
+          searchFailure: const BadRequestFailure(),
         ),
+      );
+      return;
+    }
+    emit(
+      state.copyWith(
+        userInput: event.input,
+        searchFailure: null,
+        pendingNavigation: SearchNavigation(event.input.trim()),
       ),
     );
   }

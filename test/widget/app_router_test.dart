@@ -24,8 +24,8 @@ import '../fixtures/pokemon_fixture.dart';
 
 class _RequestedPokemonRepository extends MockPokemonRepository {
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(PokemonName name) async {
-    final value = name.rightOrCrash();
+  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) async {
+    final value = parsePokemonRouteParam(nameOrId)!;
     return right(
       buildPokemon(
         id: value == 'pikachu' ? 25 : 1,

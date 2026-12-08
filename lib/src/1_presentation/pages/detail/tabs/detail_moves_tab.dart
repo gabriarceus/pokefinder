@@ -24,9 +24,7 @@ class DetailMovesTab extends StatelessWidget {
       key: ValueKey((pokemon.id, languageCode)),
       create: (context) => createDetailMovesCubit(
         moves: pokemon.moves,
-        moveName: MoveNameResolver(
-          (slug) => translateMoveSlug(slug, languageCode),
-        ),
+        moveName: (slug) => translateMoveSlug(slug, languageCode),
         gameVersion: context
             .read<DetailGameVersionCubit>()
             .state

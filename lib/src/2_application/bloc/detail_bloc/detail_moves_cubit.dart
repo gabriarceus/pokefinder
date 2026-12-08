@@ -2,10 +2,12 @@ import 'package:bloc/bloc.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_state.dart';
-import 'package:pokefinder/src/2_application/helpers/move_name_resolver.dart';
 import 'package:pokefinder/src/3_domain/entities/learn_method.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/helpers/game_version_mappings.dart';
+
+/// Resolves the localized display name of a move from its PokeAPI slug.
+typedef MoveNameResolver = String Function(String slug);
 
 /// Holds the current search, filter, and move list state for the moves tab.
 class DetailMovesState extends Equatable {

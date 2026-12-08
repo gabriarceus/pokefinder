@@ -10,8 +10,8 @@ void main() {
       repository = MockPokemonRepository();
     });
 
-    test('validates the requested PokemonName', () async {
-      final result = await repository.getPokemon(PokemonName('   '));
+    test('validates the requested name or id', () async {
+      final result = await repository.getPokemon('   ');
 
       expect(result.isLeft(), isTrue);
       expect(
@@ -21,8 +21,8 @@ void main() {
     });
 
     test('resolves the requested Pokemon by name and numeric id', () async {
-      final pikachu = await repository.getPokemon(PokemonName('pikachu'));
-      final numeric = await repository.getPokemon(PokemonName('25'));
+      final pikachu = await repository.getPokemon('pikachu');
+      final numeric = await repository.getPokemon('25');
 
       final byName = pikachu.getOrElse(() => throw StateError('missing'));
       final byId = numeric.getOrElse(() => throw StateError('missing'));
@@ -37,7 +37,7 @@ void main() {
     });
 
     test('reports an unknown Pokemon as not found', () async {
-      final result = await repository.getPokemon(PokemonName('missingno'));
+      final result = await repository.getPokemon('missingno');
 
       expect(result.isLeft(), isTrue);
       expect(
@@ -47,7 +47,7 @@ void main() {
     });
 
     test('exposes an alternate form with its own types and URL', () async {
-      final result = await repository.getPokemon(PokemonName('venusaur-mega'));
+      final result = await repository.getPokemon('venusaur-mega');
       final venusaur = result.getOrElse(() => throw StateError('missing'));
 
       expect(venusaur.id, 10033);
@@ -71,7 +71,6 @@ void main() {
       expect(details.id, 10033);
       expect(details.name, 'venusaur-mega');
       expect(details.type1, PokemonType.grass);
-      expect(details.artworkDefault, contains('/official-artwork/10033.png'));
     });
 
     test('resolves every ability used by the catalog', () async {

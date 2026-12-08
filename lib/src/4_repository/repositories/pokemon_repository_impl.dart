@@ -40,11 +40,12 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   int _catalogEpoch = 0;
 
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(PokemonName name) {
-    return name.value.fold(
-      (failure) => Future.value(left(failure)),
-      (canonical) => _getPokemon(canonical),
-    );
+  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) {
+    final canonical = parsePokemonRouteParam(nameOrId);
+    if (canonical == null) {
+      return Future.value(left(const BadRequestFailure()));
+    }
+    return _getPokemon(canonical);
   }
 
   Future<Either<PokemonFailure, Pokemon>> _getPokemon(String canonical) async {

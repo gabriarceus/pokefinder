@@ -14,7 +14,6 @@ import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
-import 'package:pokefinder/src/3_domain/value_objects/pokemon_name.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/api_client.dart';
 import 'package:pokefinder/src/4_repository/datasources/implementations/poke_api_cache.dart';
 import 'package:pokefinder/src/4_repository/repositories/pokemon_repository_impl.dart';
@@ -178,7 +177,7 @@ void main() {
     bool isStale = false,
   }) async {
     stubJsonPayload(json, isStale: isStale);
-    return rightOf(await repository.getPokemon(PokemonName('venusaur')));
+    return rightOf(await repository.getPokemon('venusaur'));
   }
 
   group('getPokemon type mapping', () {
@@ -212,7 +211,7 @@ void main() {
       () async {
         stubJsonPayload(rawPokemonJson(types: const []));
 
-        final result = await repository.getPokemon(PokemonName('venusaur'));
+        final result = await repository.getPokemon('venusaur');
 
         expect(result.isLeft(), isTrue);
         final failure = leftOf(result);
@@ -484,7 +483,7 @@ void main() {
         () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
       ).thenThrow(ApiException(message: 'unauthorized', statusCode: 401));
 
-      final result = await repository.getPokemon(PokemonName('venusaur'));
+      final result = await repository.getPokemon('venusaur');
 
       expect(
         result,
@@ -497,7 +496,7 @@ void main() {
       () async {
         stubJsonPayload(rawPokemonJson(types: const []));
 
-        final result = await repository.getPokemon(PokemonName('venusaur'));
+        final result = await repository.getPokemon('venusaur');
 
         expect(result.isLeft(), isTrue);
         expect(leftOf(result), isA<InvalidResponseFailure>());
@@ -507,7 +506,7 @@ void main() {
     test(
       'an invalid Pokémon name fails before the cache is consulted',
       () async {
-        final result = await repository.getPokemon(PokemonName('   '));
+        final result = await repository.getPokemon('   ');
 
         expect(leftOf(result), isA<BadRequestFailure>());
         verifyNever(
@@ -549,9 +548,7 @@ void main() {
       when(
         () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
       ).thenThrow(error);
-      return repository
-          .getPokemon(PokemonName('venusaur'))
-          .then(leftOf<Pokemon>);
+      return repository.getPokemon('venusaur').then(leftOf<Pokemon>);
     }
 
     test('a connection error becomes NetworkUnavailableFailure', () async {
@@ -658,37 +655,27 @@ void main() {
   });
 
   group('getFormDetails', () {
-    test(
-      'derives type sprites and official artwork from the form id',
-      () async {
-        stubJsonPayloadAt('form/10033/', {
-          'id': 10033,
-          'name': 'venusaur-mega',
-          'types': [
-            {
-              'type': {'url': typeUrl(12)},
-            },
-            {
-              'type': {'url': typeUrl(4)},
-            },
-          ],
-          'sprites': {
-            'front_default': 'mega.png',
-            'front_shiny': 'mega-shiny.png',
+    test('maps id, name and types from the form payload', () async {
+      stubJsonPayloadAt('form/10033/', {
+        'id': 10033,
+        'name': 'venusaur-mega',
+        'types': [
+          {
+            'type': {'url': typeUrl(12)},
           },
-        });
+          {
+            'type': {'url': typeUrl(4)},
+          },
+        ],
+      });
 
-        final details = rightOf(await repository.getFormDetails('form/10033/'));
+      final details = rightOf(await repository.getFormDetails('form/10033/'));
 
-        expect(details.name, 'venusaur-mega');
-        expect(details.type1, PokemonType.grass);
-        expect(details.type2, PokemonType.poison);
-        expect(details.spriteDefault, 'mega.png');
-        expect(details.spriteShiny, 'mega-shiny.png');
-        expect(details.artworkDefault, endsWith('official-artwork/10033.png'));
-        expect(details.artworkShiny, endsWith('shiny/10033.png'));
-      },
-    );
+      expect(details.id, 10033);
+      expect(details.name, 'venusaur-mega');
+      expect(details.type1, PokemonType.grass);
+      expect(details.type2, PokemonType.poison);
+    });
 
     test(
       'returns InvalidResponseFailure when form types collection is empty',
@@ -1390,7 +1377,7 @@ void main() {
           return (data: indexJson(const []), isStale: false);
         });
 
-        final future = repository.getPokemon(PokemonName('venusaur'));
+        final future = repository.getPokemon('venusaur');
         await pumpEventQueue();
         expect(catalogRequested, isTrue);
 
@@ -1418,8 +1405,8 @@ void main() {
         ),
       ).thenAnswer((_) => indexPayload.future);
 
-      final first = repository.getPokemon(PokemonName('venusaur'));
-      final second = repository.getPokemon(PokemonName('venusaur'));
+      final first = repository.getPokemon('venusaur');
+      final second = repository.getPokemon('venusaur');
       pokemonPayload.complete((data: rawPokemonJson(), isStale: false));
       await pumpEventQueue();
 
@@ -1587,9 +1574,7 @@ void main() {
         ),
       );
 
-      final pokemon = rightOf(
-        await repository.getPokemon(PokemonName('charizard-mega-x')),
-      );
+      final pokemon = rightOf(await repository.getPokemon('charizard-mega-x'));
 
       final megaX = pokemon.forms.firstWhere(
         (f) => f.name == 'charizard-mega-x',
@@ -1645,9 +1630,7 @@ void main() {
           rawPokemonJson(name: 'charizard'),
         );
 
-        final pokemon = rightOf(
-          await repository.getPokemon(PokemonName('charizard')),
-        );
+        final pokemon = rightOf(await repository.getPokemon('charizard'));
 
         expect(
           pokemon.forms.map((f) => f.name).toList(),
@@ -1673,7 +1656,7 @@ void main() {
         rawPokemonJson(name: 'charizard'),
       );
 
-      final pokemon = rightOf(await repository.getPokemon(PokemonName('6')));
+      final pokemon = rightOf(await repository.getPokemon('6'));
 
       expect(
         pokemon.forms.map((f) => f.name),
@@ -1696,9 +1679,7 @@ void main() {
           rawPokemonJson(),
         );
 
-        final pokemon = rightOf(
-          await repository.getPokemon(PokemonName('venusaur')),
-        );
+        final pokemon = rightOf(await repository.getPokemon('venusaur'));
 
         expect(pokemon.forms, const [
           PokemonForm(

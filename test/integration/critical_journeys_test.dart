@@ -27,7 +27,6 @@ import 'package:pokefinder/src/3_domain/entities/pokemon_index_entry.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
-import 'package:pokefinder/src/3_domain/value_objects/pokemon_name.dart';
 
 import '../fixtures/pokemon_fixture.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
@@ -65,10 +64,6 @@ const _tackleMoveDetail = MoveDetail(
 );
 
 void main() {
-  setUpAll(() {
-    registerFallbackValue(PokemonName('pikachu'));
-  });
-
   late _MockPokemonRepository repository;
   late InMemoryHydratedStorage storage;
 
@@ -371,8 +366,8 @@ void main() {
       );
       var attempts = 0;
       when(() => repository.getPokemon(any())).thenAnswer((invocation) async {
-        final name = invocation.positionalArguments.first as PokemonName;
-        if (name.rightOrCrash() != _megaForm.name) return Right(venusaur);
+        final name = invocation.positionalArguments.first as String;
+        if (name != _megaForm.name) return Right(venusaur);
         attempts++;
         return attempts == 1
             ? const Left(NetworkUnavailableFailure())
@@ -431,8 +426,8 @@ void main() {
         ],
       );
       when(() => repository.getPokemon(any())).thenAnswer((invocation) async {
-        final name = invocation.positionalArguments.first as PokemonName;
-        if (name.rightOrCrash() != _megaForm.name) return Right(venusaur);
+        final name = invocation.positionalArguments.first as String;
+        if (name != _megaForm.name) return Right(venusaur);
         return const Left(NetworkUnavailableFailure());
       });
       await pumpAppWithRouter(
@@ -483,13 +478,7 @@ void main() {
         () => repository.getPokemon(any()),
       ).thenAnswer((_) async => Right(venusaur));
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) async => Right(_megaPokemon));
 
       await pumpAppWithRouter(
@@ -554,13 +543,7 @@ void main() {
         () => repository.getPokemon(any()),
       ).thenAnswer((_) async => Right(venusaur));
       when(
-        () => repository.getPokemon(
-          any(
-            that: predicate<PokemonName>(
-              (name) => name.rightOrCrash() == _megaForm.name,
-            ),
-          ),
-        ),
+        () => repository.getPokemon(_megaForm.name),
       ).thenAnswer((_) async => const Left(UnexpectedFailure('Form failed')));
 
       await pumpAppWithRouter(

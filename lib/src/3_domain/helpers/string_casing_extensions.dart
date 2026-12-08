@@ -1,12 +1,5 @@
 /// String casing helpers for turning raw identifiers into display text.
 extension StringCasingExtensions on String {
-  /// Returns this string with its first character upper-cased and the rest
-  /// left untouched. Empty strings are returned unchanged.
-  String capitalize() {
-    if (isEmpty) return this;
-    return '${this[0].toUpperCase()}${substring(1)}';
-  }
-
   /// Replaces hyphens with spaces and title-cases every resulting word,
   /// lowering the remaining characters. Turns API slugs (e.g. "ultra-sun")
   /// into display text (e.g. "Ultra Sun") and never leaves ALL-CAPS words

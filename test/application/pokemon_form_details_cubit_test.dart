@@ -18,10 +18,6 @@ void main() {
     name: 'charizard-mega-x',
     type1: PokemonType.fire,
     type2: PokemonType.dragon,
-    spriteDefault: '',
-    spriteShiny: '',
-    artworkDefault: '',
-    artworkShiny: '',
   );
 
   setUp(() {

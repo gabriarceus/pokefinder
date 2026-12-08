@@ -6,11 +6,6 @@ enum EvolutionTriggerType {
   useItem,
   trade,
   shed,
-  spin,
-  towerOfDarkness,
-  towerOfWaters,
-  threeCriticalHits,
-  takeDamage,
   other;
 
   static EvolutionTriggerType fromApiName(String? name) => switch (name) {
@@ -18,11 +13,6 @@ enum EvolutionTriggerType {
     'use-item' => EvolutionTriggerType.useItem,
     'trade' => EvolutionTriggerType.trade,
     'shed' => EvolutionTriggerType.shed,
-    'spin' => EvolutionTriggerType.spin,
-    'tower-of-darkness' => EvolutionTriggerType.towerOfDarkness,
-    'tower-of-waters' => EvolutionTriggerType.towerOfWaters,
-    'three-critical-hits' => EvolutionTriggerType.threeCriticalHits,
-    'take-damage' => EvolutionTriggerType.takeDamage,
     _ => EvolutionTriggerType.other,
   };
 }

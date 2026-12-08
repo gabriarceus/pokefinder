@@ -59,9 +59,6 @@ void main() {
   late _MockPokemonRepository repository;
 
   setUpAll(() {
-    // ComparisonCubit takes a PokemonName and PokemonCard reads the hydrated
-    // FavoritesCubit.
-    registerFallbackValue(PokemonName('bulbasaur'));
     HydratedBloc.storage = InMemoryHydratedStorage();
   });
 
@@ -79,8 +76,7 @@ void main() {
   /// details to render; unknown names fail.
   void stubDetails() {
     when(() => repository.getPokemon(any())).thenAnswer((invocation) {
-      final name = (invocation.positionalArguments.first as PokemonName)
-          .rightOrCrash();
+      final name = invocation.positionalArguments.first as String;
       return switch (name) {
         'bulbasaur' => Future.value(
           right(
@@ -287,7 +283,7 @@ void main() {
         await settle(tester);
 
         expect(tester.takeException(), isNull);
-        expect(tester.getSize(find.text('#001')).height, lessThan(60));
+        expect(tester.getSize(find.text('#0001')).height, lessThan(60));
       });
     });
 

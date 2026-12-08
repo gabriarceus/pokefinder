@@ -353,8 +353,6 @@
     }
   },
   "evolutionTriggerHappiness": "High Friendship",
-  "evolutionTriggerHappinessDay": "Friendship (Day)",
-  "evolutionTriggerHappinessNight": "Friendship (Night)",
   "evolutionTriggerLocation": "Level up at {location}",
   "@evolutionTriggerLocation": {
     "placeholders": {
@@ -381,74 +379,11 @@
   "encountersUnavailableForVersion": "No encounters found for this game version.",
   "heldItemsUnavailableForVersion": "No held items found for this game version.",
   "movesUnavailableForVersion": "No moves found for this game version.",
-  "evolutionTriggerLevelUpsideDown": "Lv. {level} (Upside down)",
-  "@evolutionTriggerLevelUpsideDown": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelRain": "Lv. {level} (Rain)",
-  "@evolutionTriggerLevelRain": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelAtkGtDef": "Lv. {level} (Atk > Def)",
-  "@evolutionTriggerLevelAtkGtDef": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelDefGtAtk": "Lv. {level} (Def > Atk)",
-  "@evolutionTriggerLevelDefGtAtk": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelAtkEqDef": "Lv. {level} (Atk = Def)",
-  "@evolutionTriggerLevelAtkEqDef": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelDay": "Lv. {level} (Day)",
-  "@evolutionTriggerLevelDay": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelNight": "Lv. {level} (Night)",
-  "@evolutionTriggerLevelNight": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelParty": "Lv. {level} (with {species})",
-  "@evolutionTriggerLevelParty": {
-    "placeholders": {
-      "level": { "type": "int" },
-      "species": { "type": "String" }
-    }
-  },
-  "evolutionTriggerLevelPartyType": "Lv. {level} ({type} in party)",
-  "@evolutionTriggerLevelPartyType": {
-    "placeholders": {
-      "level": { "type": "int" },
-      "type": { "type": "String" }
-    }
-  },
-  "evolutionTriggerLevelGenderFemale": "Lv. {level} (Female)",
-  "@evolutionTriggerLevelGenderFemale": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
-  "evolutionTriggerLevelGenderMale": "Lv. {level} (Male)",
-  "@evolutionTriggerLevelGenderMale": {
-    "placeholders": {
-      "level": { "type": "int" }
-    }
-  },
+  "evolutionTriggerDay": "Day",
+  "evolutionTriggerNight": "Night",
+  "evolutionTriggerAtkGtDef": "Atk > Def",
+  "evolutionTriggerDefGtAtk": "Def > Atk",
+  "evolutionTriggerAtkEqDef": "Atk = Def",
   "evolutionTriggerTradeSpecies": "Trade for {species}",
   "@evolutionTriggerTradeSpecies": {
     "placeholders": {
@@ -456,7 +391,7 @@
     }
   },
   "evolutionTriggerShed": "Empty slot & Poké Ball",
-  "evolutionTriggerTurnUpsideDown": "Turn device upside down",
+  "evolutionTriggerTurnUpsideDown": "Upside down",
   "evolutionTriggerRain": "Rain",
   "alternateForms": "Alternate Forms",
   "currentForm": "Current Form",
@@ -467,44 +402,8 @@
       "species": { "type": "String" }
     }
   },
-  "evolutionTriggerItemGenderMale": "Use {item} (Male)",
-  "@evolutionTriggerItemGenderMale": {
-    "placeholders": {
-      "item": { "type": "String" }
-    }
-  },
-  "evolutionTriggerItemGenderFemale": "Use {item} (Female)",
-  "@evolutionTriggerItemGenderFemale": {
-    "placeholders": {
-      "item": { "type": "String" }
-    }
-  },
-  "evolutionTriggerItemDay": "Use {item} (Day)",
-  "@evolutionTriggerItemDay": {
-    "placeholders": {
-      "item": { "type": "String" }
-    }
-  },
-  "evolutionTriggerItemNight": "Use {item} (Night)",
-  "@evolutionTriggerItemNight": {
-    "placeholders": {
-      "item": { "type": "String" }
-    }
-  },
   "evolutionTriggerHeldItem": "Hold {item}",
   "@evolutionTriggerHeldItem": {
-    "placeholders": {
-      "item": { "type": "String" }
-    }
-  },
-  "evolutionTriggerHeldItemDay": "Hold {item} (Day)",
-  "@evolutionTriggerHeldItemDay": {
-    "placeholders": {
-      "item": { "type": "String" }
-    }
-  },
-  "evolutionTriggerHeldItemNight": "Hold {item} (Night)",
-  "@evolutionTriggerHeldItemNight": {
     "placeholders": {
       "item": { "type": "String" }
     }

@@ -14,7 +14,7 @@ import '../helpers/pump_app.dart';
 
 class _MovesRepository extends MockPokemonRepository {
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(PokemonName name) async {
+  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) async {
     return right(
       buildPokemon(
         speciesName: 'bulbasaur',

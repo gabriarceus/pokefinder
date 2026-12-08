@@ -100,18 +100,15 @@ class _ComparisonCard extends StatelessWidget {
               const Divider(height: 24),
               SectionTitle(context.t().baseStats),
               switch ((firstDetail, secondDetail)) {
-                (
-                  PokemonLoaded(pokemon: final a),
-                  PokemonLoaded(pokemon: final b),
-                ) =>
+                (LoadSuccess(value: final a), LoadSuccess(value: final b)) =>
                   ComparisonDualStats(first: a, second: b),
                 _ => sides(
                   (entry) => switch (state.detailOf(entry)) {
-                    PokemonLoaded(:final pokemon) => ComparisonSingleStats(
+                    LoadSuccess(value: final pokemon) => ComparisonSingleStats(
                       pokemon: pokemon,
                     ),
-                    PokemonLoading() ||
-                    PokemonLoadFailed() => const SizedBox.shrink(),
+                    LoadInProgress() ||
+                    LoadFailure() => const SizedBox.shrink(),
                   },
                   const SizedBox.shrink(),
                 ),
@@ -134,7 +131,7 @@ class _SlotHeader extends StatelessWidget {
     final t = context.t();
     final textTheme = Theme.of(context).textTheme;
     final entryRef = entry.toIndexEntry();
-    final idDisplay = entryRef.displayDexNumber;
+    final idDisplay = entryRef.dexNumberDisplay;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -178,20 +175,20 @@ class _IdentityColumn extends StatelessWidget {
   const _IdentityColumn({required this.entry, required this.detail});
 
   final PokemonSummary entry;
-  final PokemonLoad detail;
+  final LoadState<Pokemon> detail;
 
   @override
   Widget build(BuildContext context) {
     final t = context.t();
     switch (detail) {
-      case PokemonLoading():
+      case LoadInProgress():
         return const Center(
           child: SizedBox.square(
             dimension: 24,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
         );
-      case PokemonLoadFailed(:final failure):
+      case LoadFailure(:final failure):
         return Column(
           children: [
             Icon(
@@ -212,7 +209,7 @@ class _IdentityColumn extends StatelessWidget {
             ),
           ],
         );
-      case PokemonLoaded(:final pokemon):
+      case LoadSuccess(value: final pokemon):
         final locale = Localizations.localeOf(context).languageCode;
         final unitSystem = context.select<PreferencesCubit, UnitSystem>(
           (cubit) => cubit.state.unitSystem,
