@@ -25,11 +25,3 @@ RawMoveDetail _$RawMoveDetailFromJson(Map<String, dynamic> json) =>
               .toList() ??
           const [],
     );
-
-RawFlavorTextEntry _$RawFlavorTextEntryFromJson(Map<String, dynamic> json) =>
-    RawFlavorTextEntry(
-      flavorText: json['flavor_text'] as String,
-      language: NamedAPIResource.fromJson(
-        json['language'] as Map<String, dynamic>,
-      ),
-    );

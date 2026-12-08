@@ -1,5 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:pokefinder/src/4_repository/models/raw_pokemon/attributes/named_api_resource.dart';
+import 'package:pokefinder/src/4_repository/models/raw_pokemon/raw_pokemon_attributes.dart';
 
 part 'raw_encounter.g.dart';
 

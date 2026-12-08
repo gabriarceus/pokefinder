@@ -140,4 +140,8 @@ class FavoritesCubit extends HydratedCubit<FavoritesState> {
     'favorites': state.favorites.map((f) => f.toJson()).toList(),
     'sortOrder': state.sortOrder.index,
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

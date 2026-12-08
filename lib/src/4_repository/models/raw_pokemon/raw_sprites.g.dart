@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'sprites.dart';
+part of 'raw_sprites.dart';
 
 // **************************************************************************
 // JsonSerializableGenerator

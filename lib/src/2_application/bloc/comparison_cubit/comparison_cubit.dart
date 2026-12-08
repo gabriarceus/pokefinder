@@ -130,4 +130,8 @@ class ComparisonCubit extends Cubit<ComparisonState> {
   void _setDetail(int id, PokemonLoad detail) {
     emit(state.copyWith(details: {...state.details, id: detail}));
   }
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

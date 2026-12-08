@@ -39,7 +39,7 @@ class HiveLocalStorage implements LocalStorage {
   final int _maxEntries;
 
   /// In-memory LRU tracker maintaining access order (least-recently used first).
-  final Map<String, int> _accessOrder = <String, int>{};
+  final Set<String> _accessOrder = <String>{};
 
   /// Keys known to be pinned, so eviction skips them without reading them.
   final Set<String> _pinnedKeys = <String>{};
@@ -51,12 +51,17 @@ class HiveLocalStorage implements LocalStorage {
   /// the same corruption recovery) instead of racing on the box file.
   Future<Box<String>>? _openingBox;
 
-  /// Serializes write operations so concurrent writes at capacity cannot
-  /// push the box past [_maxEntries].
-  Future<void> _writeLock = Future<void>.value();
+  /// Serializes mutations ([write], [delete], [clear], [dispose]) so concurrent
+  /// callers cannot push the box past [_maxEntries] or race with disposal.
+  Future<void> _mutationLock = Future<void>.value();
+
+  bool _disposed = false;
 
   /// Opens (or returns the already-opened) Hive box and initializes access tracking.
   Future<Box<String>> _getBox() async {
+    if (_disposed) {
+      throw StateError('HiveLocalStorage has been disposed');
+    }
     if (_box != null && _box!.isOpen) return _box!;
     final opening = _openingBox;
     if (opening != null) return opening;
@@ -66,23 +71,25 @@ class HiveLocalStorage implements LocalStorage {
     try {
       return await future;
     } finally {
-      _openingBox = null;
+      if (identical(_openingBox, future)) _openingBox = null;
     }
   }
 
   Future<Box<String>> _openAndTrack() async {
     final box = await _openBox();
+    if (_disposed) {
+      if (box.isOpen) await box.close();
+      throw StateError('HiveLocalStorage has been disposed');
+    }
     _box = box;
     for (final key in box.keys) {
-      final keyStr = key.toString();
-      _accessOrder.putIfAbsent(keyStr, () => 0);
+      _accessOrder.add(key.toString());
     }
     return box;
   }
 
   /// Opens the cache box, recovering from a corrupt box on disk.
   ///
-  /// A corrupt box would otherwise fail every read, write and clear forever.
   /// The API cache is disposable, so the safe recovery is to delete the
   /// corrupt box and start from a clean one.
   Future<Box<String>> _openBox() async {
@@ -96,22 +103,25 @@ class HiveLocalStorage implements LocalStorage {
     }
   }
 
-  /// Runs [action] after all previously scheduled writes, in call order.
+  /// Runs [action] after all previously scheduled mutations, in call order.
   Future<T> _synchronized<T>(Future<T> Function() action) {
-    final result = _writeLock.then((_) => action());
+    final result = _mutationLock.then((_) => action());
     // The chain must keep advancing even when an action fails.
-    _writeLock = result.then<void>((_) {}, onError: (_) {});
+    _mutationLock = result.then<void>((_) {}, onError: (_) {});
     return result;
   }
 
-  void _recordAccess(String key, int timestampMs) {
+  void _recordAccess(String key) {
     _accessOrder.remove(key);
-    _accessOrder[key] = timestampMs;
+    _accessOrder.add(key);
   }
 
   @override
   Future<CacheEntry<T>?> readEntry<T>(String key) async {
     final box = await _getBox();
+    if (_disposed || !box.isOpen) {
+      throw StateError('HiveLocalStorage has been disposed');
+    }
     final raw = box.get(key);
     if (raw == null) return null;
 
@@ -119,9 +129,9 @@ class HiveLocalStorage implements LocalStorage {
     try {
       decoded = jsonDecode(raw);
     } catch (_) {
-      return _discard(box, key);
+      return _discard(key, raw);
     }
-    if (decoded is! Map<String, dynamic>) return _discard(box, key);
+    if (decoded is! Map<String, dynamic>) return _discard(key, raw);
 
     final version = decoded[_kVersionKey];
     final storedAtMs = decoded[_kStoredAtKey];
@@ -132,14 +142,11 @@ class HiveLocalStorage implements LocalStorage {
         // Schema drift: the payload cannot be decoded as T, so evict it
         // instead of re-decoding it on every read.
         (T != dynamic && data is! T)) {
-      return _discard(box, key);
+      return _discard(key, raw);
     }
     if (decoded[_kPinnedKey] == true) _pinnedKeys.add(key);
 
-    final nowMs = _clock.now().millisecondsSinceEpoch;
-
-    // Update in-memory access tracking without re-encoding the full payload to disk
-    _recordAccess(key, nowMs);
+    _recordAccess(key);
 
     return CacheEntry<T>(
       data: data as T,
@@ -147,13 +154,18 @@ class HiveLocalStorage implements LocalStorage {
     );
   }
 
-  /// Deletes the malformed or obsolete entry at [key] and returns null.
-  Future<CacheEntry<T>?> _discard<T>(Box<String> box, String key) async {
-    _accessOrder.remove(key);
-    _pinnedKeys.remove(key);
-    await box.delete(key);
-    return null;
-  }
+  /// Deletes the malformed or obsolete entry at [key] if it still holds
+  /// [expectedRaw], serialized with other box mutations.
+  Future<CacheEntry<T>?> _discard<T>(String key, String expectedRaw) =>
+      _synchronized(() async {
+        if (_disposed) return null;
+        final box = await _getBox();
+        if (box.get(key) != expectedRaw) return null;
+        await box.delete(key);
+        _accessOrder.remove(key);
+        _pinnedKeys.remove(key);
+        return null;
+      });
 
   @override
   Future<void> write<T>(String key, T data, {bool evictable = true}) =>
@@ -161,8 +173,6 @@ class HiveLocalStorage implements LocalStorage {
         final box = await _getBox();
         final nowMs = _clock.now().millisecondsSinceEpoch;
 
-        // If new entry and cache is full, evict the least-recently used
-        // entries until the box is below the cap.
         if (!box.containsKey(key) && box.length >= _maxEntries) {
           await _evictLru(box);
         }
@@ -175,7 +185,7 @@ class HiveLocalStorage implements LocalStorage {
         };
 
         await box.put(key, jsonEncode(envelope));
-        _recordAccess(key, nowMs);
+        _recordAccess(key);
         if (evictable) {
           _pinnedKeys.remove(key);
         } else {
@@ -186,7 +196,7 @@ class HiveLocalStorage implements LocalStorage {
   /// Evicts least-recently-used entries until [box] is below [_maxEntries].
   Future<void> _evictLru(Box<String> box) async {
     while (box.length >= _maxEntries) {
-      final candidateKey = await _nextEvictionCandidate(box);
+      final candidateKey = _nextEvictionCandidate(box);
       if (candidateKey == null) return;
       _accessOrder.remove(candidateKey);
       await box.delete(candidateKey);
@@ -194,29 +204,36 @@ class HiveLocalStorage implements LocalStorage {
   }
 
   /// The least-recently used key present in [box] and not pinned, or null
-  /// when only pinned entries remain. Ghost keys (tracked in memory but
-  /// absent from the box, e.g. after a [clear]) are purged along the way.
-  Future<String?> _nextEvictionCandidate(Box<String> box) async {
-    for (final key in _accessOrder.keys.toList()) {
+  /// when only pinned entries remain. Ghost keys are purged along the way.
+  String? _nextEvictionCandidate(Box<String> box) {
+    final ghosts = <String>[];
+    String? candidate;
+    for (final key in _accessOrder) {
       if (!box.containsKey(key)) {
-        _accessOrder.remove(key);
-        _pinnedKeys.remove(key);
+        ghosts.add(key);
         continue;
       }
-      if (!_isEvictable(box, key)) continue;
-      return key;
+      if (_isEvictable(box, key)) {
+        candidate = key;
+        break;
+      }
     }
-    for (final key in box.keys.map((key) => key.toString())) {
-      // Keys already considered (or purged) in the first pass.
-      if (_accessOrder.containsKey(key)) continue;
-      if (!_isEvictable(box, key)) continue;
-      return key;
+    for (final ghost in ghosts) {
+      _accessOrder.remove(ghost);
+      _pinnedKeys.remove(ghost);
+    }
+    if (candidate != null) return candidate;
+
+    for (final rawKey in box.keys) {
+      final key = rawKey.toString();
+      if (!_accessOrder.contains(key) && _isEvictable(box, key)) {
+        return key;
+      }
     }
     return null;
   }
 
-  /// Whether [key] can be evicted, learning the stored pinned flag on first
-  /// look.
+  /// Whether [key] can be evicted, learning the stored pinned flag on first look.
   bool _isEvictable(Box<String> box, String key) {
     if (_pinnedKeys.contains(key)) return false;
     // After a restart the set is empty: the stored envelope is the source.
@@ -229,26 +246,27 @@ class HiveLocalStorage implements LocalStorage {
   }
 
   @override
-  Future<void> delete(String key) async {
+  Future<void> delete(String key) => _synchronized(() async {
     final box = await _getBox();
     await box.delete(key);
-    // Only after the box operation: a pre-open mutation would be undone by
-    // the keys [_getBox] loads from disk, leaving ghost LRU entries.
     _accessOrder.remove(key);
     _pinnedKeys.remove(key);
-  }
+  });
 
   @override
-  Future<void> clear() async {
+  Future<void> clear() => _synchronized(() async {
     final box = await _getBox();
     await box.clear();
     _accessOrder.clear();
     _pinnedKeys.clear();
-  }
+  });
 
   @override
   Future<int> getByteSize() async {
     final box = await _getBox();
+    if (_disposed || !box.isOpen) {
+      throw StateError('HiveLocalStorage has been disposed');
+    }
     var totalBytes = 0;
     for (final value in box.values) {
       totalBytes += utf8.encode(value).length;
@@ -259,11 +277,9 @@ class HiveLocalStorage implements LocalStorage {
   /// Closes the Hive box so a disposed instance releases its file handle.
   @override
   @disposeMethod
-  Future<void> dispose() async {
-    // Join an in-flight open first, so it cannot register a box after the
-    // close below and leave the file handle held.
+  Future<void> dispose() => _synchronized(() async {
+    _disposed = true;
     final opening = _openingBox;
-    _openingBox = null;
     if (opening != null) {
       try {
         await opening;
@@ -276,5 +292,5 @@ class HiveLocalStorage implements LocalStorage {
     _accessOrder.clear();
     _pinnedKeys.clear();
     if (box != null && box.isOpen) await box.close();
-  }
+  });
 }

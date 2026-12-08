@@ -2,72 +2,53 @@ import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
-/// Root of the pixel sprite assets used by the mock catalog.
 const _spriteRoot =
     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
-
-/// Root of the cry assets used by the mock catalog.
 const _cryRoot =
     'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon';
 
-/// Alternate forms of each mock species, so form lists behave like PokeAPI.
 const _formNamesBySpecies = <String, List<String>>{
-  'bulbasaur': ['bulbasaur'],
-  'ivysaur': ['ivysaur'],
   'venusaur': ['venusaur', 'venusaur-mega'],
-  'charmander': ['charmander'],
-  'pikachu': ['pikachu'],
 };
 
-/// Fixed dev catalog, including one alternate form.
+const _grassAbilities = [
+  PokemonAbility(name: 'overgrow', isHidden: false),
+  PokemonAbility(name: 'chlorophyll', isHidden: true),
+];
+
 final List<Pokemon> _pokemon = [
   _buildPokemon(
     id: 1,
     name: 'bulbasaur',
-    speciesName: 'bulbasaur',
     type1: PokemonType.grass,
     type2: PokemonType.poison,
     height: 7,
     weight: 69,
     stats: const [45, 49, 49, 65, 65, 45],
     baseExperience: 64,
-    gameIndices: const ['red', 'blue'],
-    abilities: const [
-      PokemonAbility(name: 'overgrow', isHidden: false),
-      PokemonAbility(name: 'chlorophyll', isHidden: true),
-    ],
+    abilities: _grassAbilities,
   ),
   _buildPokemon(
     id: 2,
     name: 'ivysaur',
-    speciesName: 'ivysaur',
     type1: PokemonType.grass,
     type2: PokemonType.poison,
     height: 10,
     weight: 130,
     stats: const [60, 62, 63, 80, 80, 60],
     baseExperience: 142,
-    gameIndices: const ['red', 'blue'],
-    abilities: const [
-      PokemonAbility(name: 'overgrow', isHidden: false),
-      PokemonAbility(name: 'chlorophyll', isHidden: true),
-    ],
+    abilities: _grassAbilities,
   ),
   _buildPokemon(
     id: 3,
     name: 'venusaur',
-    speciesName: 'venusaur',
     type1: PokemonType.grass,
     type2: PokemonType.poison,
     height: 20,
     weight: 1000,
     stats: const [80, 82, 83, 100, 100, 80],
     baseExperience: 236,
-    gameIndices: const ['red', 'blue'],
-    abilities: const [
-      PokemonAbility(name: 'overgrow', isHidden: false),
-      PokemonAbility(name: 'chlorophyll', isHidden: true),
-    ],
+    abilities: _grassAbilities,
   ),
   _buildPokemon(
     id: 10033,
@@ -80,30 +61,27 @@ final List<Pokemon> _pokemon = [
     weight: 1555,
     stats: const [80, 100, 123, 122, 120, 80],
     baseExperience: 281,
+    gameIndices: const [],
     abilities: const [PokemonAbility(name: 'thick-fat', isHidden: false)],
   ),
   _buildPokemon(
     id: 4,
     name: 'charmander',
-    speciesName: 'charmander',
     type1: PokemonType.fire,
     height: 6,
     weight: 85,
     stats: const [39, 52, 43, 60, 50, 65],
     baseExperience: 62,
-    gameIndices: const ['red', 'blue'],
     abilities: const [PokemonAbility(name: 'blaze', isHidden: false)],
   ),
   _buildPokemon(
     id: 25,
     name: 'pikachu',
-    speciesName: 'pikachu',
     type1: PokemonType.electric,
     height: 4,
     weight: 60,
     stats: const [35, 55, 40, 50, 50, 90],
     baseExperience: 112,
-    gameIndices: const ['red', 'blue'],
     abilities: const [
       PokemonAbility(name: 'static', isHidden: false),
       PokemonAbility(name: 'lightning-rod', isHidden: true),
@@ -111,126 +89,60 @@ final List<Pokemon> _pokemon = [
   ),
 ];
 
-/// Abilities returned by [MockPokemonRepository.getAbilityDetail].
-const _abilities = <String, AbilityDetail>{
-  'overgrow': AbilityDetail(
-    id: 65,
-    name: 'overgrow',
-    flavorTexts: {
-      'en': 'Ups GRASS moves in a pinch.',
-      'it': 'Potenzia le mosse di tipo Erba in situazioni critiche.',
-    },
-    effects: {
-      'en':
-          'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× as much regular damage.',
-      'it':
-          'Quando i PS sono a 1/3 o meno, la potenza delle mosse di tipo Erba aumenta del 50%.',
-    },
-    shortEffects: {
-      'en':
-          'Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less.',
-      'it': 'Potenzia le mosse di tipo Erba quando i PS scendono sotto 1/3.',
-    },
+final List<AbilityDetail> _abilities = [
+  _ability(
+    65,
+    'overgrow',
+    'Powers up Grass-type moves when HP is low.',
+    'Potenzia le mosse di tipo Erba quando i PS sono bassi.',
   ),
-  'chlorophyll': AbilityDetail(
-    id: 34,
-    name: 'chlorophyll',
-    flavorTexts: {
-      'en': 'Boosts the Pokémon’s Speed stat in harsh sunlight.',
-      'it': 'Aumenta la Velocità sotto il sole intenso.',
-    },
-    effects: {
-      'en': 'Doubles the Pokémon’s Speed stat in harsh sunlight.',
-      'it': 'Raddoppia la Velocità sotto il sole intenso.',
-    },
-    shortEffects: {
-      'en': 'Doubles Speed in harsh sunlight.',
-      'it': 'Raddoppia la Velocità sotto il sole intenso.',
-    },
+  _ability(
+    34,
+    'chlorophyll',
+    'Boosts Speed in harsh sunlight.',
+    'Aumenta la Velocità sotto il sole intenso.',
   ),
-  'blaze': AbilityDetail(
-    id: 66,
-    name: 'blaze',
-    flavorTexts: {
-      'en': 'Powers up Fire-type moves in a pinch.',
-      'it': 'Potenzia le mosse di tipo Fuoco in situazioni critiche.',
-    },
-    effects: {
-      'en':
-          'When this Pokémon has 1/3 or less of its HP remaining, its Fire-type moves inflict 1.5× as much regular damage.',
-      'it':
-          'Quando i PS sono a 1/3 o meno, la potenza delle mosse di tipo Fuoco aumenta del 50%.',
-    },
-    shortEffects: {
-      'en': 'Powers up Fire moves in a pinch.',
-      'it': 'Potenzia le mosse di tipo Fuoco in situazioni critiche.',
-    },
+  _ability(
+    66,
+    'blaze',
+    'Powers up Fire-type moves when HP is low.',
+    'Potenzia le mosse di tipo Fuoco quando i PS sono bassi.',
   ),
-  'static': AbilityDetail(
-    id: 9,
-    name: 'static',
-    flavorTexts: {
-      'en': 'Contact with the Pokémon may cause paralysis.',
-      'it': 'Il contatto con il Pokémon può causare paralisi.',
-    },
-    effects: {
-      'en':
-          'When a Pokémon makes contact with this Pokémon, it has a 30% chance of being paralyzed.',
-      'it':
-          'Se un Pokémon entra in contatto, ha il 30% di probabilità di rimanere paralizzato.',
-    },
-    shortEffects: {
-      'en': 'May paralyze on contact.',
-      'it': 'Può paralizzare al contatto.',
-    },
+  _ability(
+    9,
+    'static',
+    'Contact with the Pokémon may cause paralysis.',
+    'Il contatto con il Pokémon può causare paralisi.',
   ),
-  'lightning-rod': AbilityDetail(
-    id: 31,
-    name: 'lightning-rod',
-    flavorTexts: {
-      'en': 'Draws in all Electric-type moves to boost Special Attack.',
-      'it': 'Attira le mosse di tipo Elettro e ne aumenta l’Attacco Speciale.',
-    },
-    effects: {
-      'en':
-          'All Electric-type moves target this Pokémon and boost its Special Attack instead of dealing damage.',
-      'it':
-          'Tutte le mosse di tipo Elettro colpiscono questo Pokémon e ne aumentano l’Attacco Speciale.',
-    },
-    shortEffects: {
-      'en': 'Draws Electric moves and boosts Special Attack.',
-      'it': 'Attira le mosse Elettro e aumenta l’Attacco Speciale.',
-    },
+  _ability(
+    31,
+    'lightning-rod',
+    'Draws in Electric-type moves to boost Special Attack.',
+    'Attira le mosse di tipo Elettro e aumenta l’Attacco Speciale.',
   ),
-  'thick-fat': AbilityDetail(
-    id: 47,
-    name: 'thick-fat',
-    flavorTexts: {
-      'en': 'Reduces damage from Fire and Ice-type moves.',
-      'it': 'Riduce i danni delle mosse di tipo Fuoco e Ghiaccio.',
-    },
-    effects: {
-      'en':
-          'Halves the damage from Fire-type and Ice-type moves against this Pokémon.',
-      'it':
-          'Dimezza i danni delle mosse di tipo Fuoco e Ghiaccio subiti da questo Pokémon.',
-    },
-    shortEffects: {
-      'en': 'Halves Fire and Ice damage.',
-      'it': 'Dimezza i danni di Fuoco e Ghiaccio.',
-    },
+  _ability(
+    47,
+    'thick-fat',
+    'Halves damage from Fire-type and Ice-type moves.',
+    'Dimezza i danni delle mosse di tipo Fuoco e Ghiaccio.',
   ),
-};
+];
 
-/// A repository for the `dev` flavor backed by a small fixed catalog.
+AbilityDetail _ability(int id, String name, String en, String it) {
+  final text = {'en': en, 'it': it};
+  return AbilityDetail(
+    id: id,
+    name: name,
+    flavorTexts: text,
+    effects: text,
+    shortEffects: text,
+  );
+}
+
+/// Dev-flavor repository backed by a small fixed catalog.
 ///
-/// It mirrors [PokemonRepositoryImpl] where the UI can observe it: names are
-/// validated, requests resolve against the catalog (including one alternate
-/// form), abilities are looked up by name or URL, the index is enriched like
-/// the live one, and [getCacheSize] follows [clearCache].
-///
-/// Species and evolution-chain payloads are fixed fixtures, so they are not
-/// resolved per Pokémon like the live repository does.
+/// Mirrors [PokemonRepositoryImpl] for lookups, alternate forms, enriched index
+/// and cache size; species and evolution chains return fixed fixtures.
 @LazySingleton(as: IPokemonRepository, env: [Environment.dev])
 class MockPokemonRepository implements IPokemonRepository {
   int _cacheSizeBytes = 512 * 1024;
@@ -279,148 +191,134 @@ class MockPokemonRepository implements IPokemonRepository {
   @override
   Future<Either<PokemonFailure, List<PokemonEncounter>>> getEncounters(
     String url,
-  ) async {
-    return const Right([
-      PokemonEncounter(
-        rawLocationAreaName: 'kanto-route-1-area',
-        versions: ['red', 'blue'],
-      ),
-    ]);
-  }
+  ) async => const Right([
+    PokemonEncounter(
+      rawLocationAreaName: 'kanto-route-1-area',
+      versions: ['red', 'blue'],
+    ),
+  ]);
 
   @override
   Future<Either<PokemonFailure, PokemonIndex>> getPokemonIndex({
     bool forceRefresh = false,
-  }) async {
-    return Right((
-      isStale: false,
-      entries: PokemonFormClassifier.enrichEntries([
-        for (final pokemon in _pokemon)
-          PokemonIndexEntry(
-            id: pokemon.id,
-            name: pokemon.name,
-            detailUrl: PokeApiUrlHelper.pokemonUrl(pokemon.name),
-            types: [
-              if (pokemon.type1 != null) pokemon.type1!,
-              if (pokemon.type2 != null) pokemon.type2!,
-            ],
-          ),
-      ]),
-    ));
-  }
+  }) async => Right((
+    isStale: false,
+    entries: PokemonFormClassifier.enrichEntries([
+      for (final pokemon in _pokemon)
+        PokemonIndexEntry(
+          id: pokemon.id,
+          name: pokemon.name,
+          detailUrl: PokeApiUrlHelper.pokemonUrl(pokemon.name),
+          types: [
+            if (pokemon.type1 != null) pokemon.type1!,
+            if (pokemon.type2 != null) pokemon.type2!,
+          ],
+        ),
+    ]),
+  ));
 
   @override
   Future<Either<PokemonFailure, Set<int>>> getPokemonIdsForType(
     PokemonType type,
-  ) async {
-    return Right({
-      for (final pokemon in _pokemon)
-        if (pokemon.type1 == type || pokemon.type2 == type) pokemon.id,
-    });
-  }
+  ) async => Right({
+    for (final pokemon in _pokemon)
+      if (pokemon.type1 == type || pokemon.type2 == type) pokemon.id,
+  });
 
   @override
-  Future<Either<PokemonFailure, MoveDetail>> getMoveDetail(String name) async {
-    return Right(
-      MoveDetail(
-        id: 1,
-        name: name,
-        accuracy: 100,
-        power: 40,
-        pp: 35,
-        type: PokemonType.normal,
-        damageClass: DamageClass.physical,
-        flavorTexts: const {
-          'en': 'Pounds with forelegs or tail.',
-          'it': 'Colpisce il bersaglio con la coda o le zampe anteriori.',
-        },
-      ),
-    );
-  }
+  Future<Either<PokemonFailure, MoveDetail>> getMoveDetail(String name) async =>
+      Right(
+        MoveDetail(
+          id: 1,
+          name: name,
+          accuracy: 100,
+          power: 40,
+          pp: 35,
+          type: PokemonType.normal,
+          damageClass: DamageClass.physical,
+          flavorTexts: const {
+            'en': 'Pounds with forelegs or tail.',
+            'it': 'Colpisce il bersaglio con la coda o le zampe anteriori.',
+          },
+        ),
+      );
 
   @override
   Future<Either<PokemonFailure, PokemonSpecies>> getPokemonSpecies(
     String url,
-  ) async {
-    return const Right(
-      PokemonSpecies(
-        id: 1,
-        name: 'bulbasaur',
-        flavorTexts: [
-          PokemonSpeciesFlavorText(
-            text:
-                'A strange seed was planted on its back at birth. The plant sprouts and grows with this POKéMON.',
-            language: 'en',
-            version: 'red',
-          ),
-          PokemonSpeciesFlavorText(
-            text:
-                'Alla nascita gli è stato piantato un seme strano sul dorso. Il seme cresce insieme al corpo.',
-            language: 'it',
-            version: 'sword',
-          ),
-        ],
-        genera: {'en': 'Seed Pokémon', 'it': 'Pokémon Seme'},
-        generation: 'generation-i',
-        habitat: 'grassland',
-        captureRate: 45,
-        baseHappiness: 50,
-        evolutionChainUrl: 'https://pokeapi.co/api/v2/evolution-chain/1/',
-      ),
-    );
-  }
+  ) async => const Right(
+    PokemonSpecies(
+      id: 1,
+      name: 'bulbasaur',
+      flavorTexts: [
+        PokemonSpeciesFlavorText(
+          text:
+              'A strange seed was planted on its back at birth. The plant sprouts and grows with this Pokémon.',
+          language: 'en',
+          version: 'red',
+        ),
+        PokemonSpeciesFlavorText(
+          text:
+              'Alla nascita gli è stato piantato un seme strano sul dorso. Il seme cresce insieme al corpo.',
+          language: 'it',
+          version: 'sword',
+        ),
+      ],
+      genera: {'en': 'Seed Pokémon', 'it': 'Pokémon Seme'},
+      generation: 'generation-i',
+      habitat: 'grassland',
+      captureRate: 45,
+      baseHappiness: 50,
+      evolutionChainUrl: 'https://pokeapi.co/api/v2/evolution-chain/1/',
+    ),
+  );
 
   @override
   Future<Either<PokemonFailure, EvolutionChain>> getEvolutionChain(
     String url,
-  ) async {
-    return const Right(
-      EvolutionChain(
-        id: 1,
-        root: EvolutionNode(
-          speciesId: 1,
-          speciesName: 'bulbasaur',
-          spriteUrl:
-              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png',
-          evolvesTo: [
-            EvolutionNode(
-              speciesId: 2,
-              speciesName: 'ivysaur',
-              spriteUrl:
-                  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/2.png',
-              triggers: [
-                EvolutionTriggerDetail(
-                  triggerType: EvolutionTriggerType.levelUp,
-                  minLevel: 16,
-                ),
-              ],
-              evolvesTo: [
-                EvolutionNode(
-                  speciesId: 3,
-                  speciesName: 'venusaur',
-                  spriteUrl:
-                      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/3.png',
-                  triggers: [
-                    EvolutionTriggerDetail(
-                      triggerType: EvolutionTriggerType.levelUp,
-                      minLevel: 32,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
+  ) async => Right(
+    EvolutionChain(
+      id: 1,
+      root: EvolutionNode(
+        speciesId: 1,
+        speciesName: 'bulbasaur',
+        spriteUrl: PokeApiUrlHelper.officialArtworkUrl(1),
+        evolvesTo: [
+          EvolutionNode(
+            speciesId: 2,
+            speciesName: 'ivysaur',
+            spriteUrl: PokeApiUrlHelper.officialArtworkUrl(2),
+            triggers: const [
+              EvolutionTriggerDetail(
+                triggerType: EvolutionTriggerType.levelUp,
+                minLevel: 16,
+              ),
+            ],
+            evolvesTo: [
+              EvolutionNode(
+                speciesId: 3,
+                speciesName: 'venusaur',
+                spriteUrl: PokeApiUrlHelper.officialArtworkUrl(3),
+                triggers: const [
+                  EvolutionTriggerDetail(
+                    triggerType: EvolutionTriggerType.levelUp,
+                    minLevel: 32,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 
   @override
   Future<Either<PokemonFailure, AbilityDetail>> getAbilityDetail(
     String name,
   ) async {
     final canonical = _canonicalFromUrl(name);
-    for (final ability in _abilities.values) {
+    for (final ability in _abilities) {
       if (ability.name == canonical || ability.id.toString() == canonical) {
         return right(ability);
       }
@@ -435,11 +333,9 @@ class MockPokemonRepository implements IPokemonRepository {
   }
 
   @override
-  Future<Either<PokemonFailure, int>> getCacheSize() async {
-    return Right(_cacheSizeBytes);
-  }
+  Future<Either<PokemonFailure, int>> getCacheSize() async =>
+      Right(_cacheSizeBytes);
 
-  /// The catalog entry whose name or numeric id matches [canonical].
   static Pokemon? _find(String canonical) {
     for (final pokemon in _pokemon) {
       if (pokemon.name == canonical || pokemon.id.toString() == canonical) {
@@ -449,7 +345,6 @@ class MockPokemonRepository implements IPokemonRepository {
     return null;
   }
 
-  /// Last path segment of [url], so both `overgrow` and `/ability/65/` work.
   static String _canonicalFromUrl(String url) {
     final trimmed = url.endsWith('/') ? url.substring(0, url.length - 1) : url;
     final lastSlash = trimmed.lastIndexOf('/');
@@ -457,11 +352,10 @@ class MockPokemonRepository implements IPokemonRepository {
   }
 }
 
-/// Builds a catalog entry with the same derived URLs as the live repository.
 Pokemon _buildPokemon({
   required int id,
   required String name,
-  required String speciesName,
+  String? speciesName,
   int? speciesId,
   required PokemonType type1,
   PokemonType? type2,
@@ -470,9 +364,10 @@ Pokemon _buildPokemon({
   required List<int> stats,
   required int baseExperience,
   List<PokemonAbility> abilities = const [],
-  List<String> gameIndices = const [],
+  List<String> gameIndices = const ['red', 'blue'],
 }) {
-  final formNames = _formNamesBySpecies[speciesName] ?? [name];
+  final species = speciesName ?? name;
+  final formNames = _formNamesBySpecies[species] ?? [name];
   final artworkDefault = PokeApiUrlHelper.officialArtworkUrl(id);
   return Pokemon(
     id: id,
@@ -485,7 +380,7 @@ Pokemon _buildPokemon({
     cry: '$_cryRoot/latest/$id.ogg',
     stats: stats,
     baseExperience: baseExperience,
-    isDefault: name == speciesName,
+    isDefault: name == species,
     locationAreaEncounters: PokeApiUrlHelper.pokemonUrl('$id/encounters'),
     cryLegacy: '$_cryRoot/legacy/$id.ogg',
     forms: [
@@ -498,7 +393,7 @@ Pokemon _buildPokemon({
         ),
     ],
     gameIndices: gameIndices,
-    speciesName: speciesName,
+    speciesName: species,
     speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/${speciesId ?? id}/',
     sprites: PokemonSprites(
       frontDefault: '$_spriteRoot/$id.png',

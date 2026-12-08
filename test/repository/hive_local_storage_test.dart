@@ -348,4 +348,16 @@ void main() {
     final box = await Hive.openBox<String>('data_cache');
     expect(box.length, lessThanOrEqualTo(3));
   });
+
+  test(
+    'dispose serializes with queued writes and prevents reopening',
+    () async {
+      final write = storage.write('k1', 'v1');
+      final dispose = storage.dispose();
+      await Future.wait([write, dispose]);
+
+      expect(() => storage.write('k2', 'v2'), throwsStateError);
+      expect(() => storage.readEntry<String>('k1'), throwsStateError);
+    },
+  );
 }

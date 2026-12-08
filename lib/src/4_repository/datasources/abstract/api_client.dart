@@ -26,15 +26,13 @@ class EmptyResponseException implements Exception {
 
 /// A transport-agnostic error raised when an [ApiClient] request fails.
 ///
-/// Preserves transport diagnostics including [statusCode], timeout flags and
-/// connection errors.
+/// Preserves transport diagnostics including [statusCode], [isTimeout] and
+/// [isConnectionError].
 class ApiException implements Exception {
   ApiException({
     this.statusCode,
     required this.message,
-    this.isConnectionTimeout = false,
-    this.isReceiveTimeout = false,
-    this.isSendTimeout = false,
+    this.isTimeout = false,
     this.isConnectionError = false,
   });
 
@@ -44,21 +42,11 @@ class ApiException implements Exception {
   /// Diagnostic failure description.
   final String message;
 
-  /// True if the connection could not be established before the timeout.
-  final bool isConnectionTimeout;
-
-  /// True if receiving data exceeded the timeout duration.
-  final bool isReceiveTimeout;
-
-  /// True if sending data exceeded the timeout duration.
-  final bool isSendTimeout;
+  /// True if the request exceeded a connection, send or receive timeout.
+  final bool isTimeout;
 
   /// True if there was a low-level network/socket connectivity failure.
   final bool isConnectionError;
-
-  /// True if any timeout occurred during the request.
-  bool get isTimeout =>
-      isConnectionTimeout || isReceiveTimeout || isSendTimeout;
 
   @override
   String toString() =>

@@ -237,4 +237,8 @@ class TeamsCubit extends HydratedCubit<TeamsState> {
   Map<String, dynamic> toJson(TeamsState state) => {
     'teams': state.teams.map((team) => team.toJson()).toList(),
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

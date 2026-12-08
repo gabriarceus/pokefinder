@@ -60,4 +60,8 @@ class LanguageCubit extends HydratedCubit<LanguageState> {
   Map<String, dynamic> toJson(LanguageState state) => {
     _languageKey: state.languageId,
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

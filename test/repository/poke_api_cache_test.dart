@@ -573,6 +573,38 @@ void main() {
       expect(calls, 1);
     });
 
+    test(
+      'does not resurrect a pre-clear stale entry on network failure',
+      () async {
+        final expiredAt = simulatedNow.subtract(const Duration(hours: 25));
+        var cleared = false;
+        when(
+          () => localStorage.readEntry<Map<String, dynamic>>(_endpoint),
+        ).thenAnswer(
+          (_) async => cleared
+              ? null
+              : CacheEntry<Map<String, dynamic>>(
+                  data: _cachedPayload,
+                  storedAt: expiredAt,
+                ),
+        );
+        when(() => localStorage.clear()).thenAnswer((_) async {
+          cleared = true;
+        });
+        final network = Completer<Map<String, dynamic>>();
+        when(
+          () => apiClient.get<Map<String, dynamic>>(_endpoint),
+        ).thenAnswer((_) => network.future);
+
+        final request = cache.get<Map<String, dynamic>>(_endpoint);
+        await pumpEventQueue();
+        await cache.clear();
+        network.completeError(const SocketException('offline'));
+
+        await expectLater(request, throwsA(isA<SocketException>()));
+      },
+    );
+
     test('does not share a request across payload types', () async {
       when(
         () => localStorage.readEntry<List<dynamic>>(_endpoint),

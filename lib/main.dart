@@ -73,22 +73,16 @@ Future<void> bootstrap({
 /// bootstrap is still diagnosable from the console.
 void _logStartupError(Object error, StackTrace stackTrace) {
   if (!kDebugMode) return;
-  // Dependency setup may have failed before the logger was registered, so
-  // fall back to a standalone logger instead of dropping the error.
-  final logger = getIt.isRegistered<EnLogger>()
-      ? getIt<EnLogger>()
-      : (EnLogger(
-          defaultPrefixFormat: const PrefixFormat(
-            startFormat: '[',
-            endFormat: ']',
-          ),
-        )..addHandler(DevLogHandler()));
-  logger.error(
-    'Startup failed',
-    prefix: _kStartupPrefix,
-    error: error,
-    stackTrace: stackTrace,
-  );
+  if (getIt.isRegistered<EnLogger>()) {
+    getIt<EnLogger>().error(
+      'Startup failed',
+      prefix: _kStartupPrefix,
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return;
+  }
+  debugPrint('[$_kStartupPrefix] Startup failed: $error\n$stackTrace');
 }
 
 /// The main app root widget.

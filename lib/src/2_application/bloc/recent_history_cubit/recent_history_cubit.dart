@@ -174,4 +174,8 @@ class RecentHistoryCubit extends HydratedCubit<RecentHistoryState> {
     'recentSearches': state.recentSearches,
     'isHistoryEnabled': state.isHistoryEnabled,
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

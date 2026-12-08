@@ -27,22 +27,27 @@ class DioApiClient implements ApiClient {
         throw wrapped;
       }
 
-      final isConnTimeout = e.type == DioExceptionType.connectionTimeout;
-      final isRecvTimeout = e.type == DioExceptionType.receiveTimeout;
-      final isSndTimeout = e.type == DioExceptionType.sendTimeout;
-      final isConnError =
+      final isTimeout =
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout;
+      final isConnectionError =
           e.type == DioExceptionType.connectionError ||
           wrapped is SocketException;
-
-      final message = _sanitizeErrorMessage(e);
+      final statusCode = e.response?.statusCode;
+      final message = isTimeout
+          ? 'Request timed out'
+          : isConnectionError
+          ? 'Network connection unavailable'
+          : statusCode != null
+          ? 'HTTP $statusCode'
+          : 'Network request failed';
 
       throw ApiException(
         message: message,
-        statusCode: e.response?.statusCode,
-        isConnectionTimeout: isConnTimeout,
-        isReceiveTimeout: isRecvTimeout,
-        isSendTimeout: isSndTimeout,
-        isConnectionError: isConnError,
+        statusCode: statusCode,
+        isTimeout: isTimeout,
+        isConnectionError: isConnectionError,
       );
     } catch (e) {
       if (e is ApiException ||
@@ -59,20 +64,4 @@ class DioApiClient implements ApiClient {
   @override
   @disposeMethod
   Future<void> dispose() async => _dio.close(force: true);
-
-  String _sanitizeErrorMessage(DioException e) {
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.sendTimeout) {
-      return 'Request timed out';
-    }
-    if (e.type == DioExceptionType.connectionError ||
-        e.error is SocketException) {
-      return 'Network connection unavailable';
-    }
-    if (e.response?.statusCode != null) {
-      return 'HTTP ${e.response!.statusCode}';
-    }
-    return 'Network request failed';
-  }
 }

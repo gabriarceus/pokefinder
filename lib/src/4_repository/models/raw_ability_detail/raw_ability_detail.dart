@@ -1,5 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:pokefinder/src/4_repository/models/raw_pokemon/attributes/attributes.dart';
+import 'package:pokefinder/src/4_repository/models/raw_pokemon/raw_pokemon_attributes.dart';
 
 part 'raw_ability_detail.g.dart';
 
@@ -19,7 +19,7 @@ class RawAbilityDetail {
   final List<RawAbilityEffectEntry> effectEntries;
 
   @JsonKey(name: 'flavor_text_entries')
-  final List<RawAbilityFlavorTextEntry> flavorTextEntries;
+  final List<RawFlavorTextEntry> flavorTextEntries;
 
   factory RawAbilityDetail.fromJson(Map<String, dynamic> json) =>
       _$RawAbilityDetailFromJson(json);
@@ -42,20 +42,4 @@ class RawAbilityEffectEntry {
 
   factory RawAbilityEffectEntry.fromJson(Map<String, dynamic> json) =>
       _$RawAbilityEffectEntryFromJson(json);
-}
-
-@JsonSerializable(createToJson: false)
-class RawAbilityFlavorTextEntry {
-  const RawAbilityFlavorTextEntry({
-    required this.flavorText,
-    required this.language,
-  });
-
-  @JsonKey(name: 'flavor_text')
-  final String flavorText;
-
-  final NamedAPIResource language;
-
-  factory RawAbilityFlavorTextEntry.fromJson(Map<String, dynamic> json) =>
-      _$RawAbilityFlavorTextEntryFromJson(json);
 }

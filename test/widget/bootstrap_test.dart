@@ -206,6 +206,26 @@ void main() {
         expect(messages, contains('PreferencesCubit reported an error'));
       },
     );
+
+    test('getIt.reset closes all registered lazySingleton cubits', () async {
+      ensureHydratedStorage();
+      await configureDependencies(Environment.dev);
+
+      final cubits = <BlocBase<Object?>>[
+        getIt<LanguageCubit>(),
+        getIt<FavoritesCubit>(),
+        getIt<RecentHistoryCubit>(),
+        getIt<TeamsCubit>(),
+        getIt<ComparisonCubit>(),
+        getIt<PreferencesCubit>(),
+      ];
+
+      await getIt.reset();
+
+      for (final cubit in cubits) {
+        expect(cubit.isClosed, isTrue, reason: '${cubit.runtimeType}');
+      }
+    });
   });
 }
 

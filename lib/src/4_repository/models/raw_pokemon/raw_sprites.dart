@@ -1,6 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 
-part 'sprites.g.dart';
+part 'raw_sprites.g.dart';
 
 @JsonSerializable(createToJson: false)
 class Sprites {

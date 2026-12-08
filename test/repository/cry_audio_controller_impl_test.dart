@@ -341,6 +341,71 @@ void main() {
     });
 
     test(
+      'toggle during an in-flight reload of a completed cry does not wedge loading',
+      () async {
+        final stopCompleter = Completer<void>();
+        when(() => player.stop()).thenAnswer((_) => stopCompleter.future);
+        when(
+          () => player.setAudioSource(any(), preload: any(named: 'preload')),
+        ).thenAnswer((_) async => const Duration(seconds: 1));
+
+        // Seed _currentUrl with a previously completed cry, then mark it unavailable.
+        await controller.play(testUrl);
+        when(
+          () => player.playerState,
+        ).thenReturn(PlayerState(false, ProcessingState.completed));
+        when(
+          () => player.processingState,
+        ).thenReturn(ProcessingState.completed);
+        errorController.add(PlayerException(1, 'Temporary error', null));
+        await pumpEventQueue();
+
+        // Call 1 begins reloading and suspends in stop() while state is still completed.
+        final firstToggle = controller.toggle(testUrl);
+        await pumpEventQueue();
+        expect(controller.state.loading, isTrue);
+
+        // Call 2 toggles the same URL before Call 1 finishes stop().
+        final secondToggle = controller.toggle(testUrl);
+        stopCompleter.complete();
+        await Future.wait([firstToggle, secondToggle]);
+
+        expect(controller.state.loading, isFalse);
+      },
+    );
+
+    test(
+      'slow timeout stop does not poison a newer load with unavailable',
+      () async {
+        final stopCompleter = Completer<void>();
+        var loadCalls = 0;
+        when(
+          () => player.setAudioSource(any(), preload: any(named: 'preload')),
+        ).thenAnswer((_) {
+          loadCalls++;
+          if (loadCalls == 1) {
+            return Future<Duration?>.error(TimeoutException('timeout'));
+          }
+          return Future<Duration?>.value(const Duration(seconds: 1));
+        });
+        when(() => player.stop()).thenAnswer((_) => stopCompleter.future);
+
+        final first = controller.play(testUrl);
+        await pumpEventQueue();
+
+        // Start a newer load while the first timeout's stop() is still pending.
+        when(() => player.processingState).thenReturn(ProcessingState.idle);
+        final second = controller.play('https://example.com/other.ogg');
+        stopCompleter.complete();
+        await Future.wait([first, second]);
+
+        expect(controller.state.unavailable, isFalse);
+        expect(controller.state.loading, isFalse);
+        verify(() => player.play()).called(1);
+      },
+    );
+
+    test(
       'dispose cancels subscriptions, closes stream, and disposes player',
       () async {
         await controller.dispose();

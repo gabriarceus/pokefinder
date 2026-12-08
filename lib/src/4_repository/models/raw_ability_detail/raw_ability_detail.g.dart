@@ -21,9 +21,7 @@ RawAbilityDetail _$RawAbilityDetailFromJson(Map<String, dynamic> json) =>
       flavorTextEntries:
           (json['flavor_text_entries'] as List<dynamic>?)
               ?.map(
-                (e) => RawAbilityFlavorTextEntry.fromJson(
-                  e as Map<String, dynamic>,
-                ),
+                (e) => RawFlavorTextEntry.fromJson(e as Map<String, dynamic>),
               )
               .toList() ??
           const [],
@@ -34,12 +32,5 @@ RawAbilityEffectEntry _$RawAbilityEffectEntryFromJson(
 ) => RawAbilityEffectEntry(
   effect: json['effect'] as String,
   shortEffect: json['short_effect'] as String,
-  language: NamedAPIResource.fromJson(json['language'] as Map<String, dynamic>),
-);
-
-RawAbilityFlavorTextEntry _$RawAbilityFlavorTextEntryFromJson(
-  Map<String, dynamic> json,
-) => RawAbilityFlavorTextEntry(
-  flavorText: json['flavor_text'] as String,
   language: NamedAPIResource.fromJson(json['language'] as Map<String, dynamic>),
 );

@@ -40,13 +40,7 @@ void main() {
       expect(
         () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
-          isA<ApiException>()
-              .having(
-                (e) => e.isConnectionTimeout,
-                'isConnectionTimeout',
-                isTrue,
-              )
-              .having((e) => e.isTimeout, 'isTimeout', isTrue),
+          isA<ApiException>().having((e) => e.isTimeout, 'isTimeout', isTrue),
         ),
       );
     });
@@ -63,9 +57,7 @@ void main() {
       expect(
         () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
-          isA<ApiException>()
-              .having((e) => e.isReceiveTimeout, 'isReceiveTimeout', isTrue)
-              .having((e) => e.isTimeout, 'isTimeout', isTrue),
+          isA<ApiException>().having((e) => e.isTimeout, 'isTimeout', isTrue),
         ),
       );
     });

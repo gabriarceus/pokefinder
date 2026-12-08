@@ -33,9 +33,13 @@ class PokeApiCache {
   /// Network requests currently running, keyed by URL and payload type.
   final Map<String, Future<Object?>> _inFlight = {};
 
-  /// Epoch of the most recent persisted write per `url#type` key, so a slow
-  /// pre-clear write never evicts a newer post-clear entry for the same URL.
-  final Map<String, int> _persistedEpochs = {};
+  /// URLs persisted during the current [_epoch], so a slow pre-clear write
+  /// never deletes a newer post-clear entry for the same URL.
+  final Set<String> _writtenInCurrentEpoch = {};
+
+  /// Count of in-flight writes per URL started during the current [_epoch],
+  /// so a pre-clear write cannot queue a delete behind a pending post-clear write.
+  final Map<String, int> _activeWritesInCurrentEpoch = {};
 
   /// Returns the JSON payload for [url].
   ///
@@ -49,12 +53,8 @@ class PokeApiCache {
     bool forceRefresh = false,
     bool evictable = true,
   }) async {
-    // Captured before the first await, so a clear() racing with the cache
-    // lookup still invalidates this request's write.
     final epoch = _epoch;
 
-    // A forced refresh discards the cached entry, so decoding it up front
-    // would only pay for the stale-if-error fallback below.
     CacheEntry<T>? entry;
     if (!forceRefresh) {
       entry = await _readEntry<T>(url);
@@ -67,7 +67,9 @@ class PokeApiCache {
       final data = await _fetchShared<T>(url, epoch, evictable: evictable);
       return (data: data, isStale: false);
     } catch (error) {
-      final fallback = entry ?? await _readEntry<T>(url);
+      final fallback = epoch != _epoch
+          ? null
+          : (entry ?? await _readEntry<T>(url));
       if (fallback == null) rethrow;
       _logger.warning(
         'Request failed for $url ($error), serving the cached copy',
@@ -79,22 +81,16 @@ class PokeApiCache {
 
   /// Removes every cached payload.
   Future<void> clear() async {
-    // Bumping first: a request already in flight sees a different epoch and
-    // drops its write instead of resurrecting what was just cleared.
     _epoch++;
-    // Post-clear callers must start their own requests instead of joining a
-    // pre-clear future whose write is about to be discarded.
     _inFlight.clear();
+    _writtenInCurrentEpoch.clear();
+    _activeWritesInCurrentEpoch.clear();
     await _localStorage.clear();
   }
 
   /// Returns the approximate size of the cached payloads, in bytes.
   Future<int> size() => _localStorage.getByteSize();
 
-  /// Reads the cached entry for [url], or null when the read fails.
-  ///
-  /// A storage failure only costs a cache hit: it must never abort an online
-  /// fetch nor mask the network error of a failing [forceRefresh].
   Future<CacheEntry<T>?> _readEntry<T>(String url) async {
     try {
       return await _localStorage.readEntry<T>(url);
@@ -125,7 +121,6 @@ class PokeApiCache {
       await _persist(url, data, epoch, evictable: evictable);
       return data;
     } finally {
-      // Only clear our own slot: a clear() may have replaced it meanwhile.
       _inFlight.removeWhere(
         (slot, inFlight) => slot == key && identical(inFlight, request),
       );
@@ -146,21 +141,29 @@ class PokeApiCache {
       );
       return;
     }
-    final slot = '$url#$T';
+    var wrote = false;
+    _activeWritesInCurrentEpoch[url] =
+        (_activeWritesInCurrentEpoch[url] ?? 0) + 1;
     try {
       await _localStorage.write<T>(url, data, evictable: evictable);
-      final latest = _persistedEpochs[slot];
-      if (latest == null || epoch > latest) _persistedEpochs[slot] = epoch;
+      wrote = true;
+      if (epoch == _epoch) _writtenInCurrentEpoch.add(url);
     } catch (error) {
-      // A failed write only costs a later refetch; the caller still gets data.
       _logger.error('Failed to cache $url: $error', prefix: _prefix);
+    } finally {
+      if (epoch == _epoch) {
+        final remaining = (_activeWritesInCurrentEpoch[url] ?? 1) - 1;
+        if (remaining <= 0) {
+          _activeWritesInCurrentEpoch.remove(url);
+        } else {
+          _activeWritesInCurrentEpoch[url] = remaining;
+        }
+      }
     }
-    // A clear that landed while the write was in flight has already wiped the
-    // box, so this key is either ours or gone: either way it must not survive.
-    // A newer post-clear write for the same key owns the entry instead, so the
-    // delete only runs while this write is still the most recent one.
-    if (epoch != _epoch && _persistedEpochs[slot] == epoch) {
-      _persistedEpochs.remove(slot);
+    final ownedByCurrentEpoch =
+        _writtenInCurrentEpoch.contains(url) ||
+        (_activeWritesInCurrentEpoch[url] ?? 0) > 0;
+    if (wrote && epoch != _epoch && !ownedByCurrentEpoch) {
       try {
         await _localStorage.delete(url);
       } catch (error) {

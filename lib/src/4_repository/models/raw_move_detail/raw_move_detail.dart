@@ -1,5 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:pokefinder/src/4_repository/models/raw_pokemon/attributes/attributes.dart';
+import 'package:pokefinder/src/4_repository/models/raw_pokemon/raw_pokemon_attributes.dart';
 
 part 'raw_move_detail.g.dart';
 
@@ -29,16 +29,4 @@ class RawMoveDetail {
 
   factory RawMoveDetail.fromJson(Map<String, dynamic> json) =>
       _$RawMoveDetailFromJson(json);
-}
-
-@JsonSerializable(createToJson: false)
-class RawFlavorTextEntry {
-  const RawFlavorTextEntry({required this.flavorText, required this.language});
-
-  @JsonKey(name: 'flavor_text')
-  final String flavorText;
-  final NamedAPIResource language;
-
-  factory RawFlavorTextEntry.fromJson(Map<String, dynamic> json) =>
-      _$RawFlavorTextEntryFromJson(json);
 }

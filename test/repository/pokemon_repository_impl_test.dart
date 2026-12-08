@@ -565,7 +565,7 @@ void main() {
 
     test('a timeout becomes RequestTimeoutFailure', () async {
       expect(
-        await failureFor(ApiException(message: 'slow', isReceiveTimeout: true)),
+        await failureFor(ApiException(message: 'slow', isTimeout: true)),
         isA<RequestTimeoutFailure>(),
       );
     });
@@ -1285,6 +1285,119 @@ void main() {
       expect(backedOff.isStale, isTrue);
       expect(indexReads, 2);
     });
+
+    test(
+      'backs off when an expired catalog refresh returns a stale cached copy',
+      () async {
+        var now = DateTime.utc(2026, 1, 1);
+        final timed = PokemonRepositoryImpl(
+          cache,
+          EnLogger(),
+          clock: Clock(() => now),
+        );
+        var indexReads = 0;
+        var stale = false;
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            forceRefresh: false,
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          indexReads++;
+          return (
+            data: indexJson([
+              {
+                'name': 'bulbasaur',
+                'url': 'https://pokeapi.co/api/v2/pokemon/1/',
+              },
+            ]),
+            isStale: stale,
+          );
+        });
+
+        await timed.getPokemonIndex();
+        now = now.add(const Duration(hours: 25));
+        stale = true;
+
+        final expiredRefresh = rightOf(await timed.getPokemonIndex());
+        expect(expiredRefresh.isStale, isTrue);
+        expect(indexReads, 2);
+
+        now = now.add(const Duration(minutes: 1));
+        final backedOff = rightOf(await timed.getPokemonIndex());
+        expect(backedOff.isStale, isTrue);
+        expect(indexReads, 2);
+
+        now = now.add(const Duration(minutes: 5));
+        await timed.getPokemonIndex();
+        expect(indexReads, 3);
+      },
+    );
+
+    test('concurrent getPokemonIndex calls share one catalog fetch', () async {
+      final completer =
+          Completer<({Map<String, dynamic> data, bool isStale})>();
+      when(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          forceRefresh: false,
+          evictable: false,
+        ),
+      ).thenAnswer((_) => completer.future);
+
+      final first = repository.getPokemonIndex();
+      final second = repository.getPokemonIndex();
+      completer.complete((
+        data: indexJson([
+          {'name': 'bulbasaur', 'url': 'https://pokeapi.co/api/v2/pokemon/1/'},
+        ]),
+        isStale: false,
+      ));
+
+      final results = await Future.wait([first, second]);
+      expect(rightOf(results[0]).entries.single.name, 'bulbasaur');
+      expect(rightOf(results[1]).entries.single.name, 'bulbasaur');
+      verify(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          forceRefresh: false,
+          evictable: false,
+        ),
+      ).called(1);
+    });
+
+    test(
+      'getPokemon starts the catalog load concurrently with the Pokémon fetch',
+      () async {
+        final pokemonCompleter =
+            Completer<({Map<String, dynamic> data, bool isStale})>();
+        var catalogRequested = false;
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonUrl('venusaur'),
+            forceRefresh: false,
+          ),
+        ).thenAnswer((_) => pokemonCompleter.future);
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            forceRefresh: false,
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          catalogRequested = true;
+          return (data: indexJson(const []), isStale: false);
+        });
+
+        final future = repository.getPokemon(PokemonName('venusaur'));
+        await pumpEventQueue();
+        expect(catalogRequested, isTrue);
+
+        pokemonCompleter.complete((data: rawPokemonJson(), isStale: false));
+        expect((await future).isRight(), isTrue);
+      },
+    );
 
     test('concurrent Pokémon loads share one catalog request', () async {
       final pokemonPayload =

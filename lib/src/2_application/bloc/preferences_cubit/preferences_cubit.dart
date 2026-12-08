@@ -170,4 +170,8 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
     'autoPlayCry': state.autoPlayCry,
     'cryVolume': state.cryVolume,
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }
