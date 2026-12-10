@@ -1,12 +1,12 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/pages/settings/settings_page.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -27,12 +27,9 @@ void main() {
     logger = _MockEnLogger();
     repository = _MockPokemonRepository();
 
-    when(
-      () => repository.getCacheSize(),
-    ).thenAnswer((_) async => const Right(1500000));
-    when(
-      () => repository.clearCache(),
-    ).thenAnswer((_) async => const Right(unit));
+    when(() => repository.getCacheSize())
+        .thenAnswer((_) async => const Ok(1500000));
+    when(() => repository.clearCache()).thenAnswer((_) async => const Ok(null));
 
     cubits = TestAppCubits(
       preferences: PreferencesCubit(logger, repository),
@@ -233,9 +230,8 @@ void main() {
     testWidgets('reports a failed cache clear instead of claiming success', (
       tester,
     ) async {
-      when(
-        () => repository.clearCache(),
-      ).thenAnswer((_) async => left(const StorageFailure('disk full')));
+      when(() => repository.clearCache())
+          .thenAnswer((_) async => const Err(StorageFailure('disk full')));
       await pumpSettings(tester);
       await tester.pumpAndSettle();
 

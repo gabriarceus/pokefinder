@@ -1,12 +1,9 @@
-/// Species that have a Mega Evolution in the games.
+/// Species whose Mega Evolution debuted in Generation 6 (X, Y, Omega Ruby,
+/// Alpha Sapphire).
 ///
-/// The Pokédex index contains a `-mega` entry for more species than actually
-/// have one, with artwork, cries and moves like any other form. Nothing in the
-/// payload distinguishes them, so the set is curated here.
-///
-/// Entries with a base name outside this set are not offered as forms and do
-/// not make the base card advertise a Mega.
-const Set<String> kMegaEvolutionSpecies = {
+/// Any `-mega-z` variant and every other `-mega*` form debuted in Generation 9
+/// (Legends: Z-A / Mega Dimension).
+const Set<String> kGen6MegaSpecies = {
   'abomasnow',
   'absol',
   'aerodactyl',
@@ -17,52 +14,31 @@ const Set<String> kMegaEvolutionSpecies = {
   'audino',
   'banette',
   'beedrill',
-  'blacephalon',
   'blastoise',
   'blaziken',
   'camerupt',
   'charizard',
-  'dialga',
   'diancie',
-  'dragalge',
   'gallade',
   'garchomp',
   'gardevoir',
-  'genesect',
   'gengar',
   'glalie',
-  'golurk',
-  'greninja',
-  'grimmsnarl',
-  'groudon',
   'gyarados',
-  'hawlucha',
   'heracross',
-  'hoopa',
   'houndoom',
   'kangaskhan',
-  'keldeo',
-  'kyogre',
-  'kyurem',
   'latias',
   'latios',
-  'lickitung',
   'lopunny',
   'lucario',
-  'magearna',
   'manectric',
-  'marowak',
   'mawile',
   'medicham',
-  'meloetta',
-  'meowstic',
   'metagross',
   'mewtwo',
-  'naganadel',
-  'pheromosa',
   'pidgeot',
   'pinsir',
-  'raichu',
   'rayquaza',
   'sableye',
   'salamence',
@@ -70,14 +46,8 @@ const Set<String> kMegaEvolutionSpecies = {
   'scizor',
   'sharpedo',
   'slowbro',
-  'stakataka',
   'steelix',
   'swampert',
   'tyranitar',
-  'urshifu',
   'venusaur',
-  'vikavolt',
-  'xurkitree',
-  'zacian',
-  'zamazenta',
 };

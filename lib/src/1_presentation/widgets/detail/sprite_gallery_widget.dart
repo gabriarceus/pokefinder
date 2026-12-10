@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/surface_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 /// Returns the localized label for a sprite [kind].
@@ -38,9 +38,8 @@ class SpriteGalleryWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final variants = SpriteGalleryHelper.buildAvailableVariants(pokemon);
-    final mutedColor = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.4);
+    final mutedColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.4);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,7 +90,7 @@ class _SpriteGalleryTile extends StatelessWidget {
   void _showPreview(BuildContext context, String label) {
     final url = variant.url;
     if (url == null || url.isEmpty) return;
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -106,7 +105,7 @@ class _SpriteGalleryTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         label,
-                        style: Theme.of(context).textTheme.titleMedium
+                        style: Theme.of(dialogContext).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -119,13 +118,15 @@ class _SpriteGalleryTile extends StatelessWidget {
                   height: 200,
                   child: Image.network(
                     url,
+                    cacheWidth:
+                        (200 * MediaQuery.devicePixelRatioOf(dialogContext))
+                            .round(),
                     fit: BoxFit.contain,
                     errorBuilder: (context, _, _) => Icon(
                       Icons.broken_image_outlined,
                       size: 64,
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.outline.withValues(alpha: 0.5),
+                      color: Theme.of(dialogContext).colorScheme.outline
+                          .withValues(alpha: 0.5),
                     ),
                   ),
                 ),
@@ -141,28 +142,28 @@ class _SpriteGalleryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = spriteVariantLabel(context, variant.kind);
     final url = variant.url;
-    final mutedColor = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.4);
+    final mutedColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.4);
+
+    final canPreview = url != null && url.isNotEmpty;
+    void openPreview() => _showPreview(context, label);
 
     return Semantics(
-      button: true,
+      button: canPreview,
       image: true,
       excludeSemantics: true,
       label: label,
       hint: variant.isShiny ? context.t().formSelectorShiny : null,
+      onTap: canPreview ? openPreview : null,
       child: InkWell(
-        onTap: url == null || url.isEmpty
-            ? null
-            : () => _showPreview(context, label),
+        onTap: canPreview ? openPreview : null,
         borderRadius: BorderRadius.circular(16),
         child: Container(
           width: _kTileWidth,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           decoration: BoxDecoration(
-            color: Theme.of(
-              context,
-            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest
+                .withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.transparent),
           ),
@@ -181,8 +182,10 @@ class _SpriteGalleryTile extends StatelessWidget {
                           url,
                           width: 88,
                           height: 88,
+                          cacheWidth:
+                              (88 * MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
                           fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
                           errorBuilder: (context, _, _) => Icon(
                             Icons.broken_image_outlined,
                             size: 32,
@@ -197,10 +200,8 @@ class _SpriteGalleryTile extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(fontWeight: FontWeight.w600, height: 1.2),
               ),
             ],
           ),

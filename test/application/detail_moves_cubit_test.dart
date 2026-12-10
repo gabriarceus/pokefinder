@@ -2,7 +2,6 @@ import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_moves_cubit.dart';
-import 'package:pokefinder/src/2_application/helpers/move_name_resolver.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 
 class MockEnLogger extends Mock implements EnLogger {}
@@ -46,7 +45,7 @@ void main() {
   ];
 
   final logger = MockEnLogger();
-  const moveName = MoveNameResolver(_displayName);
+  const MoveNameResolver moveName = _displayName;
 
   group('DetailMovesCubit', () {
     test('initial state derives methods and defaults to the latest group', () {
@@ -147,11 +146,48 @@ void main() {
       cubit.close();
     });
 
-    test('search query also matches the resolved display name', () {
-      const labelledResolver = MoveNameResolver(_labelledDisplayName);
+    test('a filter change emits once', () async {
       final cubit = DetailMovesCubit(
         moves: moves,
-        moveName: labelledResolver,
+        moveName: moveName,
+        logger: logger,
+      );
+      final emitted = <DetailMovesState>[];
+      final subscription = cubit.stream.listen(emitted.add);
+
+      cubit.selectGameVersion('diamond');
+      cubit.updateSearchQuery('tack');
+      cubit.updateSelectedMethod('level-up');
+      await pumpEventQueue();
+      await subscription.cancel();
+
+      expect(emitted.length, 3);
+      await cubit.close();
+    });
+
+    test('copyWith can clear selectedVersionGroup', () {
+      const state = DetailMovesState(
+        searchQuery: '',
+        selectedMethod: DetailMovesCubit.allMethodsFilter,
+        selectedVersionGroup: 'platinum',
+        filteredMoves: [],
+        availableMethods: [DetailMovesCubit.allMethodsFilter],
+      );
+
+      expect(
+        state.copyWith(selectedVersionGroup: null).selectedVersionGroup,
+        isNull,
+      );
+      expect(
+        state.copyWith(filteredMoves: const []).selectedVersionGroup,
+        'platinum',
+      );
+    });
+
+    test('search query also matches the resolved display name', () {
+      final cubit = DetailMovesCubit(
+        moves: moves,
+        moveName: _labelledDisplayName,
         logger: logger,
       );
 
@@ -257,6 +293,35 @@ void main() {
       expect(orderOf(mixedMoves.reversed.toList()), orderOf(mixedMoves));
     });
 
+    test('duplicate names at level 0 keep the same method in any order', () {
+      const machine = PokemonMove(
+        name: 'flash',
+        levelLearnedAt: 0,
+        learnMethod: 'machine',
+        versionGroup: 'diamond-pearl',
+      );
+      const egg = PokemonMove(
+        name: 'flash',
+        levelLearnedAt: 0,
+        learnMethod: 'egg',
+        versionGroup: 'diamond-pearl',
+      );
+
+      String methodOf(List<PokemonMove> input) {
+        final cubit = DetailMovesCubit(
+          moves: input,
+          moveName: moveName,
+          logger: logger,
+        );
+        final method = cubit.state.filteredMoves.single.learnMethod;
+        cubit.close();
+        return method;
+      }
+
+      expect(methodOf([machine, egg]), 'machine');
+      expect(methodOf([egg, machine]), 'machine');
+    });
+
     test('ties on level are broken by display name, not by slug', () {
       const tiedMoves = [
         PokemonMove(
@@ -273,10 +338,9 @@ void main() {
         ),
       ];
 
-      const renamingResolver = MoveNameResolver(_swapDisplayNames);
       final cubit = DetailMovesCubit(
         moves: tiedMoves,
-        moveName: renamingResolver,
+        moveName: _swapDisplayNames,
         logger: logger,
       );
 

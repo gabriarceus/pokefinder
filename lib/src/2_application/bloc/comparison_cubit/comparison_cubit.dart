@@ -1,8 +1,8 @@
+import 'package:bloc/bloc.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:pokefinder/src/2_application/bloc/pokemon_load/pokemon_load.dart';
+import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 /// In-memory selection of Pokémon for side-by-side comparison, with the
@@ -17,7 +17,7 @@ class ComparisonState extends Equatable {
   final List<PokemonSummary> entries;
 
   /// Details of each entry, keyed by [PokemonSummary.id].
-  final Map<int, PokemonLoad> details;
+  final Map<int, LoadState<Pokemon>> details;
 
   bool get isEmpty => entries.isEmpty;
   bool get isFull => entries.length >= kComparisonMaxEntries;
@@ -26,12 +26,12 @@ class ComparisonState extends Equatable {
   bool isSelected(int id) => entries.any((entry) => entry.id == id);
 
   /// Details of [entry]; loading until the first result arrives.
-  PokemonLoad detailOf(PokemonSummary entry) =>
-      details[entry.id] ?? const PokemonLoading();
+  LoadState<Pokemon> detailOf(PokemonSummary entry) =>
+      details[entry.id] ?? const LoadInProgress();
 
   ComparisonState copyWith({
     List<PokemonSummary>? entries,
-    Map<int, PokemonLoad>? details,
+    Map<int, LoadState<Pokemon>>? details,
   }) {
     return ComparisonState(
       entries: entries ?? this.entries,
@@ -84,17 +84,20 @@ class ComparisonCubit extends Cubit<ComparisonState> {
     if (isClosed || !state.isSelected(entry.id)) return;
     final request = Object();
     _requests[entry.id] = request;
-    _setDetail(entry.id, const PokemonLoading());
-    final result = await _repository.getPokemon(PokemonName(entry.name));
+    _setDetail(entry.id, const LoadInProgress());
+    final result = await _repository.getPokemon(entry.name);
     if (isClosed || _requests[entry.id] != request) return;
     _requests.remove(entry.id);
-    result.fold((failure) {
-      _logger.error(
-        'Failed to load ${entry.name} for comparison: $failure',
-        prefix: _prefix,
-      );
-      _setDetail(entry.id, PokemonLoadFailed(failure));
-    }, (pokemon) => _setDetail(entry.id, PokemonLoaded(pokemon)));
+    switch (result) {
+      case Err(:final failure):
+        _logger.error(
+          'Failed to load ${entry.name} for comparison: $failure',
+          prefix: _prefix,
+        );
+        _setDetail(entry.id, LoadFailure(failure));
+      case Ok(value: final pokemon):
+        _setDetail(entry.id, LoadSuccess(pokemon));
+    }
   }
 
   /// Removes the entry with [id], if present.
@@ -127,7 +130,11 @@ class ComparisonCubit extends Cubit<ComparisonState> {
     emit(const ComparisonState());
   }
 
-  void _setDetail(int id, PokemonLoad detail) {
+  void _setDetail(int id, LoadState<Pokemon> detail) {
     emit(state.copyWith(details: {...state.details, id: detail}));
   }
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

@@ -6,11 +6,6 @@ enum EvolutionTriggerType {
   useItem,
   trade,
   shed,
-  spin,
-  towerOfDarkness,
-  towerOfWaters,
-  threeCriticalHits,
-  takeDamage,
   other;
 
   static EvolutionTriggerType fromApiName(String? name) => switch (name) {
@@ -18,11 +13,6 @@ enum EvolutionTriggerType {
     'use-item' => EvolutionTriggerType.useItem,
     'trade' => EvolutionTriggerType.trade,
     'shed' => EvolutionTriggerType.shed,
-    'spin' => EvolutionTriggerType.spin,
-    'tower-of-darkness' => EvolutionTriggerType.towerOfDarkness,
-    'tower-of-waters' => EvolutionTriggerType.towerOfWaters,
-    'three-critical-hits' => EvolutionTriggerType.threeCriticalHits,
-    'take-damage' => EvolutionTriggerType.takeDamage,
     _ => EvolutionTriggerType.other,
   };
 }
@@ -97,7 +87,6 @@ class EvolutionNode extends Equatable {
   const EvolutionNode({
     required this.speciesId,
     required this.speciesName,
-    required this.speciesUrl,
     required this.spriteUrl,
     this.triggers = const [],
     this.evolvesTo = const [],
@@ -105,7 +94,6 @@ class EvolutionNode extends Equatable {
 
   final int speciesId;
   final String speciesName;
-  final String speciesUrl;
   final String spriteUrl;
   final List<EvolutionTriggerDetail> triggers;
   final List<EvolutionNode> evolvesTo;
@@ -116,7 +104,6 @@ class EvolutionNode extends Equatable {
   List<Object?> get props => [
     speciesId,
     speciesName,
-    speciesUrl,
     spriteUrl,
     triggers,
     evolvesTo,

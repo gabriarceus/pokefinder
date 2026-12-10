@@ -43,10 +43,13 @@ class PokemonSpecies extends Equatable {
   /// Resolves the most appropriate genus description for [languageCode],
   /// falling back to English when unavailable.
   String genusFor(String? languageCode) {
-    if (languageCode != null && genera.containsKey(languageCode)) {
-      return genera[languageCode]!;
+    if (languageCode != null) {
+      final localized = genera[languageCode];
+      if (localized != null && localized.isNotEmpty) return localized;
     }
-    return genera['en'] ?? '';
+    final english = genera['en'];
+    if (english != null && english.isNotEmpty) return english;
+    return '';
   }
 
   /// Resolves the most appropriate Pokédex flavor text for [languageCode] and [version],
@@ -58,42 +61,39 @@ class PokemonSpecies extends Equatable {
 
     if (version != null && version.isNotEmpty && version != 'all') {
       // 1. Target language + target version
-      final exactMatch = flavorTexts.firstWhere(
-        (f) => f.language == lang && f.version == version,
-        orElse: () =>
-            const PokemonSpeciesFlavorText(text: '', language: '', version: ''),
-      );
-      if (exactMatch.text.isNotEmpty) return exactMatch.text;
+      final exactMatch = _lastNonEmptyText(language: lang, version: version);
+      if (exactMatch.isNotEmpty) return exactMatch;
 
       // 2. English + target version
       if (lang != 'en') {
-        final enVersionMatch = flavorTexts.firstWhere(
-          (f) => f.language == 'en' && f.version == version,
-          orElse: () => const PokemonSpeciesFlavorText(
-            text: '',
-            language: '',
-            version: '',
-          ),
+        final enVersionMatch = _lastNonEmptyText(
+          language: 'en',
+          version: version,
         );
-        if (enVersionMatch.text.isNotEmpty) return enVersionMatch.text;
+        if (enVersionMatch.isNotEmpty) return enVersionMatch;
       }
     }
 
     // 3. Target language + any version (prefer most recent entry)
-    final langMatch = flavorTexts.lastWhere(
-      (f) => f.language == lang,
-      orElse: () =>
-          const PokemonSpeciesFlavorText(text: '', language: '', version: ''),
-    );
-    if (langMatch.text.isNotEmpty) return langMatch.text;
+    final langMatch = _lastNonEmptyText(language: lang);
+    if (langMatch.isNotEmpty) return langMatch;
 
     // 4. English + any version (prefer most recent entry)
-    final enMatch = flavorTexts.lastWhere(
-      (f) => f.language == 'en',
-      orElse: () =>
-          const PokemonSpeciesFlavorText(text: '', language: '', version: ''),
-    );
-    return enMatch.text;
+    return _lastNonEmptyText(language: 'en');
+  }
+
+  /// Latest entry with non-empty [text] matching the given filters.
+  ///
+  /// Empty PokeAPI entries never shadow a later usable one.
+  String _lastNonEmptyText({String? language, String? version}) {
+    for (var i = flavorTexts.length - 1; i >= 0; i--) {
+      final entry = flavorTexts[i];
+      if (entry.text.isEmpty) continue;
+      if (language != null && entry.language != language) continue;
+      if (version != null && entry.version != version) continue;
+      return entry.text;
+    }
+    return '';
   }
 
   @override

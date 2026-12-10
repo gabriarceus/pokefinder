@@ -77,9 +77,6 @@ class PokemonTeam extends Equatable {
   /// Whether the team holds the maximum number of members.
   bool get isFull => members.length >= kTeamMaxMembers;
 
-  /// Whether another member can be added.
-  bool get canAdd => members.length < kTeamMaxMembers;
-
   /// Serializes this team to a lightweight JSON map.
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -96,14 +93,18 @@ class PokemonTeam extends Equatable {
   /// members beyond [kTeamMaxMembers] are truncated to the cap.
   factory PokemonTeam.fromJson(Map<String, dynamic> json) {
     final rawId = json['id'];
-    final id = rawId is String ? rawId.trim() : rawId?.toString().trim() ?? '';
+    final id = switch (rawId) {
+      final String value => value.trim(),
+      final num value => value.toString().trim(),
+      _ => '',
+    };
     final rawName = json['name'];
     final name = rawName is String ? rawName.trim() : '';
     if (id.isEmpty || name.isEmpty) {
       throw FormatException('Corrupt team record: $json');
     }
     final rawMembers = json['members'];
-    final memberList = rawMembers is List ? rawMembers : const [];
+    final memberList = rawMembers is List ? rawMembers : const <Object?>[];
     final members = <TeamMember>[];
     for (final raw in memberList) {
       if (raw is! Map<String, dynamic>) continue;

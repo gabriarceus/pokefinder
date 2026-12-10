@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/team_name_dialog.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/2_application/bloc/teams_cubit/teams_cubit.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -42,6 +42,7 @@ Future<void> showAddToTeamSheet(
   );
   if (outcome == null || !context.mounted) return;
   final t = context.t();
+  final router = GoRouter.maybeOf(context);
   final messenger = ScaffoldMessenger.of(context);
   switch (outcome.result) {
     case TeamAddMemberResult.added:
@@ -50,13 +51,10 @@ Future<void> showAddToTeamSheet(
         ..showSnackBar(
           SnackBar(
             content: Text(t.teamAddedTo(team: outcome.teamName)),
+            persist: false,
             action: SnackBarAction(
               label: t.teamView,
-              onPressed: () {
-                if (context.mounted) {
-                  context.push(AppRoutes.team(outcome.teamId));
-                }
-              },
+              onPressed: () => router?.push(AppRoutes.team(outcome.teamId)),
             ),
           ),
         );
@@ -68,13 +66,10 @@ Future<void> showAddToTeamSheet(
             content: Text(
               '${t.teamAddedTo(team: outcome.teamName)} — ${t.teamDuplicateWarning}',
             ),
+            persist: false,
             action: SnackBarAction(
               label: t.teamView,
-              onPressed: () {
-                if (context.mounted) {
-                  context.push(AppRoutes.team(outcome.teamId));
-                }
-              },
+              onPressed: () => router?.push(AppRoutes.team(outcome.teamId)),
             ),
           ),
         );
@@ -104,9 +99,8 @@ class _AddToTeamSheet extends StatelessWidget {
     final teamId = cubit.createTeam(name);
     final result = cubit.addMember(teamId: teamId, pokemon: pokemon);
     if (!context.mounted) return;
-    Navigator.of(
-      context,
-    ).pop(AddToTeamOutcome(result: result, teamId: teamId, teamName: name));
+    Navigator.of(context)
+        .pop(AddToTeamOutcome(result: result, teamId: teamId, teamName: name));
   }
 
   @override
@@ -118,7 +112,7 @@ class _AddToTeamSheet extends StatelessWidget {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
         ),
         child: BlocBuilder<TeamsCubit, TeamsState>(
           builder: (context, state) {

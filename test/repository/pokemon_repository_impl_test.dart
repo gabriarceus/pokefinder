@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 
-import 'package:dartz/dartz.dart';
+import 'package:clock/clock.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -11,9 +11,9 @@ import 'package:pokefinder/src/3_domain/entities/evolution_chain.dart';
 import 'package:pokefinder/src/3_domain/entities/move_detail.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
-import 'package:pokefinder/src/3_domain/value_objects/pokemon_name.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/api_client.dart';
 import 'package:pokefinder/src/4_repository/datasources/implementations/poke_api_cache.dart';
 import 'package:pokefinder/src/4_repository/repositories/pokemon_repository_impl.dart';
@@ -150,18 +150,22 @@ void main() {
     bool forceRefresh = false,
     bool isStale = false,
   }) {
-    when(
-      () => cache.get<List<dynamic>>(url, forceRefresh: forceRefresh),
-    ).thenAnswer((_) async => (data: json, isStale: isStale));
+    when(() => cache.get<List<dynamic>>(url, forceRefresh: forceRefresh))
+        .thenAnswer((_) async => (data: json, isStale: isStale));
   }
 
-  /// Unwraps the [Left] of an endpoint result, failing the test on a [Right].
-  PokemonFailure leftOf<T>(Either<PokemonFailure, T> result) =>
-      result.fold((failure) => failure, (_) => fail('expected a left'));
+  /// Unwraps the [Err] of an endpoint result, failing the test on an [Ok].
+  PokemonFailure leftOf<T>(Result<T, PokemonFailure> result) =>
+      switch (result) {
+        Err(:final failure) => failure,
+        Ok() => fail('expected an Err'),
+      };
 
-  /// Unwraps the [Right] of an endpoint result, failing the test on a [Left].
-  T rightOf<T>(Either<PokemonFailure, T> result) =>
-      result.getOrElse(() => throw StateError('expected a right'));
+  /// Unwraps the [Ok] of an endpoint result, failing the test on an [Err].
+  T rightOf<T>(Result<T, PokemonFailure> result) => switch (result) {
+    Ok(:final value) => value,
+    Err() => throw StateError('expected an Ok'),
+  };
 
   /// Minimal `/pokemon` index payload.
   Map<String, dynamic> indexJson(List<Map<String, dynamic>> results) => {
@@ -177,7 +181,7 @@ void main() {
     bool isStale = false,
   }) async {
     stubJsonPayload(json, isStale: isStale);
-    return rightOf(await repository.getPokemon(PokemonName('venusaur')));
+    return rightOf(await repository.getPokemon('venusaur'));
   }
 
   group('getPokemon type mapping', () {
@@ -211,9 +215,9 @@ void main() {
       () async {
         stubJsonPayload(rawPokemonJson(types: const []));
 
-        final result = await repository.getPokemon(PokemonName('venusaur'));
+        final result = await repository.getPokemon('venusaur');
 
-        expect(result.isLeft(), isTrue);
+        expect(result.isErr, isTrue);
         final failure = leftOf(result);
         expect(failure, isA<InvalidResponseFailure>());
         expect(failure.message, contains('has no types specified'));
@@ -479,53 +483,65 @@ void main() {
 
   group('getPokemon failures', () {
     test('a transport error is mapped to its PokemonFailure', () async {
-      when(
-        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-      ).thenThrow(ApiException(message: 'unauthorized', statusCode: 401));
+      when(() => cache.get<Map<String, dynamic>>(any()))
+          .thenThrow(ApiException(message: 'unauthorized', statusCode: 401));
 
-      final result = await repository.getPokemon(PokemonName('venusaur'));
+      final result = await repository.getPokemon('venusaur');
 
-      expect(
-        result,
-        left<PokemonFailure, Pokemon>(const UnauthorizedFailure()),
-      );
+      expect(result, const Err<Pokemon, PokemonFailure>(UnauthorizedFailure()));
     });
 
-    test(
-      'a malformed payload becomes an InvalidResponseFailure instead of throwing',
-      () async {
-        stubJsonPayload(rawPokemonJson(types: const []));
+    test('a malformed payload becomes an InvalidResponseFailure instead of throwing', () async {
+      stubJsonPayload(rawPokemonJson(types: const []));
 
-        final result = await repository.getPokemon(PokemonName('venusaur'));
+      final result = await repository.getPokemon('venusaur');
 
-        expect(result.isLeft(), isTrue);
-        expect(leftOf(result), isA<InvalidResponseFailure>());
-      },
-    );
+      expect(result.isErr, isTrue);
+      expect(leftOf(result), isA<InvalidResponseFailure>());
+    });
 
     test(
       'an invalid Pokémon name fails before the cache is consulted',
       () async {
-        final result = await repository.getPokemon(PokemonName('   '));
+        final result = await repository.getPokemon('   ');
 
         expect(leftOf(result), isA<BadRequestFailure>());
-        verifyNever(
-          () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-        );
+        verifyNever(() => cache.get<Map<String, dynamic>>(any()));
       },
     );
+  });
+
+  group('getPokemon nullable PokeAPI fields', () {
+    test('parses null cries, height and weight without failing', () async {
+      final json = rawPokemonJson()
+        ..['cries'] = {'latest': null, 'legacy': null}
+        ..['height'] = null
+        ..['weight'] = null;
+
+      final pokemon = await mapPokemon(json);
+
+      expect(pokemon.cry, '');
+      expect(pokemon.cryLegacy, isNull);
+      expect(pokemon.height, 0.0);
+      expect(pokemon.weight, 0.0);
+    });
+
+    test('parses a missing cries object', () async {
+      final json = rawPokemonJson()..remove('cries');
+
+      final pokemon = await mapPokemon(json);
+
+      expect(pokemon.cry, '');
+      expect(pokemon.cryLegacy, isNull);
+    });
   });
 
   group('error mapping', () {
     /// Runs [getPokemon] with the cache throwing [error] and returns the
     /// resulting failure.
     Future<PokemonFailure> failureFor(Object error) {
-      when(
-        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-      ).thenThrow(error);
-      return repository
-          .getPokemon(PokemonName('venusaur'))
-          .then(leftOf<Pokemon>);
+      when(() => cache.get<Map<String, dynamic>>(any())).thenThrow(error);
+      return repository.getPokemon('venusaur').then(leftOf<Pokemon>);
     }
 
     test('a connection error becomes NetworkUnavailableFailure', () async {
@@ -539,7 +555,7 @@ void main() {
 
     test('a timeout becomes RequestTimeoutFailure', () async {
       expect(
-        await failureFor(ApiException(message: 'slow', isReceiveTimeout: true)),
+        await failureFor(ApiException(message: 'slow', isTimeout: true)),
         isA<RequestTimeoutFailure>(),
       );
     });
@@ -616,6 +632,13 @@ void main() {
       );
     });
 
+    test('a file system exception becomes StorageFailure', () async {
+      expect(
+        await failureFor(const FileSystemException('disk full', '/tmp/cache')),
+        isA<StorageFailure>(),
+      );
+    });
+
     test('an unrecognized error becomes UnexpectedFailure', () async {
       expect(
         await failureFor(Exception('Unexpected crash')),
@@ -625,37 +648,27 @@ void main() {
   });
 
   group('getFormDetails', () {
-    test(
-      'derives type sprites and official artwork from the form id',
-      () async {
-        stubJsonPayloadAt('form/10033/', {
-          'id': 10033,
-          'name': 'venusaur-mega',
-          'types': [
-            {
-              'type': {'url': typeUrl(12)},
-            },
-            {
-              'type': {'url': typeUrl(4)},
-            },
-          ],
-          'sprites': {
-            'front_default': 'mega.png',
-            'front_shiny': 'mega-shiny.png',
+    test('maps id, name and types from the form payload', () async {
+      stubJsonPayloadAt('form/10033/', {
+        'id': 10033,
+        'name': 'venusaur-mega',
+        'types': [
+          {
+            'type': {'url': typeUrl(12)},
           },
-        });
+          {
+            'type': {'url': typeUrl(4)},
+          },
+        ],
+      });
 
-        final details = rightOf(await repository.getFormDetails('form/10033/'));
+      final details = rightOf(await repository.getFormDetails('form/10033/'));
 
-        expect(details.name, 'venusaur-mega');
-        expect(details.type1, PokemonType.grass);
-        expect(details.type2, PokemonType.poison);
-        expect(details.spriteDefault, 'mega.png');
-        expect(details.spriteShiny, 'mega-shiny.png');
-        expect(details.artworkDefault, endsWith('official-artwork/10033.png'));
-        expect(details.artworkShiny, endsWith('shiny/10033.png'));
-      },
-    );
+      expect(details.id, 10033);
+      expect(details.name, 'venusaur-mega');
+      expect(details.type1, PokemonType.grass);
+      expect(details.type2, PokemonType.poison);
+    });
 
     test(
       'returns InvalidResponseFailure when form types collection is empty',
@@ -669,7 +682,7 @@ void main() {
 
         final result = await repository.getFormDetails('form/10033/');
 
-        expect(result.isLeft(), isTrue);
+        expect(result.isErr, isTrue);
         final failure = leftOf(result);
         expect(failure, isA<InvalidResponseFailure>());
         expect(failure.message, contains('has no types specified'));
@@ -758,6 +771,77 @@ void main() {
       final detail = rightOf(await repository.getMoveDetail('mystery'));
 
       expect(detail.damageClass, isNull);
+    });
+
+    test('normalizes PokeAPI formatting artifacts in flavor texts', () async {
+      stubJsonPayloadAt(PokeApiUrlHelper.moveUrl('tackle'), {
+        'id': 33,
+        'name': 'tackle',
+        'type': {'name': 'normal', 'url': typeUrl(1)},
+        'damage_class': {'name': 'physical', 'url': ''},
+        'flavor_text_entries': [
+          {
+            // `\f` + "facile": the escape swallows one `f`, so the source
+            // needs `\ffacile` to yield form feed + "facile".
+            'flavor_text': 'Lo\ffacile della\rmossa.',
+            'language': {'name': 'it', 'url': ''},
+          },
+        ],
+      });
+
+      final detail = rightOf(await repository.getMoveDetail('tackle'));
+
+      expect(detail.flavorTexts['it'], 'Lo facile della mossa.');
+    });
+  });
+
+  group('getAbilityDetail', () {
+    test('maps the ability payload and normalizes its texts', () async {
+      stubJsonPayloadAt(PokeApiUrlHelper.abilityUrl('overgrow'), {
+        'id': 65,
+        'name': 'overgrow',
+        'effect_entries': [
+          {
+            'effect': 'Grass-type\r\nmoves deal 1.3x damage.',
+            'short_effect': 'Boosts grass moves.',
+            'language': {'name': 'en', 'url': ''},
+          },
+        ],
+        'flavor_text_entries': [
+          {
+            'flavor_text': 'Powers up\fgrass-type moves.',
+            'language': {'name': 'en', 'url': ''},
+          },
+        ],
+      });
+
+      final detail = rightOf(await repository.getAbilityDetail('overgrow'));
+
+      expect(detail.id, 65);
+      expect(detail.name, 'overgrow');
+      expect(detail.effects['en'], 'Grass-type moves deal 1.3x damage.');
+      expect(detail.shortEffects['en'], 'Boosts grass moves.');
+      expect(detail.flavorTexts['en'], 'Powers up grass-type moves.');
+    });
+
+    test('a 404 becomes PokemonNotFoundFailure', () async {
+      when(() => cache.get<Map<String, dynamic>>(any()))
+          .thenThrow(ApiException(message: 'missing', statusCode: 404));
+
+      expect(
+        leftOf(await repository.getAbilityDetail('chlorophyll')),
+        isA<PokemonNotFoundFailure>(),
+      );
+    });
+
+    test('a corrupt payload becomes InvalidResponseFailure', () async {
+      when(() => cache.get<Map<String, dynamic>>(any()))
+          .thenThrow(const FormatException('malformed ability'));
+
+      expect(
+        leftOf(await repository.getAbilityDetail('overgrow')),
+        isA<InvalidResponseFailure>(),
+      );
     });
   });
 
@@ -884,20 +968,17 @@ void main() {
       },
     );
 
-    test(
-      'falls back to front_shiny when both artwork and front_default are missing',
-      () async {
-        final json = rawPokemonJson(
-          sprites: {
-            'front_default': null,
-            'front_shiny': 'shiny.png',
-            'other': null,
-          },
-        );
-        final pokemon = await mapPokemon(json);
-        expect(pokemon.sprite, 'shiny.png');
-      },
-    );
+    test('falls back to front_shiny when both artwork and front_default are missing', () async {
+      final json = rawPokemonJson(
+        sprites: {
+          'front_default': null,
+          'front_shiny': 'shiny.png',
+          'other': null,
+        },
+      );
+      final pokemon = await mapPokemon(json);
+      expect(pokemon.sprite, 'shiny.png');
+    });
   });
 
   group('cache maintenance', () {
@@ -933,13 +1014,8 @@ void main() {
         final url = PokeApiUrlHelper.pokemonIndexUrl();
         final pending =
             Completer<({Map<String, dynamic> data, bool isStale})>();
-        when(
-          () => cache.get<Map<String, dynamic>>(
-            url,
-            forceRefresh: false,
-            evictable: false,
-          ),
-        ).thenAnswer((_) => pending.future);
+        when(() => cache.get<Map<String, dynamic>>(url, evictable: false))
+            .thenAnswer((_) => pending.future);
         final oldRequest = repository.getPokemonIndex();
         when(() => cache.clear()).thenAnswer((_) async {});
         await repository.clearCache();
@@ -967,7 +1043,7 @@ void main() {
 
       final result = await repository.clearCache();
 
-      expect(result, right(unit));
+      expect(result, const Ok<void, PokemonFailure>(null));
       verify(() => cache.clear()).called(1);
     });
 
@@ -984,7 +1060,7 @@ void main() {
 
       final result = await repository.getCacheSize();
 
-      expect(result, right(4096));
+      expect(result, const Ok<int, PokemonFailure>(4096));
       verify(() => cache.size()).called(1);
     });
 
@@ -998,37 +1074,31 @@ void main() {
   });
 
   group('getPokemonIndex', () {
-    test(
-      'requests the index with forceRefresh, pinned, and maps each result to an entry',
-      () async {
-        stubJsonPayloadAt(
+    test('requests the index with forceRefresh, pinned, and maps each result to an entry', () async {
+      stubJsonPayloadAt(
+        PokeApiUrlHelper.pokemonIndexUrl(),
+        indexJson([
+          {'name': 'bulbasaur', 'url': 'https://pokeapi.co/api/v2/pokemon/1/'},
+          {'name': 'ivysaur', 'url': 'https://pokeapi.co/api/v2/pokemon/2/'},
+        ]),
+        forceRefresh: true,
+      );
+
+      final result = await repository.getPokemonIndex(forceRefresh: true);
+
+      final entries = rightOf(result).entries;
+      expect(entries.map((e) => (e.id, e.name, e.detailUrl)), [
+        (1, 'bulbasaur', 'https://pokeapi.co/api/v2/pokemon/1/'),
+        (2, 'ivysaur', 'https://pokeapi.co/api/v2/pokemon/2/'),
+      ]);
+      verify(
+        () => cache.get<Map<String, dynamic>>(
           PokeApiUrlHelper.pokemonIndexUrl(),
-          indexJson([
-            {
-              'name': 'bulbasaur',
-              'url': 'https://pokeapi.co/api/v2/pokemon/1/',
-            },
-            {'name': 'ivysaur', 'url': 'https://pokeapi.co/api/v2/pokemon/2/'},
-          ]),
           forceRefresh: true,
-        );
-
-        final result = await repository.getPokemonIndex(forceRefresh: true);
-
-        final entries = rightOf(result).entries;
-        expect(entries.map((e) => (e.id, e.name, e.detailUrl)), [
-          (1, 'bulbasaur', 'https://pokeapi.co/api/v2/pokemon/1/'),
-          (2, 'ivysaur', 'https://pokeapi.co/api/v2/pokemon/2/'),
-        ]);
-        verify(
-          () => cache.get<Map<String, dynamic>>(
-            PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: true,
-            evictable: false,
-          ),
-        ).called(1);
-      },
-    );
+          evictable: false,
+        ),
+      ).called(1);
+    });
 
     test('drops results without a resolvable id or a name', () async {
       stubJsonPayloadAt(
@@ -1079,7 +1149,6 @@ void main() {
         verify(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).called(2);
@@ -1088,7 +1157,6 @@ void main() {
         verify(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).called(1);
@@ -1096,12 +1164,237 @@ void main() {
     );
 
     test(
+      'reloads the in-memory index after the 24 hour catalog lifetime',
+      () async {
+        var now = DateTime.utc(2026);
+        final timed = PokemonRepositoryImpl(
+          cache,
+          EnLogger(),
+          clock: Clock(() => now),
+        );
+        var indexReads = 0;
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          indexReads++;
+          return (
+            data: indexJson([
+              {
+                'name': 'bulbasaur',
+                'url': 'https://pokeapi.co/api/v2/pokemon/1/',
+              },
+            ]),
+            isStale: false,
+          );
+        });
+
+        await timed.getPokemonIndex();
+        now = now.add(const Duration(hours: 23));
+        await timed.getPokemonIndex();
+        expect(indexReads, 1);
+
+        now = now.add(const Duration(hours: 2));
+        await timed.getPokemonIndex();
+        expect(indexReads, 2);
+      },
+    );
+
+    test('serves the memoized catalog when an expired refresh fails', () async {
+      var now = DateTime.utc(2026);
+      final timed = PokemonRepositoryImpl(
+        cache,
+        EnLogger(),
+        clock: Clock(() => now),
+      );
+      var indexReads = 0;
+      void stubIndex({required bool fail}) {
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          indexReads++;
+          if (fail) throw Exception('offline');
+          return (
+            data: indexJson([
+              {
+                'name': 'bulbasaur',
+                'url': 'https://pokeapi.co/api/v2/pokemon/1/',
+              },
+            ]),
+            isStale: false,
+          );
+        });
+      }
+
+      stubIndex(fail: false);
+      await timed.getPokemonIndex();
+      now = now.add(const Duration(hours: 25));
+      stubIndex(fail: true);
+
+      final failed = rightOf(await timed.getPokemonIndex());
+      expect(failed.entries.single.name, 'bulbasaur');
+      expect(failed.isStale, isTrue);
+
+      now = now.add(const Duration(minutes: 1));
+      final backedOff = rightOf(await timed.getPokemonIndex());
+      expect(backedOff.isStale, isTrue);
+      expect(indexReads, 2);
+    });
+
+    test(
+      'backs off when an expired catalog refresh returns a stale cached copy',
+      () async {
+        var now = DateTime.utc(2026);
+        final timed = PokemonRepositoryImpl(
+          cache,
+          EnLogger(),
+          clock: Clock(() => now),
+        );
+        var indexReads = 0;
+        var stale = false;
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          indexReads++;
+          return (
+            data: indexJson([
+              {
+                'name': 'bulbasaur',
+                'url': 'https://pokeapi.co/api/v2/pokemon/1/',
+              },
+            ]),
+            isStale: stale,
+          );
+        });
+
+        await timed.getPokemonIndex();
+        now = now.add(const Duration(hours: 25));
+        stale = true;
+
+        final expiredRefresh = rightOf(await timed.getPokemonIndex());
+        expect(expiredRefresh.isStale, isTrue);
+        expect(indexReads, 2);
+
+        now = now.add(const Duration(minutes: 1));
+        final backedOff = rightOf(await timed.getPokemonIndex());
+        expect(backedOff.isStale, isTrue);
+        expect(indexReads, 2);
+
+        now = now.add(const Duration(minutes: 5));
+        await timed.getPokemonIndex();
+        expect(indexReads, 3);
+      },
+    );
+
+    test('concurrent getPokemonIndex calls share one catalog fetch', () async {
+      final completer =
+          Completer<({Map<String, dynamic> data, bool isStale})>();
+      when(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          evictable: false,
+        ),
+      ).thenAnswer((_) => completer.future);
+
+      final first = repository.getPokemonIndex();
+      final second = repository.getPokemonIndex();
+      completer.complete((
+        data: indexJson([
+          {'name': 'bulbasaur', 'url': 'https://pokeapi.co/api/v2/pokemon/1/'},
+        ]),
+        isStale: false,
+      ));
+
+      final results = await Future.wait([first, second]);
+      expect(rightOf(results[0]).entries.single.name, 'bulbasaur');
+      expect(rightOf(results[1]).entries.single.name, 'bulbasaur');
+      verify(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          evictable: false,
+        ),
+      ).called(1);
+    });
+
+    test(
+      'getPokemon starts the catalog load concurrently with the Pokémon fetch',
+      () async {
+        final pokemonCompleter =
+            Completer<({Map<String, dynamic> data, bool isStale})>();
+        var catalogRequested = false;
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonUrl('venusaur'),
+          ),
+        ).thenAnswer((_) => pokemonCompleter.future);
+        when(
+          () => cache.get<Map<String, dynamic>>(
+            PokeApiUrlHelper.pokemonIndexUrl(),
+            evictable: false,
+          ),
+        ).thenAnswer((_) async {
+          catalogRequested = true;
+          return (data: indexJson(const []), isStale: false);
+        });
+
+        final future = repository.getPokemon('venusaur');
+        await pumpEventQueue();
+        expect(catalogRequested, isTrue);
+
+        pokemonCompleter.complete((data: rawPokemonJson(), isStale: false));
+        expect((await future).isOk, isTrue);
+      },
+    );
+
+    test('concurrent Pokémon loads share one catalog request', () async {
+      final pokemonPayload =
+          Completer<({Map<String, dynamic> data, bool isStale})>();
+      when(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonUrl('venusaur'),
+        ),
+      ).thenAnswer((_) => pokemonPayload.future);
+      final indexPayload =
+          Completer<({Map<String, dynamic> data, bool isStale})>();
+      when(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          evictable: false,
+        ),
+      ).thenAnswer((_) => indexPayload.future);
+
+      final first = repository.getPokemon('venusaur');
+      final second = repository.getPokemon('venusaur');
+      pokemonPayload.complete((data: rawPokemonJson(), isStale: false));
+      await pumpEventQueue();
+
+      verify(
+        () => cache.get<Map<String, dynamic>>(
+          PokeApiUrlHelper.pokemonIndexUrl(),
+          evictable: false,
+        ),
+      ).called(1);
+
+      indexPayload.complete((data: indexJson(const []), isStale: false));
+      final results = await Future.wait([first, second]);
+
+      expect(results.every((result) => result.isOk), isTrue);
+    });
+
+    test(
       'returns UnexpectedFailure when the cache throws unexpectedly',
       () async {
         when(
           () => cache.get<Map<String, dynamic>>(
             any(),
-            forceRefresh: false,
             evictable: any(named: 'evictable'),
           ),
         ).thenThrow(Exception('Unexpected crash'));
@@ -1139,10 +1432,7 @@ void main() {
 
       expect(rightOf(result), {4, 5});
       verify(
-        () => cache.get<Map<String, dynamic>>(
-          PokeApiUrlHelper.typeUrl('fire'),
-          forceRefresh: false,
-        ),
+        () => cache.get<Map<String, dynamic>>(PokeApiUrlHelper.typeUrl('fire')),
       ).called(1);
     });
 
@@ -1152,7 +1442,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             any(),
-            forceRefresh: false,
             evictable: any(named: 'evictable'),
           ),
         ).thenThrow(Exception('Unexpected crash'));
@@ -1203,7 +1492,7 @@ void main() {
 
         final result = await repository.getEvolutionChain('chain/352/');
 
-        expect(result.isRight(), isTrue);
+        expect(result.isOk, isTrue);
         final chain = rightOf(result);
         expect(chain.id, 352);
         expect(chain.root.speciesName, 'inkay');
@@ -1245,9 +1534,7 @@ void main() {
         ),
       );
 
-      final pokemon = rightOf(
-        await repository.getPokemon(PokemonName('charizard-mega-x')),
-      );
+      final pokemon = rightOf(await repository.getPokemon('charizard-mega-x'));
 
       final megaX = pokemon.forms.firstWhere(
         (f) => f.name == 'charizard-mega-x',
@@ -1303,9 +1590,7 @@ void main() {
           rawPokemonJson(name: 'charizard'),
         );
 
-        final pokemon = rightOf(
-          await repository.getPokemon(PokemonName('charizard')),
-        );
+        final pokemon = rightOf(await repository.getPokemon('charizard'));
 
         expect(
           pokemon.forms.map((f) => f.name).toList(),
@@ -1331,7 +1616,7 @@ void main() {
         rawPokemonJson(name: 'charizard'),
       );
 
-      final pokemon = rightOf(await repository.getPokemon(PokemonName('6')));
+      final pokemon = rightOf(await repository.getPokemon('6'));
 
       expect(
         pokemon.forms.map((f) => f.name),
@@ -1345,7 +1630,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).thenThrow(const SocketException('offline'));
@@ -1354,9 +1638,7 @@ void main() {
           rawPokemonJson(),
         );
 
-        final pokemon = rightOf(
-          await repository.getPokemon(PokemonName('venusaur')),
-        );
+        final pokemon = rightOf(await repository.getPokemon('venusaur'));
 
         expect(pokemon.forms, const [
           PokemonForm(

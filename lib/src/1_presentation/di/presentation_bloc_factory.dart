@@ -41,37 +41,13 @@ PokedexBloc createPokedexBloc() {
   return getIt<PokedexBloc>()..add(const PokedexFetchIndexEvent());
 }
 
-/// Creates a [LoadCubit] for the species at [speciesUrl] and starts loading.
-LoadCubit<PokemonSpecies> createSpeciesCubit(String speciesUrl) {
-  return LoadCubit(
-    () => getIt<IPokemonRepository>().getPokemonSpecies(speciesUrl),
-    getIt<EnLogger>(),
-  )..load();
-}
-
-/// Creates a [LoadCubit] for the evolution chain at [evolutionChainUrl] and
-/// starts loading.
-LoadCubit<EvolutionChain> createEvolutionCubit(String evolutionChainUrl) {
-  return LoadCubit(
-    () => getIt<IPokemonRepository>().getEvolutionChain(evolutionChainUrl),
-    getIt<EnLogger>(),
-  )..load();
-}
-
-/// Creates a [LoadCubit] for the ability [abilityName] and starts loading.
-LoadCubit<AbilityDetail> createAbilityDetailCubit(String abilityName) {
-  return LoadCubit(
-    () => getIt<IPokemonRepository>().getAbilityDetail(abilityName),
-    getIt<EnLogger>(),
-  )..load();
-}
-
-/// Creates a [LoadCubit] for the move [moveName] and starts loading.
-LoadCubit<MoveDetail> createMoveDetailCubit(String moveName) {
-  return LoadCubit(
-    () => getIt<IPokemonRepository>().getMoveDetail(moveName),
-    getIt<EnLogger>(),
-  )..load();
+/// Creates a [LoadCubit] wired to the registered repository and starts loading.
+LoadCubit<T> createLoadCubit<T>(
+  Future<Result<T, PokemonFailure>> Function(IPokemonRepository repository)
+  loader,
+) {
+  final repository = getIt<IPokemonRepository>();
+  return LoadCubit<T>(() => loader(repository), getIt<EnLogger>())..load();
 }
 
 /// Creates the runtime-data [DetailMovesCubit] for the given [moves],

@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/pages/route_error/route_error_page.dart';
+
 import '../helpers/pump_app.dart';
 
 void main() {
@@ -9,18 +10,16 @@ void main() {
     testWidgets('renders title, error message, and home action button', (
       tester,
     ) async {
-      await tester.pumpApp(
-        home: const RouteErrorPage(
-          rawParam: 'invalid!param',
-          errorMessage: 'Invalid Pokémon route parameter.',
-        ),
-      );
+      await tester.pumpApp(home: const RouteErrorPage());
 
       expect(
         find.text('Page Not Found'),
         findsNWidgets(2),
       ); // AppBar and headline
-      expect(find.text('Invalid Pokémon route parameter.'), findsOneWidget);
+      expect(
+        find.text('The requested Pokémon or page could not be found.'),
+        findsOneWidget,
+      );
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.text('Go to Home'), findsOneWidget);
     });
@@ -52,13 +51,7 @@ void main() {
             path: '/',
             builder: (_, _) => const Scaffold(body: Text('Home')),
           ),
-          GoRoute(
-            path: '/error',
-            builder: (_, _) => const RouteErrorPage(
-              rawParam: 'unknown',
-              errorMessage: 'Not found',
-            ),
-          ),
+          GoRoute(path: '/error', builder: (_, _) => const RouteErrorPage()),
         ],
       );
 
@@ -68,6 +61,37 @@ void main() {
       final buttonFinder = find.byType(FilledButton);
       expect(buttonFinder, findsOneWidget);
       await tester.tap(buttonFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Home'), findsOneWidget);
+    });
+
+    testWidgets('compact landscape keeps the action reachable', (tester) async {
+      tester.view.physicalSize = const Size(600, 320);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final router = GoRouter(
+        initialLocation: '/error',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Scaffold(body: Text('Home')),
+          ),
+          GoRoute(path: '/error', builder: (_, _) => const RouteErrorPage()),
+        ],
+      );
+
+      await tester.pumpApp(router: router);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
 
       expect(find.text('Home'), findsOneWidget);

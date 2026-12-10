@@ -23,7 +23,7 @@ class SpriteGalleryHelper {
     ),
     SpriteVariant(
       kind: SpriteVariantKind.frontDefault,
-      url: pokemon.sprites.frontDefault ?? pokemon.sprite,
+      url: pokemon.sprites.frontDefault,
     ),
     SpriteVariant(
       kind: SpriteVariantKind.backDefault,
@@ -73,9 +73,9 @@ class SpriteGalleryHelper {
 
   /// Returns only the variants with a non-empty URL, in display order.
   static List<SpriteVariant> buildAvailableVariants(Pokemon pokemon) =>
-      buildAllVariants(
-        pokemon,
-      ).where((v) => v.url != null && v.url!.isNotEmpty).toList();
+      buildAllVariants(pokemon)
+          .where((v) => v.url != null && v.url!.isNotEmpty)
+          .toList();
 
   /// Resolves the primary sprite with the canonical fallback order:
   /// official artwork → front default → front shiny → back default.

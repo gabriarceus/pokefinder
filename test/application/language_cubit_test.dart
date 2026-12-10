@@ -1,39 +1,18 @@
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/bloc/language_cubit/language_cubit.dart';
 import 'package:pokefinder/src/3_domain/entities/language.dart';
 
+import '../helpers/in_memory_hydrated_storage.dart';
+
 class _MockEnLogger extends Mock implements EnLogger {}
 
-/// In-memory [Storage] backing hydrated cubits under test.
-class _InMemoryStorage implements Storage {
-  final Map<String, dynamic> _entries = {};
-
-  @override
-  dynamic read(String key) => _entries[key];
-
-  @override
-  Future<void> write(String key, dynamic value) async => _entries[key] = value;
-
-  @override
-  Future<void> delete(String key) async => _entries.remove(key);
-
-  @override
-  Future<void> clear() async => _entries.clear();
-
-  @override
-  Future<void> close() async {}
-}
-
 void main() {
-  late _InMemoryStorage storage;
-
   setUp(() {
-    storage = _InMemoryStorage();
-    HydratedBloc.storage = storage;
+    HydratedBloc.storage = InMemoryHydratedStorage();
   });
 
   LanguageCubit buildCubit() => LanguageCubit(_MockEnLogger());
@@ -86,6 +65,12 @@ void main() {
 
     test('a stored payload missing the key falls back to the default', () {
       final restored = buildCubit().fromJson(const {});
+
+      expect(restored.languageId, Language.system.id);
+    });
+
+    test('a wrong-typed language id falls back to the default', () {
+      final restored = buildCubit().fromJson({'language': 'italian'});
 
       expect(restored.languageId, Language.system.id);
     });

@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 
 extension PokemonFailureLocalization on PokemonFailure {
   String localizedMessage(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     return switch (this) {
       PokemonNotFoundFailure() => t.errorPokemonNotFound,
       NetworkUnavailableFailure() => t.errorNetworkUnavailable,

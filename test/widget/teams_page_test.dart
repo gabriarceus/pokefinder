@@ -1,15 +1,15 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/_app_bar.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/team_detail_page.dart';
+import 'package:pokefinder/src/1_presentation/pages/teams/team_summary_section.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/teams_list_page.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
@@ -36,6 +36,15 @@ const _charmanderEntry = PokemonIndexEntry(
   detailUrl: 'https://pokeapi.co/api/v2/pokemon/4/',
   types: [PokemonType.fire],
 );
+const _megaVenusaurEntry = PokemonIndexEntry(
+  id: 10033,
+  name: 'venusaur-mega',
+  detailUrl: 'https://pokeapi.co/api/v2/pokemon/10033/',
+  parentSpeciesId: 3,
+  parentSpeciesName: 'venusaur',
+  formCategory: PokemonFormCategory.mega,
+  types: [PokemonType.grass, PokemonType.poison],
+);
 
 void main() {
   late TestAppCubits cubits;
@@ -45,11 +54,10 @@ void main() {
   setUpAll(() async {
     // O11: build the DI graph, then inject a local mock repository so the
     // summary fetches of the team detail page never reach the network.
-    registerFallbackValue(PokemonName('bulbasaur'));
     ensureHydratedStorage();
     repository = _MockPokemonRepository();
     await configureDependencies(Environment.dev);
-    getIt.unregister<IPokemonRepository>();
+    await getIt.unregister<IPokemonRepository>();
     getIt.registerSingleton<IPokemonRepository>(repository);
   });
 
@@ -58,10 +66,9 @@ void main() {
     reset(repository);
     when(
       () => repository.getPokemon(any()),
-    ).thenAnswer((_) async => left(const NetworkUnavailableFailure('offline')));
-    when(
-      () => repository.getEncounters(any()),
-    ).thenAnswer((_) async => const Right(<PokemonEncounter>[]));
+    ).thenAnswer((_) async => const Err(NetworkUnavailableFailure('offline')));
+    when(() => repository.getEncounters(any()))
+        .thenAnswer((_) async => const Ok(<PokemonEncounter>[]));
     cubits = TestAppCubits(
       comparison: ComparisonCubit(_MockEnLogger(), repository),
     );
@@ -69,20 +76,6 @@ void main() {
   });
 
   tearDown(() => cubits.close());
-
-  /// Lets the mocked image requests complete, then settles the animations.
-  ///
-  /// `pumpAndSettle` alone never returns while a `CircularProgressIndicator`
-  /// is on screen waiting for an image, so the real async has to run first.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
 
   /// Pumps [child] (the teams list by default), or [router] when given.
   Future<void> pumpTeams(
@@ -249,6 +242,7 @@ void main() {
 
         expect(find.text('Team summary'), findsOneWidget);
         expect(find.text('Type coverage'), findsOneWidget);
+        expect(find.text('No data available'), findsOneWidget);
         expect(find.text('No members yet'), findsOneWidget);
         expect(
           find.text(
@@ -276,10 +270,35 @@ void main() {
           const Offset(0, -500),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Bulbasaur'));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ListTile),
+            matching: find.text('Bulbasaur'),
+          ),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('Detail bulbasaur'), findsOneWidget);
+      });
+    });
+
+    testWidgets('alternate form rows show the parent species dex number', (
+      tester,
+    ) async {
+      await mockNetworkImagesFor(() async {
+        final teamId = teamsCubit.createTeam('Team');
+        teamsCubit.addMember(
+          teamId: teamId,
+          pokemon: _megaVenusaurEntry.summary,
+        );
+        await pumpTeams(
+          tester,
+          router: buildTeamsRouter(initialLocation: AppRoutes.team(teamId)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('#0003'), findsOneWidget);
+        expect(find.text('#10033'), findsNothing);
       });
     });
 
@@ -330,12 +349,10 @@ void main() {
       tester,
     ) async {
       await mockNetworkImagesFor(() async {
-        when(() => repository.getPokemon(any())).thenAnswer(
-          (_) async => right(buildPokemon(id: 1, name: 'bulbasaur')),
-        );
-        when(
-          () => repository.getEncounters(any()),
-        ).thenAnswer((_) async => const Right(<PokemonEncounter>[]));
+        when(() => repository.getPokemon(any()))
+            .thenAnswer((_) async => Ok(buildPokemon()));
+        when(() => repository.getEncounters(any()))
+            .thenAnswer((_) async => const Ok(<PokemonEncounter>[]));
         final teamId = teamsCubit.createTeam('Team');
         teamsCubit.addMember(teamId: teamId, pokemon: _bulbasaurEntry.summary);
         await pumpTeams(
@@ -361,7 +378,20 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('bulbasaur'), findsWidgets);
+        final summary = find.byType(TeamSummarySection);
+        expect(
+          find.descendant(of: summary, matching: find.text('Bulbasaur')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: summary,
+            matching: find.text(
+              'No internet connection. Please check your network.',
+            ),
+          ),
+          findsOneWidget,
+        );
         expect(find.byTooltip('Retry'), findsOneWidget);
       });
     });
@@ -385,8 +415,8 @@ void main() {
           const Offset(0, -500),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Bulbasaur'), findsOneWidget);
-        expect(find.text('Charmander'), findsOneWidget);
+        expect(find.text('Bulbasaur'), findsWidgets);
+        expect(find.text('Charmander'), findsWidgets);
 
         tester
             .widget<ReorderableListView>(find.byType(ReorderableListView))
@@ -406,8 +436,8 @@ void main() {
               .toList(),
           equals(['charmander', 'bulbasaur']),
         );
-        expect(find.text('Bulbasaur'), findsOneWidget);
-        expect(find.text('Charmander'), findsOneWidget);
+        expect(find.text('Bulbasaur'), findsWidgets);
+        expect(find.text('Charmander'), findsWidgets);
         expect(find.text('Type coverage'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -463,19 +493,19 @@ void main() {
       await mockNetworkImagesFor(() async {
         final teamId = teamsCubit.createTeam('Team');
         await pumpCard(tester);
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Add to team'), findsOneWidget);
 
         await tester.tap(find.text('Add to team'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Choose a team'), findsOneWidget);
         await tester.tap(find.text('Team'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(teamsCubit.state.teamById(teamId)!.members.length, equals(1));
         expect(find.text('Added to Team'), findsOneWidget);
@@ -492,15 +522,15 @@ void main() {
           );
         }
         await pumpCard(tester);
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.text('Add to team'));
-        await settle(tester);
+        await tester.settleBounded();
         await tester.tap(find.text('Full'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(
           teamsCubit.state.teamById(teamId)!.members.length,
@@ -509,5 +539,37 @@ void main() {
         expect(find.text('Team is full (6 max)'), findsOneWidget);
       });
     });
+
+    testWidgets(
+      'deleting a team opened directly without a back stack routes to /teams',
+      (tester) async {
+        final teamId = teamsCubit.createTeam('Solo');
+        final router = GoRouter(
+          initialLocation: '/teams/$teamId',
+          routes: [
+            GoRoute(
+              path: '/teams',
+              builder: (_, _) => const Scaffold(body: Text('Teams Root')),
+            ),
+            GoRoute(
+              path: '/teams/:teamId',
+              builder: (_, state) =>
+                  TeamDetailPage(teamId: state.pathParameters['teamId']!),
+            ),
+          ],
+        );
+
+        await tester.pumpApp(router: router, cubits: cubits);
+        await tester.settleBounded();
+
+        await tester.tap(find.byTooltip('Delete team'));
+        await tester.settleBounded();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete team'));
+        await tester.settleBounded();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Teams Root'), findsOneWidget);
+      },
+    );
   });
 }

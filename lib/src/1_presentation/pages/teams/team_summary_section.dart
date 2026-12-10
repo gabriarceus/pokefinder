@@ -1,10 +1,15 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
+import 'package:pokefinder/src/1_presentation/widgets/compact_stat_row.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/stat_bar_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -32,18 +37,9 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
   @override
   void didUpdateWidget(covariant TeamSummarySection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_sameMemberOrder(oldWidget.members, widget.members)) {
+    if (!listEquals(oldWidget.members, widget.members)) {
       _cubit.load(_names);
     }
-  }
-
-  static bool _sameMemberOrder(List<TeamMember> a, List<TeamMember> b) {
-    if (identical(a, b)) return true;
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
   }
 
   @override
@@ -56,21 +52,27 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
   Widget build(BuildContext context) {
     // Reads `_cubit.state`, not the builder value: after a member change the
     // builder value lags one frame behind `widget.members`.
-    return BlocBuilder<PokemonListCubit, List<PokemonLoad>>(
+    return BlocBuilder<PokemonListCubit, List<LoadState<Pokemon>>>(
       bloc: _cubit,
       builder: (context, _) => _buildSummary(context, _cubit.state),
     );
   }
 
-  Widget _buildSummary(BuildContext context, List<PokemonLoad> loads) {
+  Widget _buildSummary(BuildContext context, List<LoadState<Pokemon>> loads) {
     final t = context.t();
     final locale = Localizations.localeOf(context).languageCode;
     final loaded = [
       for (final load in loads)
-        if (load case PokemonLoaded(:final pokemon)) pokemon,
+        if (load case LoadSuccess(value: final pokemon)) pokemon,
     ];
-    final failed = [for (final load in loads) load is PokemonLoadFailed];
-    final isLoading = loaded.isEmpty && !failed.contains(true);
+    final failures = [
+      for (final load in loads)
+        if (load case LoadFailure(:final failure)) failure else null,
+    ];
+    final isLoading =
+        widget.members.isNotEmpty &&
+        loaded.isEmpty &&
+        !failures.any((failure) => failure != null);
     // The stored refs are a usable answer only until the fetched members land.
     final coverage = loaded.isEmpty
         ? TeamSummaryHelper.typeCoverage(widget.members)
@@ -100,7 +102,7 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
             const Divider(height: 24),
             Text(t.baseStats, style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 8),
-            _buildStats(context, t, locale, loaded, failed, isLoading),
+            _buildStats(context, t, locale, loaded, failures, isLoading),
           ],
         ),
       ),
@@ -112,7 +114,7 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
     AppLocalizations t,
     String locale,
     List<Pokemon> loaded,
-    List<bool> failed,
+    List<PokemonFailure?> failures,
     bool isLoading,
   ) {
     if (widget.members.isEmpty) return Text(t.statsNotAvailable);
@@ -156,20 +158,18 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
           const Divider(height: 16),
           Text(
             '${t.teamStatsSum}: ${MeasurementFormatter.formatInteger(summary.totalSum, locale: locale)}',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
             '${t.teamStatsAverage}: ${NumberFormat('0.0', locale).format(summary.totalAverage)}',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ],
         for (var i = 0; i < widget.members.length; i++)
-          if (failed[i])
+          if (failures[i] case final failure?)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Row(
@@ -180,15 +180,29 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
                     color: Theme.of(context).colorScheme.error,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(widget.members[i].pokemon.name)),
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: IconButton(
-                      tooltip: t.retryButton,
-                      icon: const Icon(Icons.refresh_rounded),
-                      onPressed: () => _cubit.retry(i),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.translatePokemonIndexEntry(
+                            widget.members[i].pokemon.toIndexEntry(),
+                          ),
+                        ),
+                        Text(
+                          failure.localizedMessage(context),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                        ),
+                      ],
                     ),
+                  ),
+                  IconButton(
+                    tooltip: t.retryButton,
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: () => _cubit.retry(i),
                   ),
                 ],
               ),
@@ -212,9 +226,8 @@ class _TeamStatHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold);
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(fontWeight: FontWeight.bold);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(

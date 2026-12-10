@@ -1,18 +1,22 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/main.dart';
-import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_info_tab.dart';
+import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dart';
+import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+import 'package:pokefinder/src/4_repository/services/cry_audio_controller_impl.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockCryAudioController extends Mock implements CryAudioController {}
@@ -89,7 +93,7 @@ void main() {
     testWidgets(
       'records pokemon in RecentHistoryCubit when detail page loads',
       (tester) async {
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         final recentHistoryCubit = getIt<RecentHistoryCubit>();
         expect(recentHistoryCubit.state.recentPokemon, isNotEmpty);
@@ -104,7 +108,7 @@ void main() {
     testWidgets(
       'toggles favorite on DetailAppBar and synchronizes with FavoritesCubit',
       (tester) async {
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         final favoritesCubit = getIt<FavoritesCubit>();
         expect(favoritesCubit.isFavorite(1), isFalse);
@@ -126,13 +130,42 @@ void main() {
       },
     );
 
+    testWidgets('header uses the official artwork for both shiny modes', (
+      tester,
+    ) async {
+      await pumpDetailApp(tester);
+
+      final switcherFinder = find.descendant(
+        of: find.byType(DetailHeader),
+        matching: find.byType(AnimatedSwitcher),
+      );
+      // Shiny mode must keep the high-resolution official artwork instead of
+      // downgrading to the 96 px sprite.
+      expect(
+        (tester.widget<AnimatedSwitcher>(switcherFinder).child
+                as SpriteBoxImage)
+            .sprite,
+        contains('/official-artwork/1.png'),
+      );
+
+      await tester.tap(find.byTooltip('Toggle Shiny View'));
+      await pumpFrames(tester);
+
+      expect(
+        (tester.widget<AnimatedSwitcher>(switcherFinder).child
+                as SpriteBoxImage)
+            .sprite,
+        contains('/official-artwork/shiny/1.png'),
+      );
+    });
+
     testWidgets(
       'formats height and weight according to PreferencesCubit unit system',
       (tester) async {
         final preferencesCubit = getIt<PreferencesCubit>();
         preferencesCubit.setUnitSystem(UnitSystem.metric);
 
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         // In Metric: Bulbasaur is 0.7 m and 6.9 kg
         expect(find.text('0.7 m'), findsOneWidget);
@@ -155,9 +188,8 @@ void main() {
     setUp(() {
       audioController = _MockCryAudioController();
       when(() => audioController.state).thenReturn(const CryPlaybackState());
-      when(
-        () => audioController.stateStream,
-      ).thenAnswer((_) => const Stream<CryPlaybackState>.empty());
+      when(() => audioController.stateStream)
+          .thenAnswer((_) => const Stream<CryPlaybackState>.empty());
       when(() => audioController.setVolume(any())).thenAnswer((_) async {});
       when(() => audioController.play(any())).thenAnswer((_) async {});
       when(() => audioController.stop()).thenAnswer((_) async {});
@@ -173,10 +205,17 @@ void main() {
         ..setCryVolume(0.5);
     });
 
+    tearDown(() {
+      getIt.unregister<CryAudioController>();
+      getIt.registerFactory<CryAudioController>(
+        () => JustAudioCryController(getIt<EnLogger>()),
+      );
+    });
+
     testWidgets(
       'plays the cry exactly once although the bloc emits success repeatedly',
       (tester) async {
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         // The bloc emits PokemonDetailSuccess for the data, then again for the
         // background encounters: both carry the same Pokémon id, so the
@@ -214,6 +253,10 @@ void main() {
             )
             .first,
       );
+      // The 48 dp selector makes the tab taller, so bring the button fully
+      // into view before tapping it.
+      await tester.ensureVisible(cryButton);
+      await tester.pump();
       await tester.tap(cryButton);
       await tester.pump();
       verifyInOrder([
@@ -243,10 +286,11 @@ void main() {
       );
       getIt<PreferencesCubit>().setCryVolume(0.25);
       await tester.pump();
+      await tester.ensureVisible(cryButton);
+      await tester.pump();
       final volumeApplied = Completer<void>();
-      when(
-        () => audioController.setVolume(0.25),
-      ).thenAnswer((_) => volumeApplied.future);
+      when(() => audioController.setVolume(0.25))
+          .thenAnswer((_) => volumeApplied.future);
 
       await tester.tap(cryButton);
       await tester.pump();

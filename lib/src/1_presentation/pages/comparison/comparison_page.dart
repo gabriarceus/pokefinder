@@ -1,14 +1,15 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/helpers/pokemon_link_copy.dart';
 import 'package:pokefinder/src/1_presentation/pages/comparison/widgets/comparison_stats.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -100,18 +101,15 @@ class _ComparisonCard extends StatelessWidget {
               const Divider(height: 24),
               SectionTitle(context.t().baseStats),
               switch ((firstDetail, secondDetail)) {
-                (
-                  PokemonLoaded(pokemon: final a),
-                  PokemonLoaded(pokemon: final b),
-                ) =>
+                (LoadSuccess(value: final a), LoadSuccess(value: final b)) =>
                   ComparisonDualStats(first: a, second: b),
                 _ => sides(
                   (entry) => switch (state.detailOf(entry)) {
-                    PokemonLoaded(:final pokemon) => ComparisonSingleStats(
+                    LoadSuccess(value: final pokemon) => ComparisonSingleStats(
                       pokemon: pokemon,
                     ),
-                    PokemonLoading() ||
-                    PokemonLoadFailed() => const SizedBox.shrink(),
+                    LoadInProgress() ||
+                    LoadFailure() => const SizedBox.shrink(),
                   },
                   const SizedBox.shrink(),
                 ),
@@ -134,34 +132,39 @@ class _SlotHeader extends StatelessWidget {
     final t = context.t();
     final textTheme = Theme.of(context).textTheme;
     final entryRef = entry.toIndexEntry();
-    return Row(
+    final idDisplay = entryRef.dexNumberDisplay;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(entryRef.formattedId, style: textTheme.labelMedium),
-              Text(
-                context.translatePokemonIndexEntry(entryRef),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
+        // The number and name keep the full column width; the actions sit
+        // below them instead of squeezing both into a narrow half column.
+        Text(
+          idDisplay,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.labelMedium,
         ),
-        IconButton(
-          tooltip: t.shareLink,
-          icon: const Icon(Icons.link_rounded),
-          onPressed: () => copyPokemonLink(context, entry.name),
+        Text(
+          context.translatePokemonIndexEntry(entryRef),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
-        IconButton(
-          tooltip: t.compareRemove,
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () =>
-              context.read<ComparisonCubit>().removeEntry(entry.id),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            IconButton(
+              tooltip: t.shareLink,
+              icon: const Icon(Icons.link_rounded),
+              onPressed: () => copyPokemonLink(context, entry.name),
+            ),
+            IconButton(
+              tooltip: t.compareRemove,
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () =>
+                  context.read<ComparisonCubit>().removeEntry(entry.id),
+            ),
+          ],
         ),
       ],
     );
@@ -173,20 +176,20 @@ class _IdentityColumn extends StatelessWidget {
   const _IdentityColumn({required this.entry, required this.detail});
 
   final PokemonSummary entry;
-  final PokemonLoad detail;
+  final LoadState<Pokemon> detail;
 
   @override
   Widget build(BuildContext context) {
     final t = context.t();
     switch (detail) {
-      case PokemonLoading():
+      case LoadInProgress():
         return const Center(
           child: SizedBox.square(
             dimension: 24,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
         );
-      case PokemonLoadFailed(:final failure):
+      case LoadFailure(:final failure):
         return Column(
           children: [
             Icon(
@@ -207,7 +210,7 @@ class _IdentityColumn extends StatelessWidget {
             ),
           ],
         );
-      case PokemonLoaded(:final pokemon):
+      case LoadSuccess(value: final pokemon):
         final locale = Localizations.localeOf(context).languageCode;
         final unitSystem = context.select<PreferencesCubit, UnitSystem>(
           (cubit) => cubit.state.unitSystem,

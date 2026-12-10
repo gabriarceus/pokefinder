@@ -258,11 +258,7 @@ void main() {
         equals(2),
       );
       expect(
-        TypeMatchupChart.dualEffectiveness(
-          PokemonType.water,
-          PokemonType.fire,
-          null,
-        ),
+        TypeMatchupChart.dualEffectiveness(PokemonType.water, PokemonType.fire),
         equals(2),
       );
     });

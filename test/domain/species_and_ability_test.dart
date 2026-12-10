@@ -19,8 +19,7 @@ void main() {
           version: 'ruby',
         ),
         PokemonSpeciesFlavorText(
-          text:
-              'È possibile vedere Bulbasaur mentre schiaccia un pisolino sotto il sole.',
+          text: 'È possibile vedere Bulbasaur mentre schiaccia un pisolino sotto il sole.',
           language: 'it',
           version: 'ruby',
         ),
@@ -63,11 +62,59 @@ void main() {
           'È possibile vedere Bulbasaur mentre schiaccia un pisolino sotto il sole.',
         );
         expect(
-          species.flavorTextFor(languageCode: 'en', version: null),
+          species.flavorTextFor(languageCode: 'en'),
           'Bulbasaur can be seen napping in bright sunlight.',
         );
       },
     );
+
+    test('ignores empty genera instead of shadowing a usable fallback', () {
+      const withEmptyItalian = PokemonSpecies(
+        id: 1,
+        name: 'bulbasaur',
+        flavorTexts: [],
+        genera: {'en': 'Seed Pokémon', 'it': ''},
+      );
+      expect(withEmptyItalian.genusFor('it'), 'Seed Pokémon');
+
+      const withEmptyEnglish = PokemonSpecies(
+        id: 1,
+        name: 'bulbasaur',
+        flavorTexts: [],
+        genera: {'en': '', 'fr': 'Pokémon Graine'},
+      );
+      expect(withEmptyEnglish.genusFor('de'), isEmpty);
+    });
+
+    test('ignores empty flavor texts when a later usable entry exists', () {
+      const speciesWithEmptyTail = PokemonSpecies(
+        id: 1,
+        name: 'bulbasaur',
+        flavorTexts: [
+          PokemonSpeciesFlavorText(
+            text: 'Italian text',
+            language: 'it',
+            version: 'red',
+          ),
+          PokemonSpeciesFlavorText(text: '', language: 'it', version: 'ruby'),
+          PokemonSpeciesFlavorText(
+            text: 'English text',
+            language: 'en',
+            version: 'ruby',
+          ),
+        ],
+        genera: {},
+      );
+
+      expect(
+        speciesWithEmptyTail.flavorTextFor(languageCode: 'it', version: 'ruby'),
+        'English text',
+      );
+      expect(
+        speciesWithEmptyTail.flavorTextFor(languageCode: 'it'),
+        'Italian text',
+      );
+    });
   });
 
   group('AbilityDetail', () {
@@ -79,14 +126,11 @@ void main() {
         'it': 'Potenzia le mosse di tipo Erba in difficoltà.',
       },
       effects: {
-        'en':
-            'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× as much regular damage.',
-        'it':
-            'Quando i PS scendono sotto 1/3, la potenza delle mosse Erba aumenta del 50%.',
+        'en': 'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× as much regular damage.',
+        'it': 'Quando i PS scendono sotto 1/3, la potenza delle mosse Erba aumenta del 50%.',
       },
       shortEffects: {
-        'en':
-            'Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less.',
+        'en': 'Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less.',
       },
     );
 
@@ -121,6 +165,25 @@ void main() {
         ability.effectFor('es'),
         'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× as much regular damage.',
       );
+    });
+
+    test('ignores empty effects instead of shadowing a usable fallback', () {
+      const withEmptyShortEffect = AbilityDetail(
+        id: 65,
+        name: 'overgrow',
+        flavorTexts: {'en': 'Flavor text'},
+        shortEffects: {'en': ''},
+      );
+      expect(withEmptyShortEffect.descriptionFor('en'), 'Flavor text');
+
+      const withEmptyEffect = AbilityDetail(
+        id: 65,
+        name: 'overgrow',
+        flavorTexts: {'en': 'Flavor text'},
+        effects: {'en': ''},
+        shortEffects: {'en': 'Short effect'},
+      );
+      expect(withEmptyEffect.effectFor('en'), 'Short effect');
     });
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
@@ -6,18 +8,19 @@ import 'package:pokefinder/src/1_presentation/helpers/comparison_toggle.dart';
 import 'package:pokefinder/src/1_presentation/helpers/pokemon_link_copy.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/add_to_team_sheet.dart';
 import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/contrasting_text_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_color_scheme.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 import '_app_bar.dart';
-import '_loading.dart';
 import 'failure.dart';
-import 'tabs/tabs.dart';
+import 'tabs/detail_info_tab.dart';
+import 'tabs/detail_items_games_tab.dart';
+import 'tabs/detail_moves_tab.dart';
+import 'tabs/detail_stats_tab.dart';
 import 'widgets/detail_header.dart';
 import 'widgets/form_selection_bottom_sheet.dart';
-
-export '_bloc.dart';
 
 /// Height of the tab bar: a 72 dp icon-and-text tab plus the rounded top of
 /// the content card.
@@ -72,7 +75,7 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
     }
 
     if (preferences.autoPlayCry && state.pokemon.cry.isNotEmpty) {
-      _audioController.play(state.pokemon.cry);
+      unawaited(_audioController.play(state.pokemon.cry));
     }
   }
 
@@ -100,14 +103,18 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
               ..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
+                  persist: false,
                   content: Text(success.formFailure!.localizedMessage(context)),
                   action: success.failedForm == null
                       ? null
                       : SnackBarAction(
                           label: context.t().retryButton,
-                          onPressed: () => context
-                              .read<PokemonDetailBloc>()
-                              .add(SelectPokemonFormEvent(success.failedForm!)),
+                          onPressed: () {
+                            if (!context.mounted) return;
+                            context.read<PokemonDetailBloc>().add(
+                              SelectPokemonFormEvent(success.failedForm!),
+                            );
+                          },
                         ),
                 ),
               );
@@ -117,7 +124,7 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
       child: BlocBuilder<PokemonDetailBloc, PokemonDetailState>(
         builder: (context, state) => switch (state) {
           PokemonDetailInitial() ||
-          PokemonDetailLoading() => const DetailLoading(),
+          PokemonDetailLoading() => const _DetailLoading(),
           PokemonDetailFailure() => DetailFailure(
             state: state,
             pokemonName: widget.pokemonName,
@@ -147,25 +154,16 @@ class _DetailSuccessView extends StatelessWidget {
   final bool showShiny;
   final ValueChanged<bool> onShinyChanged;
 
-  void _showFormSelectionBottomSheet(
-    BuildContext context,
-    Color typeColor,
-    Color textColor,
-  ) {
+  void _showFormSelectionBottomSheet(BuildContext context) {
     final bloc = context.read<PokemonDetailBloc>();
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      showDragHandle: true,
       builder: (sheetContext) {
         return BlocProvider.value(
           value: bloc,
           child: FormSelectionBottomSheet(
-            pokemon: success.pokemon,
-            typeColor: typeColor,
-            textColor: textColor,
             showShiny: showShiny,
             onShinyChanged: onShinyChanged,
           ),
@@ -177,7 +175,6 @@ class _DetailSuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pokemon = success.pokemon;
-    final formDetails = success.formDetails;
     final summary = success.summary;
     final isFavorite = context.select<FavoritesCubit, bool>(
       (cubit) => cubit.isFavorite(summary.id),
@@ -186,11 +183,12 @@ class _DetailSuccessView extends StatelessWidget {
       (cubit) => cubit.isSelected(summary.id),
     );
 
-    final typeColor = TypeColorScheme.getColorFromType(formDetails.type1);
+    final typeColor = TypeColorScheme.getColorFromType(pokemon.type1);
     final textColor = contrastingTextColor(typeColor);
     final accentColor = typeColor.readableOn(Theme.of(context).brightness);
-    final mediaQuery = MediaQuery.of(context);
-    final headerHeight = (mediaQuery.size.height * 0.3).clamp(120.0, 220.0);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final headerHeight = (screenHeight * 0.3).clamp(120.0, 220.0);
 
     return BlocProvider<DetailGameVersionCubit>(
       create: (_) =>
@@ -229,27 +227,27 @@ class _DetailSuccessView extends StatelessWidget {
                     background: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: TypeColorScheme.gradient(
-                          formDetails.type1,
-                          formDetails.type2,
+                          pokemon.type1,
+                          pokemon.type2,
                         ),
                       ),
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           16,
-                          mediaQuery.padding.top + kToolbarHeight,
+                          topPadding + kToolbarHeight,
                           16,
                           _kTabBarHeight + 8,
                         ),
                         child: DetailHeader(
-                          selectedFormName: formDetails.name,
+                          selectedFormName: pokemon.name,
                           pokemonId: pokemon.id,
                           speciesName: pokemon.speciesName,
-                          type1: formDetails.type1,
-                          type2: formDetails.type2,
+                          type1: pokemon.type1,
+                          type2: pokemon.type2,
                           textColor: textColor,
                           showShiny: showShiny,
-                          spriteDefault: formDetails.spriteDefault,
-                          spriteShiny: formDetails.spriteShiny,
+                          spriteDefault: pokemon.artworkDefault,
+                          spriteShiny: pokemon.artworkShiny,
                         ),
                       ),
                     ),
@@ -279,9 +277,9 @@ class _DetailSuccessView extends StatelessWidget {
                       typeColor.withValues(alpha: 0.24),
                       Theme.of(context).colorScheme.surface,
                     ),
-                    onSecondaryContainer: Theme.of(
-                      context,
-                    ).colorScheme.onSurface,
+                    onSecondaryContainer: Theme.of(context)
+                        .colorScheme
+                        .onSurface,
                   ),
                 ),
                 child: TabBarView(
@@ -290,12 +288,8 @@ class _DetailSuccessView extends StatelessWidget {
                       child: DetailInfoTab(
                         pokemon: pokemon,
                         audioController: audioController,
-                        onFormTap: () => _showFormSelectionBottomSheet(
-                          context,
-                          typeColor,
-                          textColor,
-                        ),
-                        selectedFormName: formDetails.name,
+                        onFormTap: () => _showFormSelectionBottomSheet(context),
+                        selectedFormName: pokemon.name,
                       ),
                     ),
                     _KeepAlive(child: DetailStatsTab(pokemon: pokemon)),
@@ -345,6 +339,8 @@ class _DetailTabBar extends StatelessWidget implements PreferredSizeWidget {
         unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
         labelStyle: labelStyle?.copyWith(fontWeight: FontWeight.bold),
         unselectedLabelStyle: labelStyle,
+        // The default 16 dp padding clips Italian "Statistiche" on 320 dp.
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         dividerColor: Colors.transparent,
         tabs: [
           Tab(text: t.tabInfo, icon: const Icon(Icons.info_outline)),
@@ -376,5 +372,25 @@ class _KeepAliveState extends State<_KeepAlive>
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
+  }
+}
+
+/// Loading page of the detail screen, with a back button.
+class _DetailLoading extends StatelessWidget {
+  const _DetailLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Center(child: CircularProgressIndicator()),
+          const SizedBox(height: 16),
+          Text(context.t().loading),
+        ],
+      ),
+    );
   }
 }

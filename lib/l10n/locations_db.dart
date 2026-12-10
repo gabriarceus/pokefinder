@@ -1,4 +1,4 @@
-﻿// Generated localization database
+// Generated localization database
 const locationsDb = <String, String>{
   'abandoned-ship': 'Vecchia Nave',
   'abundant-shrine': 'Tempio Abbondanza',

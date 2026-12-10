@@ -66,9 +66,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i336.LanguageCubit>(
       () => _i336.LanguageCubit(gh<_i463.EnLogger>()),
-    );
-    gh.lazySingleton<_i13.ApiClient>(
-      () => _i876.DioApiClient(dio: gh<_i361.Dio>()),
+      dispose: (i) => i.close(),
     );
     gh.lazySingleton<_i341.IPokemonRepository>(
       () => _i740.MockPokemonRepository(),
@@ -78,18 +76,26 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i716.FavoritesCubit>(
       () =>
           _i716.FavoritesCubit(gh<_i463.EnLogger>(), clock: gh<_i454.Clock>()),
+      dispose: (i) => i.close(),
     );
     gh.lazySingleton<_i991.RecentHistoryCubit>(
       () => _i991.RecentHistoryCubit(
         gh<_i463.EnLogger>(),
         clock: gh<_i454.Clock>(),
       ),
+      dispose: (i) => i.close(),
     );
     gh.lazySingleton<_i238.TeamsCubit>(
       () => _i238.TeamsCubit(gh<_i463.EnLogger>(), clock: gh<_i454.Clock>()),
+      dispose: (i) => i.close(),
     );
     gh.lazySingleton<_i477.LocalStorage>(
       () => _i222.HiveLocalStorage(clock: gh<_i454.Clock>()),
+      dispose: (i) => i.dispose(),
+    );
+    gh.lazySingleton<_i13.ApiClient>(
+      () => _i876.DioApiClient(dio: gh<_i361.Dio>()),
+      dispose: (i) => i.dispose(),
     );
     gh.lazySingleton<_i308.PokeApiCache>(
       () => _i308.PokeApiCache(
@@ -103,14 +109,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i907.PokemonRepositoryImpl(
         gh<_i579.PokeApiCache>(),
         gh<_i463.EnLogger>(),
+        clock: gh<_i454.Clock>(),
       ),
       registerFor: {_prod},
-    );
-    gh.factory<_i1067.PokemonDetailBloc>(
-      () => _i1067.PokemonDetailBloc(
-        gh<_i768.IPokemonRepository>(),
-        gh<_i463.EnLogger>(),
-      ),
     );
     gh.factory<_i56.HomeBloc>(
       () => _i56.HomeBloc(gh<_i341.IPokemonRepository>(), gh<_i463.EnLogger>()),
@@ -120,12 +121,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i463.EnLogger>(),
         gh<_i341.IPokemonRepository>(),
       ),
+      dispose: (i) => i.close(),
     );
     gh.lazySingleton<_i362.PreferencesCubit>(
       () => _i362.PreferencesCubit(
         gh<_i463.EnLogger>(),
         gh<_i341.IPokemonRepository>(),
       ),
+      dispose: (i) => i.close(),
     );
     gh.factory<_i1069.PokemonFormDetailsCubit>(
       () => _i1069.PokemonFormDetailsCubit(
@@ -144,6 +147,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i341.IPokemonRepository>(),
         gh<_i463.EnLogger>(),
         searchDebounceDuration: searchDebounceDuration,
+      ),
+    );
+    gh.factory<_i1067.PokemonDetailBloc>(
+      () => _i1067.PokemonDetailBloc(
+        gh<_i768.IPokemonRepository>(),
+        gh<_i463.EnLogger>(),
       ),
     );
     return this;

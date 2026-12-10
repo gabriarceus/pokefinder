@@ -1,9 +1,10 @@
+import 'dart:ui';
+
+import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/3_domain/entities/language.dart';
-import 'package:en_logger/en_logger.dart';
 
 const _languageKey = 'language';
 
@@ -49,8 +50,9 @@ class LanguageCubit extends HydratedCubit<LanguageState> {
 
   @override
   LanguageState fromJson(Map<String, dynamic> json) {
+    final rawLanguageId = json[_languageKey];
     return LanguageState(
-      languageId: json[_languageKey] as int? ?? Language.system.id,
+      languageId: rawLanguageId is int ? rawLanguageId : Language.system.id,
     );
   }
 
@@ -58,4 +60,8 @@ class LanguageCubit extends HydratedCubit<LanguageState> {
   Map<String, dynamic> toJson(LanguageState state) => {
     _languageKey: state.languageId,
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

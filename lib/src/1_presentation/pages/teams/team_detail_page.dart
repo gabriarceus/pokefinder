@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/team_name_dialog.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/team_summary_section.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/dialogs/confirmation_dialog.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
 import 'package:pokefinder/src/2_application/application.dart';
@@ -44,7 +44,11 @@ class TeamDetailPage extends StatelessWidget {
     );
     if (confirmed == true && context.mounted) {
       context.read<TeamsCubit>().deleteTeam(teamId);
-      if (context.mounted) context.pop();
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.teams);
+      }
     }
   }
 
@@ -81,16 +85,19 @@ class TeamDetailPage extends StatelessWidget {
             ],
           ),
           body: team.members.isEmpty
-              ? SingleChildScrollView(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TeamSummarySection(members: team.members),
-                      const SizedBox(height: 12),
-                      const _TeamEmptyMembersView(),
-                    ],
-                  ),
+              ? CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.all(12),
+                      sliver: SliverToBoxAdapter(
+                        child: TeamSummarySection(members: team.members),
+                      ),
+                    ),
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _TeamEmptyMembersView(),
+                    ),
+                  ],
                 )
               : ReorderableListView.builder(
                   padding: const EdgeInsets.all(12),
@@ -210,33 +217,13 @@ class _TeamEmptyMembersView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t();
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.group_add_rounded,
-              size: 64,
-              color: theme.colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              t.teamEmptyMembersTitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(t.teamEmptyMembersMessage, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => context.push(AppRoutes.pokedex),
-              child: Text(t.browsePokedex),
-            ),
-          ],
-        ),
+    return EmptyStateView(
+      icon: Icons.group_add_rounded,
+      title: t.teamEmptyMembersTitle,
+      message: t.teamEmptyMembersMessage,
+      action: FilledButton(
+        onPressed: () => context.push(AppRoutes.pokedex),
+        child: Text(t.browsePokedex),
       ),
     );
   }
@@ -259,6 +246,7 @@ class _TeamMemberTile extends StatelessWidget {
     final t = context.t();
     final entry = member.pokemon.toIndexEntry();
     final displayName = context.translatePokemonIndexEntry(entry);
+    final idDisplay = entry.dexNumberDisplay;
     return Card(
       child: ListTile(
         leading: member.pokemon.spriteUrl.isNotEmpty
@@ -266,36 +254,31 @@ class _TeamMemberTile extends StatelessWidget {
                 member.pokemon.spriteUrl,
                 width: 48,
                 height: 48,
+                cacheWidth: (48 * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) =>
                     const Icon(Icons.catching_pokemon, size: 40),
+                excludeFromSemantics: true,
               )
             : const Icon(Icons.catching_pokemon, size: 40),
         title: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(entry.formattedId),
+        subtitle: Text(idDisplay),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (index > 0)
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: IconButton(
-                  tooltip: t.teamMoveToTop,
-                  icon: const Icon(Icons.vertical_align_top_rounded),
-                  onPressed: () =>
-                      context.read<TeamsCubit>().moveMemberToTop(teamId, index),
-                ),
-              ),
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: IconButton(
-                tooltip: t.teamRemoveMember,
-                icon: const Icon(Icons.remove_circle_outline_rounded),
+              IconButton(
+                tooltip: t.teamMoveToTop,
+                icon: const Icon(Icons.vertical_align_top_rounded),
                 onPressed: () =>
-                    context.read<TeamsCubit>().removeMemberAt(teamId, index),
+                    context.read<TeamsCubit>().moveMemberToTop(teamId, index),
               ),
+            IconButton(
+              tooltip: t.teamRemoveMember,
+              icon: const Icon(Icons.remove_circle_outline_rounded),
+              onPressed: () =>
+                  context.read<TeamsCubit>().removeMemberAt(teamId, index),
             ),
           ],
         ),

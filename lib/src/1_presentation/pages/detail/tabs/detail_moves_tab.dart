@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_tab_scroll_view.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/entities/learn_method.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
@@ -23,9 +25,7 @@ class DetailMovesTab extends StatelessWidget {
       key: ValueKey((pokemon.id, languageCode)),
       create: (context) => createDetailMovesCubit(
         moves: pokemon.moves,
-        moveName: MoveNameResolver(
-          (slug) => translateMoveSlug(slug, languageCode),
-        ),
+        moveName: (slug) => translateMoveSlug(slug, languageCode),
         gameVersion: context
             .read<DetailGameVersionCubit>()
             .state
@@ -55,52 +55,61 @@ class _DetailMovesTabContent extends StatelessWidget {
           (versionCubit) => !versionCubit.state.isAllVersions,
         );
 
-    return BlocBuilder<DetailMovesCubit, DetailMovesState>(
-      builder: (context, state) {
-        return DetailTabScrollView(
-          storageKey: 'detail_moves',
-          slivers: [
-            SliverList.list(
-              children: [
-                DetailGameVersionSelector(
-                  typeColor: Theme.of(context).colorScheme.primary,
+    return DetailTabScrollView(
+      storageKey: 'detail_moves',
+      slivers: [
+        SliverList.list(
+          children: [
+            const DetailGameVersionSelector(),
+            const SizedBox(height: 16),
+            TextField(
+              decoration: InputDecoration(
+                hintText: t.movesSearchPlaceholder,
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 16),
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: t.movesSearchPlaceholder,
-                    prefixIcon: const Icon(Icons.search),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  ),
-                  onChanged: cubit.updateSearchQuery,
-                ),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final method in state.availableMethods)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(_methodFilterLabel(context, method)),
-                            selected: state.selectedMethod == method,
-                            onSelected: (selected) {
-                              if (selected) cubit.updateSelectedMethod(method);
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              ),
+              onChanged: cubit.updateSearchQuery,
             ),
-            if (state.filteredMoves.isEmpty)
-              SliverToBoxAdapter(
+            const SizedBox(height: 8),
+            BlocBuilder<DetailMovesCubit, DetailMovesState>(
+              buildWhen: (previous, current) =>
+                  previous.selectedMethod != current.selectedMethod ||
+                  !listEquals(
+                    previous.availableMethods,
+                    current.availableMethods,
+                  ),
+              builder: (context, state) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final method in state.availableMethods)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(_methodFilterLabel(context, method)),
+                          selected: state.selectedMethod == method,
+                          onSelected: (selected) {
+                            if (selected) cubit.updateSelectedMethod(method);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+        BlocBuilder<DetailMovesCubit, DetailMovesState>(
+          buildWhen: (previous, current) =>
+              previous.searchQuery != current.searchQuery ||
+              !listEquals(previous.filteredMoves, current.filteredMoves),
+          builder: (context, state) {
+            if (state.filteredMoves.isEmpty) {
+              return SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
@@ -113,16 +122,16 @@ class _DetailMovesTabContent extends StatelessWidget {
                     ),
                   ),
                 ),
-              )
-            else
-              SliverList.builder(
-                itemCount: state.filteredMoves.length,
-                itemBuilder: (context, index) =>
-                    _MoveTile(move: state.filteredMoves[index]),
-              ),
-          ],
-        );
-      },
+              );
+            }
+            return SliverList.builder(
+              itemCount: state.filteredMoves.length,
+              itemBuilder: (context, index) =>
+                  _MoveTile(move: state.filteredMoves[index]),
+            );
+          },
+        ),
+      ],
     );
   }
 

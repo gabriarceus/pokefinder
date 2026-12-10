@@ -14,9 +14,8 @@ class SectionTitle extends StatelessWidget {
         header: true,
         child: Text(
           text,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
       ),
     );

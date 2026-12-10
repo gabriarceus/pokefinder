@@ -1,13 +1,13 @@
-import 'package:dartz/dartz.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_info_tab.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../fixtures/pokemon_fixture.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
@@ -42,8 +42,8 @@ void main() {
     (tester) async {
       const chainUrl = 'https://pokeapi.co/api/v2/evolution-chain/1/';
       when(() => repository.getPokemonSpecies(any())).thenAnswer(
-        (_) async => right(
-          const PokemonSpecies(
+        (_) async => const Ok(
+          PokemonSpecies(
             id: 487,
             name: 'giratina',
             flavorTexts: [],
@@ -53,19 +53,17 @@ void main() {
         ),
       );
       when(() => repository.getEvolutionChain(chainUrl)).thenAnswer(
-        (_) async => right(
-          const EvolutionChain(
+        (_) async => const Ok(
+          EvolutionChain(
             id: 1,
             root: EvolutionNode(
               speciesId: 487,
               speciesName: 'giratina',
-              speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/487/',
               spriteUrl: 'https://example.com/487.png',
               evolvesTo: [
                 EvolutionNode(
                   speciesId: 2,
                   speciesName: 'ivysaur',
-                  speciesUrl: 'https://pokeapi.co/api/v2/pokemon-species/2/',
                   spriteUrl: 'https://example.com/2.png',
                   triggers: [
                     EvolutionTriggerDetail(
@@ -80,9 +78,8 @@ void main() {
       );
       final audio = _MockCryAudioController();
       when(() => audio.state).thenReturn(const CryPlaybackState());
-      when(
-        () => audio.stateStream,
-      ).thenAnswer((_) => const Stream<CryPlaybackState>.empty());
+      when(() => audio.stateStream)
+          .thenAnswer((_) => const Stream<CryPlaybackState>.empty());
       final pokemon = buildPokemon(
         id: 487,
         name: 'giratina-altered',
@@ -92,26 +89,13 @@ void main() {
       addTearDown(versions.close);
 
       await mockNetworkImagesFor(() async {
-        await tester.pumpApp(
-          home: Scaffold(
-            body: NestedScrollView(
-              headerSliverBuilder: (context, _) => [
-                SliverOverlapAbsorber(
-                  handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                    context,
-                  ),
-                  sliver: const SliverToBoxAdapter(child: SizedBox()),
-                ),
-              ],
-              body: BlocProvider<DetailGameVersionCubit>.value(
-                value: versions,
-                child: DetailInfoTab(
-                  pokemon: pokemon,
-                  audioController: audio,
-                  onFormTap: () {},
-                ),
-              ),
-            ),
+        await tester.pumpDetailTab(
+          headerHeight: 0,
+          gameVersionCubit: versions,
+          child: DetailInfoTab(
+            pokemon: pokemon,
+            audioController: audio,
+            onFormTap: () {},
           ),
         );
         await tester.pump(const Duration(milliseconds: 200));
@@ -132,6 +116,48 @@ void main() {
         isNot(contains('Current Pokémon')),
       );
     },
-    semanticsEnabled: true,
   );
+
+  testWidgets('reloads the species when the species URL changes', (
+    tester,
+  ) async {
+    when(() => repository.getPokemonSpecies(any())).thenAnswer(
+      (_) async => const Ok(
+        PokemonSpecies(id: 1, name: 'bulbasaur', flavorTexts: [], genera: {}),
+      ),
+    );
+    final audio = _MockCryAudioController();
+    when(() => audio.state).thenReturn(const CryPlaybackState());
+    when(() => audio.stateStream)
+        .thenAnswer((_) => const Stream<CryPlaybackState>.empty());
+
+    final first = buildPokemon(speciesUrl: 'species/a');
+    final second = buildPokemon(
+      id: 4,
+      name: 'charmander',
+      speciesUrl: 'species/b',
+    );
+    final versions = DetailGameVersionCubit()..initialize(first);
+    addTearDown(versions.close);
+
+    Future<void> pump(Pokemon pokemon) => tester.pumpDetailTab(
+      headerHeight: 0,
+      gameVersionCubit: versions,
+      child: DetailInfoTab(
+        pokemon: pokemon,
+        audioController: audio,
+        onFormTap: () {},
+      ),
+    );
+
+    await mockNetworkImagesFor(() async {
+      await pump(first);
+      await tester.pump(const Duration(milliseconds: 200));
+      await pump(second);
+      await tester.pump(const Duration(milliseconds: 200));
+    });
+
+    verify(() => repository.getPokemonSpecies('species/a')).called(1);
+    verify(() => repository.getPokemonSpecies('species/b')).called(1);
+  });
 }

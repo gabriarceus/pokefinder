@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokedex_filter_bottom_sheet.dart';
 import 'package:pokefinder/src/2_application/bloc/pokedex_bloc/pokedex_bloc.dart';
@@ -97,6 +97,24 @@ void main() {
       expect(find.text('All Generations'), findsOneWidget);
     });
 
+    testWidgets('shows a progress indicator while type ids load', (
+      tester,
+    ) async {
+      useTallScreen(tester);
+
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(
+          filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
+          loadingTypes: {PokemonType.fire},
+        ),
+      );
+
+      await pumpSheet(tester);
+      await tester.pump();
+
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    });
+
     testWidgets(
       'toggling a type filter chip dispatches PokedexTypeFilterToggledEvent',
       (tester) async {
@@ -127,9 +145,8 @@ void main() {
         await tester.tap(find.text('Gen 1'));
         await tester.pump();
 
-        verify(
-          () => bloc.add(const PokedexGenerationFilterChangedEvent(1)),
-        ).called(1);
+        verify(() => bloc.add(const PokedexGenerationFilterChangedEvent(1)))
+            .called(1);
       },
     );
 
@@ -159,7 +176,7 @@ void main() {
       (tester) async {
         when(() => bloc.state).thenReturn(
           const PokedexState().copyWith(
-            filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+            filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
           ),
         );
 
@@ -213,9 +230,8 @@ void main() {
         await tester.tap(switchFinder);
         await tester.pump();
 
-        verify(
-          () => bloc.add(const PokedexCosmeticToggleChangedEvent(true)),
-        ).called(1);
+        verify(() => bloc.add(const PokedexCosmeticToggleChangedEvent(true)))
+            .called(1);
       },
     );
 
@@ -226,7 +242,7 @@ void main() {
 
         when(() => bloc.state).thenReturn(
           const PokedexState().copyWith(
-            filters: PokedexFilters(
+            filters: const PokedexFilters(
               query: 'pika',
               selectedTypes: {PokemonType.fire, PokemonType.water},
               generation: 1,
@@ -242,34 +258,31 @@ void main() {
       },
     );
 
-    testWidgets(
-      'the single close action reports the result count and dismisses the sheet '
-      'without applying anything',
-      (tester) async {
-        useTallScreen(tester);
+    testWidgets('the single close action reports the result count and dismisses the sheet '
+        'without applying anything', (tester) async {
+      useTallScreen(tester);
 
-        when(() => bloc.state).thenReturn(
-          const PokedexState().copyWith(
-            status: PokedexStatus.success,
-            filteredEntries: sampleEntries,
-          ),
-        );
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(
+          status: PokedexStatus.success,
+          filteredEntries: sampleEntries,
+        ),
+      );
 
-        await pumpModalHost(tester);
-        await tester.tap(find.text('open'));
-        await tester.pumpAndSettle();
+      await pumpModalHost(tester);
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
 
-        expect(find.byType(PokedexFilterBottomSheet), findsOneWidget);
-        expect(find.text('Show 3 results'), findsOneWidget);
+      expect(find.byType(PokedexFilterBottomSheet), findsOneWidget);
+      expect(find.text('Show 3 results'), findsOneWidget);
 
-        clearInteractions(bloc);
-        await tester.tap(find.text('Show 3 results'));
-        await tester.pumpAndSettle();
+      clearInteractions(bloc);
+      await tester.tap(find.text('Show 3 results'));
+      await tester.pumpAndSettle();
 
-        expect(find.byType(PokedexFilterBottomSheet), findsNothing);
-        // Filters already applied live: closing dispatches no event at all.
-        verifyNever(() => bloc.add(any()));
-      },
-    );
+      expect(find.byType(PokedexFilterBottomSheet), findsNothing);
+      // Filters already applied live: closing dispatches no event at all.
+      verifyNever(() => bloc.add(any()));
+    });
   });
 }

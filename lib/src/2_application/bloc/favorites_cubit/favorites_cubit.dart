@@ -64,9 +64,8 @@ class FavoritesState extends Equatable {
 /// Manages persistent favorited Pokémon bookmarks.
 @lazySingleton
 class FavoritesCubit extends HydratedCubit<FavoritesState> {
-  FavoritesCubit(this._logger, {Clock clock = const Clock()})
-    : _clock = clock,
-      super(const FavoritesState());
+  FavoritesCubit(this._logger, {this._clock = const Clock()})
+    : super(const FavoritesState());
 
   static const _prefix = 'FavoritesCubit';
   final EnLogger _logger;
@@ -113,22 +112,24 @@ class FavoritesCubit extends HydratedCubit<FavoritesState> {
 
   @override
   FavoritesState fromJson(Map<String, dynamic> json) {
-    final rawList = json['favorites'] as List<dynamic>? ?? const [];
+    final rawList = json['favorites'];
     final favorites = <FavoritePokemon>[];
-    for (final raw in rawList) {
-      if (raw is! Map<String, dynamic>) continue;
-      try {
-        favorites.add(FavoritePokemon.fromJson(raw));
-      } catch (_) {
-        _logger.info('Evicting corrupt favorite record', prefix: _prefix);
+    if (rawList is List) {
+      for (final raw in rawList) {
+        if (raw is! Map<String, dynamic>) continue;
+        try {
+          favorites.add(FavoritePokemon.fromJson(raw));
+        } catch (_) {
+          _logger.info('Evicting corrupt favorite record', prefix: _prefix);
+        }
       }
     }
-    final sortIndex = json['sortOrder'] as int?;
+    final rawSortIndex = json['sortOrder'];
     final sortOrder =
-        (sortIndex != null &&
-            sortIndex >= 0 &&
-            sortIndex < FavoriteSortOrder.values.length)
-        ? FavoriteSortOrder.values[sortIndex]
+        (rawSortIndex is int &&
+            rawSortIndex >= 0 &&
+            rawSortIndex < FavoriteSortOrder.values.length)
+        ? FavoriteSortOrder.values[rawSortIndex]
         : FavoriteSortOrder.idAscending;
     return FavoritesState(favorites: favorites, sortOrder: sortOrder);
   }
@@ -138,4 +139,8 @@ class FavoritesCubit extends HydratedCubit<FavoritesState> {
     'favorites': state.favorites.map((f) => f.toJson()).toList(),
     'sortOrder': state.sortOrder.index,
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

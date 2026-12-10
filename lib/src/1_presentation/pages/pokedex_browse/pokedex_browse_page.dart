@@ -1,14 +1,15 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokedex_filter_bottom_sheet.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card_skeleton.dart';
+import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_grid_delegate.dart';
 import 'package:pokefinder/src/2_application/bloc/comparison_cubit/comparison_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/pokedex_bloc/pokedex_bloc.dart';
 
@@ -35,14 +36,32 @@ class PokedexBrowsePage extends StatefulWidget {
 
 class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  String? _lastLanguageCode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final languageCode = Localizations.localeOf(context).languageCode;
+    if (_lastLanguageCode != languageCode) {
+      _lastLanguageCode = languageCode;
+      context.read<PokedexBloc>().add(PokedexLocaleChangedEvent(languageCode));
+    }
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
+  void _unfocusSearch() {
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
   void _onRandomPokemon(BuildContext context, PokedexState state) {
+    _unfocusSearch();
     context.read<PokedexBloc>().add(const PokedexRandomNavigationDoneEvent());
     context.push(AppRoutes.pokemon(state.randomPokemonToNavigate!.name));
   }
@@ -59,14 +78,17 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
 
     return MultiBlocListener(
       listeners: [
         BlocListener<PokedexBloc, PokedexState>(
+          // A debounced query is already behind the text field: only clear the
+          // field on an external clear, never overwrite active typing.
           listenWhen: (previous, current) =>
               previous.filters.query != current.filters.query &&
-              _searchController.text != current.filters.query,
+              _searchController.text != current.filters.query &&
+              (current.filters.query.isEmpty || !_searchFocusNode.hasFocus),
           listener: (context, state) =>
               _searchController.text = state.filters.query,
         ),
@@ -97,7 +119,10 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
                   isLabelVisible: count > 0,
                   child: const Icon(Icons.compare_arrows_rounded),
                 ),
-                onPressed: () => context.push(AppRoutes.compare),
+                onPressed: () {
+                  _unfocusSearch();
+                  context.push(AppRoutes.compare);
+                },
               ),
             ),
             IconButton(
@@ -117,7 +142,10 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
                   isLabelVisible: count > 0,
                   child: const Icon(Icons.filter_list_rounded),
                 ),
-                onPressed: () => PokedexFilterBottomSheet.show(context),
+                onPressed: () {
+                  _unfocusSearch();
+                  PokedexFilterBottomSheet.show(context);
+                },
               ),
             ),
           ],
@@ -126,15 +154,16 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: BlocSelector<PokedexBloc, PokedexState, String>(
-                selector: (state) => state.filters.query,
-                builder: (context, query) {
+              child: BlocSelector<PokedexBloc, PokedexState, bool>(
+                selector: (state) => state.filters.query.isNotEmpty,
+                builder: (context, hasQuery) {
                   return TextField(
                     controller: _searchController,
+                    focusNode: _searchFocusNode,
                     decoration: InputDecoration(
                       hintText: t.searchPokedexPlaceholder,
                       prefixIcon: const Icon(Icons.search),
-                      suffixIcon: query.isNotEmpty
+                      suffixIcon: hasQuery
                           ? IconButton(
                               tooltip: t.clear,
                               icon: const Icon(Icons.clear),
@@ -219,23 +248,6 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
   }
 }
 
-int _crossAxisCount(double width) {
-  if (width < 340) return 1;
-  if (width < 600) return 2;
-  if (width < 900) return 3;
-  if (width < 1200) return 4;
-  return 5;
-}
-
-SliverGridDelegate _gridDelegate(double width) {
-  return SliverGridDelegateWithFixedCrossAxisCount(
-    crossAxisCount: _crossAxisCount(width),
-    childAspectRatio: 0.85,
-    crossAxisSpacing: 12,
-    mainAxisSpacing: 12,
-  );
-}
-
 class _CatalogView extends StatelessWidget {
   const _CatalogView({required this.state});
 
@@ -258,6 +270,7 @@ class _CatalogView extends StatelessWidget {
         builder: (context, constraints) {
           return CustomScrollView(
             key: const PageStorageKey('pokedex_browse_scroll_key'),
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               if (state.isStale)
                 SliverToBoxAdapter(
@@ -277,7 +290,7 @@ class _CatalogView extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            AppLocalizations.of(context).offlineIndexNotice,
+                            context.t().offlineIndexNotice,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: colorScheme.onTertiaryContainer,
@@ -291,7 +304,7 @@ class _CatalogView extends StatelessWidget {
               SliverPadding(
                 padding: const EdgeInsets.all(12),
                 sliver: SliverGrid.builder(
-                  gridDelegate: _gridDelegate(constraints.maxWidth),
+                  gridDelegate: pokemonGridDelegate(constraints.maxWidth),
                   itemCount: state.filteredEntries.length,
                   itemBuilder: (context, index) =>
                       PokemonCard(entry: state.filteredEntries[index]),
@@ -315,7 +328,7 @@ class _LoadingGrid extends StatelessWidget {
         return GridView.builder(
           padding: const EdgeInsets.all(12),
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: _gridDelegate(constraints.maxWidth),
+          gridDelegate: pokemonGridDelegate(constraints.maxWidth),
           itemCount: 12,
           itemBuilder: (context, index) => const PokemonCardSkeleton(),
         );

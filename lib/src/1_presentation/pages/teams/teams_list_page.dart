@@ -1,9 +1,11 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/team_name_dialog.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/dialogs/confirmation_dialog.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
 import 'package:pokefinder/src/2_application/bloc/teams_cubit/teams_cubit.dart';
@@ -22,7 +24,7 @@ class TeamsListPage extends StatelessWidget {
     if (name == null || !context.mounted) return;
     final teamId = context.read<TeamsCubit>().createTeam(name);
     if (!context.mounted) return;
-    context.push(AppRoutes.team(teamId));
+    unawaited(context.push(AppRoutes.team(teamId)));
   }
 
   Future<void> _renameTeam(
@@ -79,7 +81,8 @@ class TeamsListPage extends StatelessWidget {
             return _TeamsEmptyView(onCreate: () => _createTeam(context));
           }
           return ListView.builder(
-            padding: const EdgeInsets.all(12),
+            // Bottom padding keeps the FAB clear of the last card menu.
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: state.teams.length,
             itemBuilder: (context, index) {
               final team = state.teams[index];

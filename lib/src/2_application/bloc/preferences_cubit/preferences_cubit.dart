@@ -1,8 +1,8 @@
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 /// User preferences state for theme, measurements, audio, and cache metrics.
@@ -65,6 +65,7 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
   static const _prefix = 'PreferencesCubit';
   final EnLogger _logger;
   final IPokemonRepository _repository;
+  int _cacheGeneration = 0;
 
   /// Sets the application theme mode.
   void setThemeMode(ThemeMode mode) {
@@ -86,18 +87,26 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
 
   /// Sets the Pokémon cry playback volume.
   void setCryVolume(double volume) {
-    final clamped = volume.clamp(0.0, 1.0);
-    emit(state.copyWith(cryVolume: clamped));
+    if (!volume.isFinite) {
+      _logger.error('Ignoring non-finite cry volume: $volume', prefix: _prefix);
+      return;
+    }
+    emit(state.copyWith(cryVolume: volume.clamp(0.0, 1.0)));
   }
 
   /// Refreshes the approximate cache size.
+  ///
+  /// A refresh started before [clearCache] cannot overwrite the cleared size.
   Future<void> refreshCacheSize() async {
+    final generation = ++_cacheGeneration;
     final result = await _repository.getCacheSize();
-    result.fold(
-      (failure) =>
-          _logger.error('Failed to get cache size: $failure', prefix: _prefix),
-      (bytes) => emit(state.copyWith(cacheSizeBytes: bytes)),
-    );
+    if (isClosed || generation != _cacheGeneration) return;
+    switch (result) {
+      case Err(:final failure):
+        _logger.error('Failed to get cache size: $failure', prefix: _prefix);
+      case Ok(value: final bytes):
+        emit(state.copyWith(cacheSizeBytes: bytes));
+    }
   }
 
   /// Clears repository cache and refreshes cache size.
@@ -106,45 +115,50 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
   Future<bool> clearCache() async {
     _logger.info('Clearing application cache', prefix: _prefix);
     final result = await _repository.clearCache();
-    return result.fold(
-      (failure) {
+    if (isClosed) return false;
+    switch (result) {
+      case Err(:final failure):
         _logger.error('Failed to clear cache: $failure', prefix: _prefix);
         return false;
-      },
-      (_) async {
+      case Ok():
+        // Invalidate refreshes still holding a pre-clear byte count.
+        _cacheGeneration++;
         emit(state.copyWith(cacheSizeBytes: 0));
         await refreshCacheSize();
         return true;
-      },
-    );
+    }
   }
 
   @override
   PreferencesState fromJson(Map<String, dynamic> json) {
-    final themeIndex = json['themeMode'] as int?;
+    final rawThemeIndex = json['themeMode'];
     final themeMode =
-        (themeIndex != null &&
-            themeIndex >= 0 &&
-            themeIndex < ThemeMode.values.length)
-        ? ThemeMode.values[themeIndex]
+        (rawThemeIndex is int &&
+            rawThemeIndex >= 0 &&
+            rawThemeIndex < ThemeMode.values.length)
+        ? ThemeMode.values[rawThemeIndex]
         : ThemeMode.system;
 
-    final unitIndex = json['unitSystem'] as int?;
+    final rawUnitIndex = json['unitSystem'];
     final unitSystem =
-        (unitIndex != null &&
-            unitIndex >= 0 &&
-            unitIndex < UnitSystem.values.length)
-        ? UnitSystem.values[unitIndex]
+        (rawUnitIndex is int &&
+            rawUnitIndex >= 0 &&
+            rawUnitIndex < UnitSystem.values.length)
+        ? UnitSystem.values[rawUnitIndex]
         : UnitSystem.metric;
 
-    final autoPlayCry = json['autoPlayCry'] as bool? ?? false;
-    final cryVolume = (json['cryVolume'] as num?)?.toDouble() ?? 1.0;
+    final rawAutoPlayCry = json['autoPlayCry'];
+    final autoPlayCry = rawAutoPlayCry is bool ? rawAutoPlayCry : false;
+    final rawCryVolume = json['cryVolume'];
+    final cryVolume = rawCryVolume is num && rawCryVolume.isFinite
+        ? rawCryVolume.toDouble().clamp(0.0, 1.0)
+        : 1.0;
 
     return PreferencesState(
       themeMode: themeMode,
       unitSystem: unitSystem,
       autoPlayCry: autoPlayCry,
-      cryVolume: cryVolume.clamp(0.0, 1.0),
+      cryVolume: cryVolume,
     );
   }
 
@@ -155,4 +169,8 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
     'autoPlayCry': state.autoPlayCry,
     'cryVolume': state.cryVolume,
   };
+
+  @override
+  @disposeMethod
+  Future<void> close() => super.close();
 }

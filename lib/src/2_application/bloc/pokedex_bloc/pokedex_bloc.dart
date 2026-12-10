@@ -24,7 +24,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
   }) : _searchDebounce =
            searchDebounceDuration ?? const Duration(milliseconds: 250),
        super(const PokedexState()) {
-    on<PokedexFetchIndexEvent>(_onFetchIndex);
+    on<PokedexFetchIndexEvent>(_onFetchIndex, transformer: restartable());
     on<PokedexSearchQueryChangedEvent>(
       _onSearchQueryChanged,
       transformer: restartable(),
@@ -73,6 +73,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
     on<PokedexRandomNavigationDoneEvent>(
       (event, emit) => emit(state.copyWith(randomPokemonToNavigate: null)),
     );
+    on<PokedexLocaleChangedEvent>(_onLocaleChanged);
   }
 
   final IPokemonRepository _pokemonRepository;
@@ -81,11 +82,19 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
   final Random _random = Random();
   final Map<PokemonType, Object> _typeRequests = {};
   int _searchGeneration = 0;
+  String _languageCode = 'en';
 
   /// Emits [filters] with the entries they select.
   void _applyFilters(Emitter<PokedexState> emit, PokedexFilters filters) {
     if (filters == state.filters) return;
-    _logger.info('Filters changed: $filters', prefix: _prefix);
+    _logger.info(
+      'Filters changed: query=${sanitizeQueryForLog(filters.query)}, '
+      'types=${filters.selectedTypes.map((type) => type.name).join(',')}, '
+      'generation=${filters.generation ?? 'all'}, '
+      'sort=${filters.sortOrder.name}, form=${filters.formFilter.name}, '
+      'cosmetic=${filters.includeCosmeticForms}',
+      prefix: _prefix,
+    );
     emit(
       state.copyWith(
         filters: filters,
@@ -108,6 +117,25 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
       sortOrder: filters.sortOrder,
       formFilter: filters.formFilter,
       includeCosmeticForms: filters.includeCosmeticForms,
+      languageCode: _languageCode,
+    );
+  }
+
+  void _onLocaleChanged(
+    PokedexLocaleChangedEvent event,
+    Emitter<PokedexState> emit,
+  ) {
+    if (event.languageCode == _languageCode) return;
+    _languageCode = event.languageCode;
+    if (state.allEntries.isEmpty || state.filters.query.trim().isEmpty) return;
+    emit(
+      state.copyWith(
+        filteredEntries: _filter(
+          state.allEntries,
+          state.filters,
+          state.typeIdMap,
+        ),
+      ),
     );
   }
 
@@ -129,9 +157,10 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
     final result = await _pokemonRepository.getPokemonIndex(
       forceRefresh: event.forceRefresh,
     );
+    if (emit.isDone) return;
 
-    result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         _logger.error(
           'Failed to fetch Pokédex index: $failure',
           prefix: _prefix,
@@ -149,22 +178,22 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
         } else {
           emit(state.copyWith(isRefreshing: false));
         }
-      },
-      (index) => emit(
-        state.copyWith(
-          status: PokedexStatus.success,
-          isRefreshing: false,
-          isStale: index.isStale,
-          allEntries: index.entries,
-          filteredEntries: _filter(
-            index.entries,
-            state.filters,
-            state.typeIdMap,
+      case Ok(value: final index):
+        emit(
+          state.copyWith(
+            status: PokedexStatus.success,
+            isRefreshing: false,
+            isStale: index.isStale,
+            allEntries: index.entries,
+            filteredEntries: _filter(
+              index.entries,
+              state.filters,
+              state.typeIdMap,
+            ),
+            failure: null,
           ),
-          failure: null,
-        ),
-      ),
-    );
+        );
+    }
   }
 
   Future<void> _onSearchQueryChanged(
@@ -242,8 +271,8 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
     _typeRequests.remove(type);
     final loadingTypes = {...state.loadingTypes}..remove(type);
 
-    result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         _logger.warning(
           'Could not load IDs for type ${type.name}: $failure',
           prefix: _prefix,
@@ -263,8 +292,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
             ),
           ),
         );
-      },
-      (ids) {
+      case Ok(value: final ids):
         final typeIdMap = {...state.typeIdMap, type: ids};
         emit(
           state.copyWith(
@@ -277,8 +305,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
             ),
           ),
         );
-      },
-    );
+    }
   }
 
   void _onSelectRandomPokemon(

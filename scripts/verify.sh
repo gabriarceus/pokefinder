@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo '==> Formatting'
-fvm dart format --output=none --set-exit-if-changed lib test scripts
+fvm dart format --output=none --set-exit-if-changed .
 
 echo '==> Static analysis'
 fvm flutter analyze --fatal-infos

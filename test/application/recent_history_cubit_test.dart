@@ -5,6 +5,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockEnLogger extends Mock implements EnLogger {}
@@ -28,7 +29,7 @@ void main() {
 
   group('RecentHistoryCubit', () {
     test('addRecentPokemon inserts at top and deduplicates on revisit', () {
-      final t1 = DateTime.utc(2026, 1, 1);
+      final t1 = DateTime.utc(2026);
       final t2 = DateTime.utc(2026, 1, 2);
 
       var currentTime = t1;
@@ -65,31 +66,28 @@ void main() {
       expect(cubit.state.recentPokemon.last.pokemon.id, equals(6));
     });
 
-    test(
-      'addRecentSearch inserts, deduplicates case-insensitively, and enforces limit',
-      () {
-        final cubit = buildCubit();
+    test('addRecentSearch inserts, deduplicates case-insensitively, and enforces limit', () {
+      final cubit = buildCubit();
 
-        cubit.addRecentSearch('pikachu');
-        cubit.addRecentSearch('charizard');
-        expect(cubit.state.recentSearches, equals(['charizard', 'pikachu']));
+      cubit.addRecentSearch('pikachu');
+      cubit.addRecentSearch('charizard');
+      expect(cubit.state.recentSearches, equals(['charizard', 'pikachu']));
 
-        // Re-search pikachu with different case -> moved to front
-        cubit.addRecentSearch('Pikachu');
-        expect(cubit.state.recentSearches, equals(['Pikachu', 'charizard']));
+      // Re-search pikachu with different case -> moved to front
+      cubit.addRecentSearch('Pikachu');
+      expect(cubit.state.recentSearches, equals(['Pikachu', 'charizard']));
 
-        // Ignore empty queries
-        cubit.addRecentSearch('   ');
-        expect(cubit.state.recentSearches.length, equals(2));
+      // Ignore empty queries
+      cubit.addRecentSearch('   ');
+      expect(cubit.state.recentSearches.length, equals(2));
 
-        // Test capacity (10)
-        for (var i = 1; i <= 15; i++) {
-          cubit.addRecentSearch('query_$i');
-        }
-        expect(cubit.state.recentSearches.length, equals(kMaxRecentSearches));
-        expect(cubit.state.recentSearches.first, equals('query_15'));
-      },
-    );
+      // Test capacity (10)
+      for (var i = 1; i <= 15; i++) {
+        cubit.addRecentSearch('query_$i');
+      }
+      expect(cubit.state.recentSearches.length, equals(kMaxRecentSearches));
+      expect(cubit.state.recentSearches.first, equals('query_15'));
+    });
 
     test('does not record recent items or searches when history is paused', () {
       final cubit = buildCubit();
@@ -170,6 +168,37 @@ void main() {
 
       expect(state.recentPokemon.map((r) => r.pokemon.name), ['pikachu']);
       expect(state.recentSearches, ['pikachu']);
+    });
+
+    test('drops wrong-typed fields and caps hydrated lists', () {
+      final cubit = buildCubit();
+
+      final state = cubit.fromJson({
+        'recentPokemon': [
+          for (var i = 1; i <= kMaxRecentPokemon + 5; i++)
+            {'id': i, 'name': 'pokemon-$i', 'viewedAt': 123},
+        ],
+        'recentSearches': [
+          '  pikachu  ',
+          '',
+          '   ',
+          42,
+          null,
+          for (var i = 1; i <= kMaxRecentSearches + 5; i++) 'query_$i',
+        ],
+        'isHistoryEnabled': 1,
+      });
+
+      expect(state.recentPokemon.length, kMaxRecentPokemon);
+      expect(
+        state.recentPokemon.first.viewedAt,
+        DateTime.fromMillisecondsSinceEpoch(0),
+      );
+      expect(state.recentSearches, [
+        'pikachu',
+        for (var i = 1; i < kMaxRecentSearches; i++) 'query_$i',
+      ]);
+      expect(state.isHistoryEnabled, isTrue);
     });
   });
 }

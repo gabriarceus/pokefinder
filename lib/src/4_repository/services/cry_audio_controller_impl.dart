@@ -21,24 +21,8 @@ class JustAudioCryController implements CryAudioController {
     _init();
   }
 
-  void _init() {
-    _playbackSubscription = _player.playbackEventStream.listen(
-      (event) {
-        _logger.info(
-          "Playback event: ${event.processingState}",
-          prefix: _prefix,
-        );
-      },
-      onError: (Object e, StackTrace stacktrace) {
-        _logger.error("Playback error: $e", prefix: _prefix);
-        _unavailable = true;
-        _emit();
-      },
-    );
-    _playerStateSubscription = _player.playerStateStream.listen((_) => _emit());
-  }
-
   static const _prefix = 'CryAudioController';
+  static const _loadTimeout = Duration(seconds: 10);
 
   final EnLogger _logger;
   final AudioPlayer _player;
@@ -46,6 +30,7 @@ class JustAudioCryController implements CryAudioController {
       StreamController<CryPlaybackState>.broadcast();
 
   late final StreamSubscription<PlaybackEvent> _playbackSubscription;
+  late final StreamSubscription<PlayerException> _errorSubscription;
   late final StreamSubscription<PlayerState> _playerStateSubscription;
 
   String? _currentUrl;
@@ -53,6 +38,36 @@ class JustAudioCryController implements CryAudioController {
   bool _unavailable = false;
   int _generation = 0;
   CryPlaybackState _last = const CryPlaybackState();
+
+  void _init() {
+    _playbackSubscription = _player.playbackEventStream.listen(
+      (event) {
+        _logger.info(
+          'Playback event: ${event.processingState}',
+          prefix: _prefix,
+        );
+      },
+      onError: (Object e, StackTrace _) =>
+          _handlePlaybackFailure('Playback error', e),
+    );
+    _errorSubscription = _player.errorStream.listen(
+      (error) => _handlePlaybackFailure('Playback error', error),
+      onError: (Object e, StackTrace _) =>
+          _handlePlaybackFailure('Playback error', e),
+    );
+    _playerStateSubscription = _player.playerStateStream.listen(
+      (_) => _emit(),
+      onError: (Object e, StackTrace _) =>
+          _handlePlaybackFailure('Playback state error', e),
+    );
+  }
+
+  void _handlePlaybackFailure(String message, Object error) {
+    _logger.error('$message: $error', prefix: _prefix);
+    _unavailable = true;
+    _loading = false;
+    _emit();
+  }
 
   @override
   Stream<CryPlaybackState> get stateStream => _controller.stream;
@@ -84,61 +99,92 @@ class JustAudioCryController implements CryAudioController {
   @override
   Future<void> play(String url) async {
     final generation = ++_generation;
-    final isCurrent = _currentUrl == url;
-    if (isCurrent && !_unavailable) {
-      await _player.seek(Duration.zero);
-      if (generation != _generation) return;
-      await _player.play();
-      return;
-    }
-    final loaded = await _load(url, generation);
-    if (loaded && generation == _generation) {
-      await _player.play();
-    }
+    final canReplay =
+        _currentUrl == url &&
+        !_unavailable &&
+        !_loading &&
+        _player.processingState != ProcessingState.idle;
+    await _replayOrLoad(url, generation, replay: canReplay);
   }
 
   @override
-  Future<void> setVolume(double volume) async {
-    await _player.setVolume(volume.clamp(0.0, 1.0));
-  }
+  Future<void> setVolume(double volume) => _guard(
+    'Error setting volume',
+    () => _player.setVolume(volume.clamp(0.0, 1.0)),
+  );
 
   @override
   Future<void> toggle(String url) async {
     final generation = ++_generation;
     final playerState = _player.playerState;
-    final isCurrent = _currentUrl == url;
+    final isReady = _currentUrl == url && !_unavailable;
 
-    if (isCurrent &&
-        !_unavailable &&
+    if (isReady &&
         playerState.playing &&
         playerState.processingState != ProcessingState.completed) {
-      await _player.stop();
+      _loading = false;
+      await _guard(
+        'Error stopping audio',
+        _player.stop,
+        generation: generation,
+      );
+      _emit();
       return;
     }
 
-    if (isCurrent &&
-        !_unavailable &&
-        playerState.processingState == ProcessingState.completed) {
-      await _player.seek(Duration.zero);
-      if (generation != _generation) return;
-      await _player.play();
+    final canReplay =
+        isReady &&
+        !_loading &&
+        playerState.processingState == ProcessingState.completed;
+    await _replayOrLoad(url, generation, replay: canReplay);
+  }
+
+  @override
+  Future<void> stop() async {
+    final generation = ++_generation;
+    _currentUrl = null;
+    _loading = false;
+    _unavailable = false;
+    await _guard('Error stopping audio', _player.stop, generation: generation);
+    _emit();
+  }
+
+  Future<void> _replayOrLoad(
+    String url,
+    int generation, {
+    required bool replay,
+  }) async {
+    if (replay) {
+      final sought = await _guard(
+        'Error seeking audio',
+        () => _player.seek(Duration.zero),
+        generation: generation,
+      );
+      if (!sought || generation != _generation) return;
+      await _guard('Error playing audio', _player.play, generation: generation);
       return;
     }
 
     final loaded = await _load(url, generation);
     if (loaded && generation == _generation) {
-      await _player.play();
+      await _guard('Error playing audio', _player.play, generation: generation);
     }
   }
 
-  @override
-  Future<void> stop() async {
-    _generation++;
-    _currentUrl = null;
-    _loading = false;
-    _unavailable = false;
-    await _player.stop();
-    _emit();
+  Future<bool> _guard(
+    String label,
+    Future<void> Function() action, {
+    int? generation,
+  }) async {
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      if (generation == null || generation == _generation) {
+        _handlePlaybackFailure(label, e);
+      }
+      return false;
+    }
   }
 
   Future<bool> _load(String url, int generation) async {
@@ -147,18 +193,30 @@ class JustAudioCryController implements CryAudioController {
     _unavailable = false;
     _emit();
     try {
-      if (_player.processingState != ProcessingState.idle) {
-        await _player.stop();
+      if (_player.processingState != ProcessingState.idle &&
+          !await _guard(
+            'Error stopping audio',
+            _player.stop,
+            generation: generation,
+          )) {
+        return false;
       }
       if (generation != _generation) return false;
       await _player
-          .setAudioSource(AudioSource.uri(Uri.parse(url)), preload: true)
-          .timeout(const Duration(seconds: 10));
-      _logger.info("Audio source loaded successfully", prefix: _prefix);
-      return generation == _generation;
+          .setAudioSource(AudioSource.uri(Uri.parse(url)))
+          .timeout(_loadTimeout);
+      _logger.info('Audio source loaded successfully', prefix: _prefix);
+      return generation == _generation && !_unavailable;
+    } on TimeoutException catch (e) {
+      if (generation != _generation) return false;
+      _logger.error('Error loading audio source: $e', prefix: _prefix);
+      await _stopQuietly();
+      if (generation != _generation) return false;
+      _unavailable = true;
+      return false;
     } catch (e) {
       if (generation != _generation) return false;
-      _logger.error("Error loading audio source: $e", prefix: _prefix);
+      _logger.error('Error loading audio source: $e', prefix: _prefix);
       _unavailable = true;
       return false;
     } finally {
@@ -169,10 +227,19 @@ class JustAudioCryController implements CryAudioController {
     }
   }
 
+  Future<void> _stopQuietly() async {
+    try {
+      await _player.stop();
+    } catch (e) {
+      _logger.error('Error stopping audio: $e', prefix: _prefix);
+    }
+  }
+
   @override
   Future<void> dispose() async {
     _generation++;
     await _playbackSubscription.cancel();
+    await _errorSubscription.cancel();
     await _playerStateSubscription.cancel();
     await _controller.close();
     await _player.dispose();

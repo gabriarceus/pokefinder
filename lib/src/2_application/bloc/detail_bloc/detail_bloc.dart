@@ -1,7 +1,7 @@
 import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
@@ -10,10 +10,11 @@ import 'package:pokefinder/src/2_application/helpers/log_sanitizer.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_summary.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokemon_form_classifier.dart';
+import 'package:pokefinder/src/3_domain/helpers/pokemon_route_param_parser.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
-import 'package:pokefinder/src/3_domain/value_objects/pokemon_name.dart';
 
 export 'detail_moves_cubit.dart';
 
@@ -31,13 +32,16 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
   }
 
   void _registerEventHandlers() {
-    on<FetchPokemonEvent>(onFetchPokemon, transformer: restartable());
-    on<SelectPokemonFormEvent>(onSelectPokemonForm, transformer: restartable());
-    on<RetryPokemonEncountersEvent>(
-      onRetryEncounters,
+    on<FetchPokemonEvent>(_onFetchPokemon, transformer: restartable());
+    on<SelectPokemonFormEvent>(
+      _onSelectPokemonForm,
       transformer: restartable(),
     );
-    on<ClearPokemonFormFailureEvent>(onClearFormFailure);
+    on<RetryPokemonEncountersEvent>(
+      _onRetryEncounters,
+      transformer: restartable(),
+    );
+    on<ClearPokemonFormFailureEvent>(_onClearFormFailure);
   }
 
   final IPokemonRepository _repository;
@@ -45,12 +49,12 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
   int _detailGeneration = 0;
   int _encountersGeneration = 0;
 
-  FutureOr<void> onFetchPokemon(
+  FutureOr<void> _onFetchPokemon(
     FetchPokemonEvent event,
     Emitter<PokemonDetailState> emit,
   ) async {
-    final name = PokemonName(event.pokemonName);
-    if (!name.isValid()) {
+    final canonical = parsePokemonRouteParam(event.pokemonName);
+    if (canonical == null) {
       return;
     }
 
@@ -58,24 +62,21 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
     _encountersGeneration++;
     emit(const PokemonDetailLoading());
     _logger.info(
-      'Fetching data for Pokemon: ${sanitizeQueryForLog(name.rightOrCrash())}',
+      'Fetching data for Pokemon: ${sanitizeQueryForLog(canonical)}',
       prefix: _prefix,
     );
-    final Either<PokemonFailure, Pokemon> result = await _repository.getPokemon(
-      name,
-    );
+    final result = await _repository.getPokemon(canonical);
 
     if (emit.isDone || generation != _detailGeneration) return;
 
-    result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         _logger.error(
           'Failed to fetch Pokemon: ${failure.message}',
           prefix: _prefix,
         );
         emit(PokemonDetailFailure(failure));
-      },
-      (pokemon) {
+      case Ok(value: final pokemon):
         _logger.info(
           'Successfully fetched Pokemon: ${pokemon.name}',
           prefix: _prefix,
@@ -83,12 +84,11 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
 
         emit(PokemonDetailSuccess(pokemon: pokemon, isLoadingEncounters: true));
 
-        add(RetryPokemonEncountersEvent());
-      },
-    );
+        add(const RetryPokemonEncountersEvent());
+    }
   }
 
-  FutureOr<void> onRetryEncounters(
+  FutureOr<void> _onRetryEncounters(
     RetryPokemonEncountersEvent event,
     Emitter<PokemonDetailState> emit,
   ) async {
@@ -114,16 +114,15 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
     final latestState = state;
     if (latestState is PokemonDetailSuccess &&
         latestState.pokemon.id == currentState.pokemon.id) {
-      encountersResult.fold(
-        (failure) {
+      switch (encountersResult) {
+        case Err(:final failure):
           emit(
             latestState.copyWith(
               isLoadingEncounters: false,
               encountersFailure: failure,
             ),
           );
-        },
-        (encounters) {
+        case Ok(value: final encounters):
           emit(
             latestState.copyWith(
               isLoadingEncounters: false,
@@ -131,12 +130,11 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
               encountersFailure: null,
             ),
           );
-        },
-      );
+      }
     }
   }
 
-  FutureOr<void> onSelectPokemonForm(
+  FutureOr<void> _onSelectPokemonForm(
     SelectPokemonFormEvent event,
     Emitter<PokemonDetailState> emit,
   ) async {
@@ -164,15 +162,15 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
       ),
     );
 
-    final result = await _repository.getPokemon(PokemonName(event.form.name));
+    final result = await _repository.getPokemon(event.form.name);
 
     if (emit.isDone || generation != _detailGeneration) return;
 
     final updatedState = state;
     if (updatedState is! PokemonDetailSuccess) return;
 
-    result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         emit(
           updatedState.copyWith(
             isLoadingForm: false,
@@ -180,13 +178,12 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
             failedForm: event.form,
           ),
         );
-      },
-      (pokemon) {
+      case Ok(value: final pokemon):
         _encountersGeneration++;
         emit(
           updatedState.copyWith(
             pokemon: pokemon,
-            encounters: const [],
+            encounters: const <PokemonEncounter>[],
             isLoadingEncounters: true,
             encountersFailure: null,
             isLoadingForm: false,
@@ -194,12 +191,11 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
             failedForm: null,
           ),
         );
-        add(RetryPokemonEncountersEvent());
-      },
-    );
+        add(const RetryPokemonEncountersEvent());
+    }
   }
 
-  FutureOr<void> onClearFormFailure(
+  FutureOr<void> _onClearFormFailure(
     ClearPokemonFormFailureEvent event,
     Emitter<PokemonDetailState> emit,
   ) {

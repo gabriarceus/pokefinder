@@ -5,6 +5,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockEnLogger extends Mock implements EnLogger {}
@@ -28,9 +29,9 @@ const _charizard = PokemonIndexEntry(
   types: [PokemonType.fire, PokemonType.flying],
 );
 const _charizardMegaX = PokemonIndexEntry(
-  id: 6,
+  id: 10034,
   name: 'charizard-mega-x',
-  detailUrl: 'https://pokeapi.co/api/v2/pokemon/6/',
+  detailUrl: 'https://pokeapi.co/api/v2/pokemon/10034/',
   types: [PokemonType.fire, PokemonType.dragon],
 );
 
@@ -96,7 +97,7 @@ void main() {
     });
 
     test('createTeam resolves id collisions deterministically', () {
-      final fixed = DateTime.utc(2026, 1, 1);
+      final fixed = DateTime.utc(2026);
       final cubit = buildCubit(clock: Clock.fixed(fixed));
       final first = cubit.createTeam('First');
       final second = cubit.createTeam('Second');

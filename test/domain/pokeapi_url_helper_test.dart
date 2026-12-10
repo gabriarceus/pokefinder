@@ -3,25 +3,22 @@ import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
 
 void main() {
   group('PokeApiUrlHelper', () {
-    test(
-      'extractId extracts trailing numeric ID from URL with or without trailing slash',
-      () {
-        expect(
-          PokeApiUrlHelper.extractId('https://pokeapi.co/api/v2/pokemon/25/'),
-          25,
-        );
-        expect(
-          PokeApiUrlHelper.extractId(
-            'https://pokeapi.co/api/v2/pokemon-form/10034',
-          ),
-          10034,
-        );
-        expect(
-          PokeApiUrlHelper.extractId('https://pokeapi.co/api/v2/type/10/'),
-          10,
-        );
-      },
-    );
+    test('extractId extracts trailing numeric ID from URL with or without trailing slash', () {
+      expect(
+        PokeApiUrlHelper.extractId('https://pokeapi.co/api/v2/pokemon/25/'),
+        25,
+      );
+      expect(
+        PokeApiUrlHelper.extractId(
+          'https://pokeapi.co/api/v2/pokemon-form/10034',
+        ),
+        10034,
+      );
+      expect(
+        PokeApiUrlHelper.extractId('https://pokeapi.co/api/v2/type/10/'),
+        10,
+      );
+    });
 
     test('extractId returns -1 for unparseable URLs', () {
       expect(PokeApiUrlHelper.extractId(''), -1);

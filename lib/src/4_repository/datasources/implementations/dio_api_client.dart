@@ -1,10 +1,12 @@
+import 'dart:io' show SocketException;
+
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/api_client.dart';
 
 @LazySingleton(as: ApiClient)
 class DioApiClient implements ApiClient {
-  DioApiClient({Dio? dio}) : _dio = dio ?? Dio();
+  DioApiClient({required this._dio});
 
   final Dio _dio;
 
@@ -17,20 +19,35 @@ class DioApiClient implements ApiClient {
       }
       return response.data as T;
     } on DioException catch (e) {
-      final isConnTimeout = e.type == DioExceptionType.connectionTimeout;
-      final isRecvTimeout = e.type == DioExceptionType.receiveTimeout;
-      final isSndTimeout = e.type == DioExceptionType.sendTimeout;
-      final isConnError = e.type == DioExceptionType.connectionError;
+      // dio wraps non-DioException errors raised by transformers and adapters
+      // in DioExceptionType.unknown; unwrap the well-known ones so they map
+      // to the same failures as an unwrapped throw.
+      final wrapped = e.error;
+      if (wrapped is FormatException) {
+        throw wrapped;
+      }
 
-      final message = _sanitizeErrorMessage(e);
+      final isTimeout =
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout;
+      final isConnectionError =
+          e.type == DioExceptionType.connectionError ||
+          wrapped is SocketException;
+      final statusCode = e.response?.statusCode;
+      final message = isTimeout
+          ? 'Request timed out'
+          : isConnectionError
+          ? 'Network connection unavailable'
+          : statusCode != null
+          ? 'HTTP $statusCode'
+          : 'Network request failed';
 
       throw ApiException(
         message: message,
-        statusCode: e.response?.statusCode,
-        isConnectionTimeout: isConnTimeout,
-        isReceiveTimeout: isRecvTimeout,
-        isSendTimeout: isSndTimeout,
-        isConnectionError: isConnError,
+        statusCode: statusCode,
+        isTimeout: isTimeout,
+        isConnectionError: isConnectionError,
       );
     } catch (e) {
       if (e is ApiException ||
@@ -43,18 +60,8 @@ class DioApiClient implements ApiClient {
     }
   }
 
-  String _sanitizeErrorMessage(DioException e) {
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.sendTimeout) {
-      return 'Request timed out';
-    }
-    if (e.type == DioExceptionType.connectionError) {
-      return 'Network connection unavailable';
-    }
-    if (e.response?.statusCode != null) {
-      return 'HTTP ${e.response!.statusCode}';
-    }
-    return 'Network request failed';
-  }
+  /// Closes the underlying HTTP client.
+  @override
+  @disposeMethod
+  Future<void> dispose() async => _dio.close(force: true);
 }

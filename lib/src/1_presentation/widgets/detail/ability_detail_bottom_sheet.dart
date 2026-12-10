@@ -1,14 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/widgets/failure_retry_card.dart';
+import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/3_domain/entities/ability_detail.dart';
 
-/// Modal bottom sheet displaying detailed behavior and in-battle effects for a Pokémon ability.
+/// Modal bottom sheet displaying detailed behavior and in-battle effects for a
+/// Pokémon ability.
 class AbilityDetailBottomSheet extends StatelessWidget {
   const AbilityDetailBottomSheet({
     super.key,
@@ -27,12 +30,10 @@ class AbilityDetailBottomSheet extends StatelessWidget {
     required String displayName,
     bool isHidden = false,
   }) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      showDragHandle: true,
       builder: (context) => AbilityDetailBottomSheet(
         abilityName: abilityName,
         displayName: displayName,
@@ -44,52 +45,38 @@ class AbilityDetailBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => createAbilityDetailCubit(abilityName),
+      create: (_) =>
+          createLoadCubit((repo) => repo.getAbilityDetail(abilityName)),
       child: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 20.0,
-            ),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 48,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).dividerColor.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Text(
                       displayName,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
-                    if (isHidden) ...[
-                      const SizedBox(width: 8),
+                    if (isHidden)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.tertiaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .tertiaryContainer,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -97,13 +84,12 @@ class AbilityDetailBottomSheet extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onTertiaryContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onTertiaryContainer,
                               ),
                         ),
                       ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -151,50 +137,34 @@ class _AbilityDetailContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (summary.isNotEmpty) ...[
-          Text(
-            t.abilityShortEffect,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              summary,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(height: 1.4),
+          SectionTitle(t.abilityShortEffect),
+          SurfaceCard(
+            alpha: 0.4,
+            borderRadius: 12,
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                summary,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(height: 1.4),
+              ),
             ),
           ),
           const SizedBox(height: 20),
         ],
-        Text(
-          t.abilityEffect,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Theme.of(
-              context,
-            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            battleEffect.isNotEmpty ? battleEffect : '-',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(height: 1.4),
+        SectionTitle(t.abilityEffect),
+        SurfaceCard(
+          alpha: 0.4,
+          borderRadius: 12,
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              battleEffect.isNotEmpty ? battleEffect : '-',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(height: 1.4),
+            ),
           ),
         ),
       ],

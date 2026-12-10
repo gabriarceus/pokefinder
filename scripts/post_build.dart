@@ -18,9 +18,18 @@ Future<void> main(List<String> args) async {
       _abort('version in pubspec.yaml cannot be empty');
     }
     await _createAndPushGitTag(version, version);
+  } on _GitFailure catch (error) {
+    _abort(error.message);
   } catch (error) {
     _abort('post-build release tagging failed: $error');
   }
+}
+
+/// A git command that failed, carrying the message reported to the user.
+class _GitFailure implements Exception {
+  _GitFailure(this.message);
+
+  final String message;
 }
 
 /// Verifies that the Git worktree is clean before tagging a release.
@@ -69,28 +78,62 @@ Future<void> _createAndPushGitTag(String tagName, String commitMessage) async {
     '-m',
     commitMessage,
   ], 'create tag $tagName');
-  await _git(['push', 'origin', tagName], 'push tag $tagName');
+
+  try {
+    await _git(['push', 'origin', tagName], 'push tag $tagName');
+  } on _GitFailure catch (error) {
+    await _deleteLocalTag(tagName);
+    _abort(
+      '${error.message}\n'
+      'The local tag $tagName was removed. Give this branch permission to push '
+      'to "origin", then retry. If the tag reached the remote, remove it there '
+      'first with: git push origin :refs/tags/$tagName',
+    );
+  }
 
   print('Pushed tag $tagName');
 }
 
-/// Whether a local tag named [tagName] is already present.
-Future<bool> _tagExists(String tagName) async {
-  final result = await Process.run('git', ['tag', '--list', tagName]);
+/// Deletes the local tag [tagName] after a failed push.
+Future<void> _deleteLocalTag(String tagName) async {
+  final result = await Process.run('git', ['tag', '--delete', tagName]);
   if (result.exitCode != 0) {
-    _abort('unable to list tags: ${result.stderr}');
+    throw _GitFailure(
+      'failed to remove local tag $tagName after a failed push: '
+      '${result.stderr}',
+    );
   }
-
-  return (result.stdout as String).trim().isNotEmpty;
 }
 
-/// Runs a git command, aborting when it exits non-zero.
+/// Whether a local tag named [tagName] is already present.
+///
+/// The check is exact: `git show-ref --verify` never matches a tag whose name
+/// only shares a prefix with [tagName]. `--quiet` makes a missing ref exit with
+/// code 1; any other failure is reported as an error.
+Future<bool> _tagExists(String tagName) async {
+  final result = await Process.run('git', [
+    'show-ref',
+    '--tags',
+    '--verify',
+    '--quiet',
+    'refs/tags/$tagName',
+  ]);
+  if (result.exitCode == 0) {
+    return true;
+  }
+  if (result.exitCode == 1) {
+    return false;
+  }
+  throw _GitFailure('unable to verify tag $tagName: ${result.stderr}');
+}
+
+/// Runs a git command, throwing [_GitFailure] when it exits non-zero.
 ///
 /// [description] names the attempted action in the error message.
 Future<void> _git(List<String> args, String description) async {
   final result = await Process.run('git', args);
   if (result.exitCode != 0) {
-    _abort('failed to $description: ${result.stderr}');
+    throw _GitFailure('failed to $description: ${result.stderr}');
   }
 }
 

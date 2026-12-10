@@ -1,30 +1,12 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
-
-/// Parses the `types` query parameter for the `/matchups` route.
-///
-/// Accepts comma-separated API slugs (e.g. `fire,flying`), keeps the first
-/// two recognized battle types, and drops anything else (including stellar).
-List<PokemonType> parseMatchupTypesParam(String? raw) {
-  if (raw == null || raw.trim().isEmpty) return const [];
-  final seen = <PokemonType>[];
-  for (final part in raw.split(',')) {
-    final type = PokemonType.fromApiName(part.trim().toLowerCase());
-    if (type == null) continue;
-    if (!TypeMatchupChart.battleTypes.contains(type)) continue;
-    if (seen.contains(type)) continue;
-    seen.add(type);
-    if (seen.length >= 2) break;
-  }
-  return seen;
-}
 
 /// Offline type matchup calculator for 1–2 defending types.
 ///
@@ -105,9 +87,8 @@ class _MatchupPageState extends State<MatchupPage> {
                 children: [
                   Text(
                     context.t().matchupDefendingTypes,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -206,9 +187,8 @@ class _MatchupGroup extends StatelessWidget {
         children: [
           Text(
             '$label (${types.length})',
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Wrap(

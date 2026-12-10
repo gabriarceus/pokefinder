@@ -5,13 +5,13 @@
 #   docs/ai/context.md      -> CLAUDE.md, AGENTS.md, GEMINI.md
 #   docs/ai/skills/<n>.md   -> .opencode/skills/<n>/SKILL.md
 #                              .claude/skills/<n>/SKILL.md
-# Usage: ./scripts/sync-ai-docs.sh
+# Usage: bash scripts/sync-ai-docs.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 # --- Provider context files (verbatim copy of the single context source) ---
-HEADER="<!-- GENERATED from docs/ai/ - do not edit by hand. Edit docs/ai/, then run ./scripts/sync-ai-docs.sh. -->"
+HEADER="<!-- GENERATED from docs/ai/ - do not edit by hand. Edit docs/ai/, then run bash scripts/sync-ai-docs.sh. -->"
 
 for target in CLAUDE.md AGENTS.md GEMINI.md; do
   {
@@ -32,7 +32,8 @@ mkdir -p .opencode/skills .claude/skills
 for src in docs/ai/skills/*.md; do
   skill="$(basename "$src" .md)"
   if ! grep -q "^name: $skill\$" "$src"; then
-    echo "warning: $src frontmatter 'name:' does not match filename ($skill)" >&2
+    echo "error: $src frontmatter 'name:' does not match filename ($skill)" >&2
+    exit 1
   fi
   for dest in .opencode/skills .claude/skills; do
     mkdir -p "$dest/$skill"

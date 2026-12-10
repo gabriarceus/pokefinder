@@ -291,11 +291,4 @@ class TypeMatchupGroups {
       TypeMatchupChart.multipliersForDefending(first, second),
     );
   }
-
-  bool get isEmpty =>
-      quadWeak.isEmpty &&
-      weak.isEmpty &&
-      resistant.isEmpty &&
-      doubleResistant.isEmpty &&
-      immune.isEmpty;
 }

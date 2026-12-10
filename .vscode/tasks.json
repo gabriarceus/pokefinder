@@ -5,10 +5,57 @@
   },
   "tasks": [
     {
-      "label": "Tests",
+      "label": "Bootstrap",
+      "dependsOn": ["Pub get", "Codegen (build)", "Translations"],
+      "dependsOrder": "sequence",
+      "group": "build",
+      "detail": "Resolve dependencies and generate DI, JSON, and localization files",
+      "problemMatcher": []
+    },
+    {
+      "label": "Pub get",
       "type": "shell",
-      "command": "fvm flutter test",
-      "detail": "Run project tests",
+      "command": "fvm flutter pub get",
+      "group": "build",
+      "detail": "Resolve Flutter dependencies",
+      "problemMatcher": []
+    },
+    {
+      "label": "Codegen (build)",
+      "type": "shell",
+      "command": "fvm dart run build_runner build",
+      "group": "build",
+      "detail": "Run one-shot DI and JSON code generation",
+      "problemMatcher": []
+    },
+    {
+      "label": "Codegen (watch)",
+      "type": "shell",
+      "command": "fvm dart run build_runner watch",
+      "isBackground": true,
+      "group": "build",
+      "detail": "Watch files and run DI and JSON code generation",
+      "problemMatcher": []
+    },
+    {
+      "label": "Translations",
+      "type": "shell",
+      "command": "fvm flutter gen-l10n",
+      "group": "build",
+      "detail": "Generate localization files from ARB sources",
+      "problemMatcher": []
+    },
+    {
+      "label": "Sync AI docs",
+      "type": "process",
+      "command": "bash",
+      "args": ["scripts/sync-ai-docs.sh"],
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe",
+        "args": ["--login", "scripts/sync-ai-docs.sh"]
+      },
+      "group": "build",
+      "detail": "Build provider files and project skills from docs/ai/",
       "problemMatcher": []
     },
     {
@@ -19,6 +66,10 @@
       "windows": {
         "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe",
         "args": ["--login", "scripts/verify.sh"]
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
       },
       "detail": "Run every quality gate: format, analyze, tests",
       "problemMatcher": []
@@ -31,6 +82,22 @@
       "problemMatcher": []
     },
     {
+      "label": "Analyze",
+      "type": "shell",
+      "command": "fvm flutter analyze --fatal-infos",
+      "group": "test",
+      "detail": "Run strict static analysis",
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests",
+      "type": "shell",
+      "command": "fvm flutter test",
+      "group": "test",
+      "detail": "Run project tests",
+      "problemMatcher": []
+    },
+    {
       "label": "Coverage",
       "type": "process",
       "command": "bash",
@@ -39,46 +106,15 @@
         "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe",
         "args": ["--login", "scripts/coverage.sh"]
       },
+      "group": "test",
       "detail": "Run tests with coverage and report total line coverage",
-      "problemMatcher": []
-    },
-    {
-      "label": "Translations",
-      "type": "shell",
-      "command": "fvm flutter gen-l10n",
-      "detail": "Generate project translations",
-      "problemMatcher": []
-    },
-    {
-      "label": "Codegen",
-      "type": "shell",
-      "command": "fvm dart run build_runner watch",
-      "detail": "Run project codegen",
-      "problemMatcher": []
-    },
-    {
-      "label": "Pub get",
-      "type": "shell",
-      "command": "fvm flutter pub get",
-      "detail": "Run pub get",
-      "problemMatcher": []
-    },
-    {
-      "label": "Sync AI docs",
-      "type": "process",
-      "command": "bash",
-      "args": ["scripts/sync-ai-docs.sh"],
-      "windows": {
-        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe",
-        "args": ["--login", "scripts/sync-ai-docs.sh"]
-      },
-      "detail": "Build provider files and project skills from docs/ai/",
       "problemMatcher": []
     },
     {
       "label": "(Release mode, Prod) Build Appbundle",
       "type": "shell",
       "command": "fvm flutter build appbundle --release --flavor prod",
+      "group": "build",
       "detail": "Build app in release mode for Prod",
       "problemMatcher": []
     },
@@ -86,14 +122,14 @@
       "label": "(Release mode, Prod) Build APK",
       "type": "shell",
       "command": "fvm flutter build apk --release --flavor prod",
+      "group": "build",
       "detail": "Build app in release mode for Prod",
       "problemMatcher": []
     },
     {
       "label": "Post build",
       "type": "shell",
-      "command": "fvm",
-      "args": ["dart", "run", "scripts/post_build.dart"],
+      "command": "fvm dart run scripts/post_build.dart",
       "detail": "Run post build script",
       "problemMatcher": [],
       "hide": true
@@ -102,6 +138,7 @@
       "label": "(Release mode, Prod) Build Appbundle + Post build",
       "dependsOn": ["(Release mode, Prod) Build Appbundle", "Post build"],
       "dependsOrder": "sequence",
+      "group": "build",
       "detail": "Build app in release mode for Prod and run post build",
       "problemMatcher": []
     }

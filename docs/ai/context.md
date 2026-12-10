@@ -25,7 +25,7 @@ personal defaults; neither overrides the user's explicit request or host permiss
 - `1_presentation/`: pages, shared widgets, extensions, `theme/app_palette.dart`,
   `router/app_router.dart`, `router/app_routes.dart` and `di/presentation_bloc_factory.dart`.
 - `2_application/`: blocs and cubits under `bloc/`, plus application helpers.
-- `3_domain/`: entities, value objects, pure helpers, `PokemonFailure` and
+- `3_domain/`: entities, pure helpers, `PokemonFailure` and
   `IPokemonRepository`. No Flutter imports. Blocs and cubits call the repository directly;
   there is no use case layer.
 - `4_repository/`: `ApiClient` and `LocalStorage` abstractions and implementations,
@@ -70,13 +70,14 @@ so use explicit filenames for focused changes.
 - For UI changes, follow the device skill. Report any verification you could not complete.
 - For documentation-only changes, check paths, references and generated copies;
   Flutter analysis and tests are not needed.
-- CI also checks formatting across the repository, generated-file consistency, 70% coverage
-  and a release build. `verify.sh` only checks formatting, analysis (with `--fatal-infos`,
-  like CI) and tests.
+- CI also checks formatting across the repository, generated-file consistency, 70% coverage,
+  an Android release build, and an unsigned iOS release build on macOS when `ios/**`,
+  `pubspec.*`, `.fvmrc` or the CI workflow change. `verify.sh` only checks formatting,
+  analysis (with `--fatal-infos`, like CI) and tests.
 
 ## Commands requiring an explicit request
 
-- `scripts/post_build.dart` and the VS Code task "Build Appbundle + Post build" create
+- `scripts/post_build.dart` and the VS Code task "(Release mode, Prod) Build Appbundle + Post build" create
   and push a Git tag.
 - `scripts/generate_canonical_table.dart` calls PokeAPI and rewrites canonical species data.
 - Release builds: `flutter build … --release`.
@@ -89,3 +90,4 @@ or `lib/src/3_domain/helpers/canonical_species_data.dart`. Update the source and
 AI sources live in `docs/ai/`. `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.claude/skills/`
 and `.opencode/skills/` are generated copies. Follow `docs/ai/README.md` after editing sources.
 Update the relevant documentation when a change affects a documented contract or workflow.
+Keep `CHANGELOG.md` entries sorted alphabetically within each subsection (`Added`, `Changed`, `Fixed`, `Removed`).

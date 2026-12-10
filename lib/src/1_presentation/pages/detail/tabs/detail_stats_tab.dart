@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_tab_scroll_view.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/compact_stat_row.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/stat_bar_color.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/helpers/measurement_formatter.dart';
 import 'package:pokefinder/src/3_domain/helpers/stat_calculator.dart';
@@ -23,7 +24,15 @@ class DetailStatsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t();
     if (pokemon.stats.length < StatKind.values.length) {
-      return Center(child: Text(t.statsNotAvailable));
+      return DetailTabScrollView(
+        storageKey: 'detail_stats',
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: Text(t.statsNotAvailable)),
+          ),
+        ],
+      );
     }
     final locale = Localizations.localeOf(context).languageCode;
     final total = pokemon.stats.reduce((a, b) => a + b);
@@ -68,9 +77,8 @@ class DetailStatsTab extends StatelessWidget {
                   if (isCompact)
                     Text(
                       '${t.compareTotal}: ${MeasurementFormatter.formatInteger(total, locale: locale)}',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     )
                   else
                     _StatValuesRow(
@@ -134,9 +142,9 @@ class _StatRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest,
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest,
               color: statBarColor(value),
               minHeight: 8,
             ),

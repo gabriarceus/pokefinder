@@ -20,6 +20,48 @@ if (keystorePropertiesFile.exists()) {
     }
 }
 
+// Release signing values come from key.properties or the environment. All four
+// are required: a partial configuration must never produce a release-signed
+// build.
+def releaseStoreFile = keystoreProperties.getProperty("storeFile") ?: System.getenv("KEYSTORE_PATH")
+def releaseStorePassword = keystoreProperties.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
+def releaseKeyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+def releaseKeyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+
+def trimmedReleaseStoreFile = releaseStoreFile?.trim()
+def hasReleaseSigning = [trimmedReleaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+    .every { it != null && !it.trim().isEmpty() } && file(trimmedReleaseStoreFile).isFile()
+
+// prodRelease must fail before executing without release signing. devRelease
+// keeps the debug-signing fallback for local and CI builds.
+def appProjectPath = project.path
+gradle.taskGraph.whenReady { taskGraph ->
+    if (hasReleaseSigning) {
+        return
+    }
+    def prodReleaseRequested = taskGraph.allTasks.any { task ->
+        if (!task.path.startsWith("${appProjectPath}:")) {
+            return false
+        }
+        def name = task.name.toLowerCase(Locale.ROOT)
+        !name.contains("unittest") && !name.contains("androidtest") &&
+            name.contains("prodrelease") && (
+                name.startsWith("assemble") ||
+                name.startsWith("bundle") ||
+                name.startsWith("package") ||
+                name.startsWith("install") ||
+                name.startsWith("validatesigning")
+            )
+    }
+    if (prodReleaseRequested) {
+        throw new GradleException(
+            "prodRelease requires full release signing: set storeFile (an existing file), " +
+            "storePassword, keyAlias and keyPassword in android/key.properties, or export " +
+            "KEYSTORE_PATH, STORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD."
+        )
+    }
+}
+
 def flutterVersionCode = localProperties.getProperty("flutter.versionCode")
 if (flutterVersionCode == null) {
     flutterVersionCode = "1"
@@ -45,7 +87,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.gabriarceus.pokefinder"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
@@ -55,6 +96,17 @@ android {
         versionName = flutterVersionName
     }
 
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(trimmedReleaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     flavorDimensions "default"
 
     productFlavors {
@@ -62,33 +114,15 @@ android {
             dimension "default"
             applicationIdSuffix ""
             resValue "string", "app_name", "Pokefinder"
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
         dev {
             dimension "default"
             applicationIdSuffix ".dev"
             resValue "string", "app_name", "Pokefinder Dev"
-        }
-    }
-
-    signingConfigs {
-        release {
-            def keyAliasVal = keystoreProperties.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
-            def keyPasswordVal = keystoreProperties.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
-            def storePasswordVal = keystoreProperties.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
-            def storeFilePath = keystoreProperties.getProperty("storeFile") ?: System.getenv("KEYSTORE_PATH")
-
-            if (keyAliasVal != null) keyAlias = keyAliasVal
-            if (keyPasswordVal != null) keyPassword = keyPasswordVal
-            if (storePasswordVal != null) storePassword = storePasswordVal
-            if (storeFilePath != null) storeFile = file(storeFilePath)
-        }
-    }
-
-    buildTypes {
-        release {
-            def hasSigning = (keystorePropertiesFile.exists() && keystoreProperties.getProperty("storeFile") != null) ||
-                (System.getenv("KEYSTORE_PATH") != null && System.getenv("KEY_ALIAS") != null)
-            signingConfig = hasSigning ? signingConfigs.release : signingConfigs.debug
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
     }
 }

@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
+import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Screen presenting app version, PokeAPI attribution, legal disclaimers, and open source licenses.
@@ -85,7 +86,7 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -108,9 +109,8 @@ class _AboutPageState extends State<AboutPage> {
                       width: 80,
                       height: 80,
                       decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.1),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -154,9 +154,9 @@ class _AboutPageState extends State<AboutPage> {
 
               // Section: Data & Attribution
               SectionTitle(t.aboutDataSource),
-              Card(
-                elevation: 0,
+              SurfaceCard(
                 color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: 12,
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   leading: const Icon(Icons.cloud_download_outlined),
@@ -176,9 +176,9 @@ class _AboutPageState extends State<AboutPage> {
 
               // Section: Disclaimer
               SectionTitle(t.aboutDisclaimer),
-              Card(
-                elevation: 0,
+              SurfaceCard(
                 color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: 12,
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   padding: const EdgeInsets.all(16),

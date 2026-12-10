@@ -25,6 +25,7 @@ Pokemon buildPokemon({
   double height = 7,
   String cry = 'cry.ogg',
   String? speciesName,
+  String speciesUrl = '',
   List<PokemonAbility> abilities = const [],
 }) {
   return Pokemon(
@@ -44,7 +45,7 @@ Pokemon buildPokemon({
     forms: forms,
     gameIndices: gameIndices,
     speciesName: speciesName ?? name,
-    speciesUrl: '',
+    speciesUrl: speciesUrl,
     sprites: sprites,
     abilities: abilities,
     heldItems: heldItems,

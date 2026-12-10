@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,6 +20,14 @@ void main() {
   group('DioApiClient error mapping', () {
     final requestOptions = RequestOptions(path: '/pokemon/test');
 
+    test('dispose closes the underlying client', () async {
+      when(() => dio.close(force: true)).thenReturn(null);
+
+      await client.dispose();
+
+      verify(() => dio.close(force: true)).called(1);
+    });
+
     test('maps connection timeout', () async {
       when(() => dio.get<dynamic>(any())).thenThrow(
         DioException(
@@ -28,15 +38,9 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
-          isA<ApiException>()
-              .having(
-                (e) => e.isConnectionTimeout,
-                'isConnectionTimeout',
-                isTrue,
-              )
-              .having((e) => e.isTimeout, 'isTimeout', isTrue),
+          isA<ApiException>().having((e) => e.isTimeout, 'isTimeout', isTrue),
         ),
       );
     });
@@ -51,11 +55,9 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
-          isA<ApiException>()
-              .having((e) => e.isReceiveTimeout, 'isReceiveTimeout', isTrue)
-              .having((e) => e.isTimeout, 'isTimeout', isTrue),
+          isA<ApiException>().having((e) => e.isTimeout, 'isTimeout', isTrue),
         ),
       );
     });
@@ -70,7 +72,7 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
           isA<ApiException>().having(
             (e) => e.isConnectionError,
@@ -95,7 +97,7 @@ void main() {
         // Cancellation is no longer tracked: the request surfaces as a generic
         // ApiException with a sanitized message and no status code.
         expect(
-          () => client.get('/pokemon/test'),
+          () => client.get<Map<String, dynamic>>('/pokemon/test'),
           throwsA(
             isA<ApiException>()
                 .having((e) => e.statusCode, 'statusCode', isNull)
@@ -126,7 +128,7 @@ void main() {
       );
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(
           isA<ApiException>().having((e) => e.statusCode, 'statusCode', 404),
         ),
@@ -136,12 +138,11 @@ void main() {
     test(
       'maps unexpected non-Dio exceptions without leaking details',
       () async {
-        when(
-          () => dio.get<dynamic>(any()),
-        ).thenThrow(Exception('sensitive internal error'));
+        when(() => dio.get<dynamic>(any()))
+            .thenThrow(Exception('sensitive internal error'));
 
         expect(
-          () => client.get('/pokemon/test'),
+          () => client.get<Map<String, dynamic>>('/pokemon/test'),
           throwsA(
             isA<ApiException>().having(
               (e) => e.message,
@@ -168,13 +169,53 @@ void main() {
     });
 
     test('allows FormatException to propagate', () async {
-      when(
-        () => dio.get<dynamic>(any()),
-      ).thenThrow(const FormatException('malformed data'));
+      when(() => dio.get<dynamic>(any()))
+          .thenThrow(const FormatException('malformed data'));
 
       expect(
-        () => client.get('/pokemon/test'),
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
         throwsA(isA<FormatException>()),
+      );
+    });
+
+    test(
+      'unwraps a FormatException hidden in DioExceptionType.unknown',
+      () async {
+        // dio 5 wraps transformer and adapter failures in
+        // DioExceptionType.unknown; they must map like an unwrapped throw.
+        when(() => dio.get<dynamic>(any())).thenThrow(
+          DioException(
+            requestOptions: requestOptions,
+            error: const FormatException('malformed data'),
+          ),
+        );
+
+        expect(
+          () => client.get<Map<String, dynamic>>('/pokemon/test'),
+          throwsA(isA<FormatException>()),
+        );
+      },
+    );
+
+    test('maps a SocketException hidden in DioExceptionType.unknown to a connection error', () async {
+      when(() => dio.get<dynamic>(any())).thenThrow(
+        DioException(
+          requestOptions: requestOptions,
+          error: const SocketException('connection reset'),
+        ),
+      );
+
+      expect(
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.isConnectionError, 'isConnectionError', isTrue)
+              .having(
+                (e) => e.message,
+                'message',
+                'Network connection unavailable',
+              ),
+        ),
       );
     });
   });

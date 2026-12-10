@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,10 +17,6 @@ void main() {
     name: 'charizard-mega-x',
     type1: PokemonType.fire,
     type2: PokemonType.dragon,
-    spriteDefault: '',
-    spriteShiny: '',
-    artworkDefault: '',
-    artworkShiny: '',
   );
 
   setUp(() {
@@ -38,12 +33,12 @@ void main() {
         () => repository.getFormDetails(
           PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
         ),
-      ).thenAnswer((_) async => right(megaX));
+      ).thenAnswer((_) async => const Ok(megaX));
       when(
         () => repository.getFormDetails(
           PokeApiUrlHelper.pokemonUrl('charizard-mega-y'),
         ),
-      ).thenAnswer((_) async => left(const NetworkUnavailableFailure()));
+      ).thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
 
       await cubit.load(const [
         PokemonForm(
@@ -63,4 +58,55 @@ void main() {
       );
     },
   );
+
+  test('does not reload a form already in state', () async {
+    when(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).thenAnswer((_) async => const Ok(megaX));
+    const forms = [PokemonForm(name: 'charizard-mega-x', url: 'url/10034/')];
+
+    await cubit.load(forms);
+    await cubit.load(forms);
+
+    verify(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).called(1);
+  });
+
+  test('loads a form repeated in one call once', () async {
+    when(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).thenAnswer((_) async => const Ok(megaX));
+
+    await cubit.load(const [
+      PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),
+      PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),
+    ]);
+
+    verify(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    ).called(1);
+  });
+
+  test('load after close requests nothing', () async {
+    await cubit.close();
+
+    await cubit.load(const [
+      PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),
+    ]);
+
+    verifyNever(
+      () => repository.getFormDetails(
+        PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
+      ),
+    );
+  });
 }

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 
 /// Card with an error icon, [message] and a retry button that calls [onRetry].
 class FailureRetryCard extends StatelessWidget {
@@ -27,9 +27,8 @@ class FailureRetryCard extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: error),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: error),
               ),
             ),
             TextButton.icon(

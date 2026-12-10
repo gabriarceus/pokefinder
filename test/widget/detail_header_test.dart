@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header.dart';
 import 'package:pokefinder/src/1_presentation/pages/matchups/matchup_page.dart';
-import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/pump_app.dart';
 
 Widget _header({
@@ -25,13 +27,21 @@ Widget _header({
   );
 }
 
-GoRouter _routerWithHeader(Widget header) {
+GoRouter _routerWithHeader(Widget header, {double? textScale}) {
   return GoRouter(
     initialLocation: '/',
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => Scaffold(body: header),
+        builder: (context, state) {
+          final body = Scaffold(body: header);
+          if (textScale == null) return body;
+          return MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: body,
+          );
+        },
       ),
       GoRoute(
         path: '/matchups',
@@ -129,6 +139,123 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('DetailHeader responsive name row', () {
+    testWidgets(
+      'keeps both name and dex number readable without overflow on compact screens at 2.0x and 3.0x',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        for (final scale in [2.0, 3.0]) {
+          await _pumpRouter(
+            tester,
+            _routerWithHeader(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _header(type1: PokemonType.fire),
+              ),
+              textScale: scale,
+            ),
+          );
+
+          expect(tester.takeException(), isNull, reason: 'scale $scale');
+          expect(find.text('#0001'), findsOneWidget);
+          final nameWidth = tester.getSize(find.text('Bulbasaur')).width;
+          expect(nameWidth, greaterThan(80.0), reason: 'scale $scale');
+        }
+      },
+    );
+
+    testWidgets(
+      'grows the number row instead of clipping on wide screens at 2.0 text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await _pumpRouter(
+          tester,
+          _routerWithHeader(_header(type1: PokemonType.fire), textScale: 2.0),
+        );
+
+        expect(tester.takeException(), isNull);
+
+        final numberRow = find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              (w.properties.label ?? '') == 'Bulbasaur, #0001',
+        );
+        expect(numberRow, findsOneWidget);
+        expect(tester.getSize(numberRow).height, greaterThan(44.0));
+        expect(find.text('#0001'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'displays canonical parent dex number for alternate forms and fits compact landscape at 2.0x and 3.0x',
+      (tester) async {
+        tester.view.physicalSize = const Size(844, 390);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        for (final scale in [2.0, 3.0]) {
+          await _pumpRouter(
+            tester,
+            _routerWithHeader(
+              const SizedBox(
+                height: 112,
+                child: DetailHeader(
+                  selectedFormName: 'charizard-mega-x',
+                  pokemonId: 10034,
+                  speciesName: 'charizard',
+                  textColor: Colors.white,
+                  spriteDefault: 'mega.png',
+                  spriteShiny: 'mega-shiny.png',
+                  type1: PokemonType.fire,
+                  type2: PokemonType.dragon,
+                ),
+              ),
+              textScale: scale,
+            ),
+          );
+
+          expect(tester.takeException(), isNull, reason: 'scale $scale');
+          expect(find.text('#0006'), findsOneWidget);
+          expect(find.text('#10034'), findsNothing);
+        }
+      },
+    );
+
+    testWidgets('type chips expose SemanticsAction.tap for screen readers', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await _pumpRouter(
+          tester,
+          _routerWithHeader(_header(type1: PokemonType.fire)),
+        );
+
+        final node = tester.getSemantics(
+          find.bySemanticsLabel('Fire, View matchups'),
+        );
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      } finally {
+        semantics.dispose();
+      }
     });
   });
 }

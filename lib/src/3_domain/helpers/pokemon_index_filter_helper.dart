@@ -19,6 +19,7 @@ class PokemonIndexFilterHelper {
     PokedexSortOrder sortOrder = PokedexSortOrder.idAscending,
     PokedexFormFilter formFilter = PokedexFormFilter.canonicalOnly,
     bool includeCosmeticForms = false,
+    String languageCode = 'en',
   }) {
     final normalizedQuery = query.trim().toLowerCase();
 
@@ -73,6 +74,7 @@ class PokemonIndexFilterHelper {
         final matchesQuery = PokemonIndexFilterHelper.matchesQuery(
           entry,
           normalizedQuery,
+          languageCode: languageCode,
         );
         if (!matchesQuery) {
           return false;
@@ -93,8 +95,7 @@ class PokemonIndexFilterHelper {
       // 5. Type filter
       if (selectedTypes.isNotEmpty) {
         if (entry.types.isNotEmpty) {
-          final entryTypeSet = entry.types.toSet();
-          if (!selectedTypes.every(entryTypeSet.contains)) {
+          if (!selectedTypes.every(entry.types.contains)) {
             return false;
           }
         } else if (hasAllSelectedTypesInMap && allowedTypeIds != null) {
@@ -125,34 +126,61 @@ class PokemonIndexFilterHelper {
   }
 
   /// Whether [entry] matches [normalizedQuery] (trimmed, lowercase) by name,
-  /// display name, species, id, or a form keyword (`mega`, `alola`, …).
-  static bool matchesQuery(PokemonIndexEntry entry, String normalizedQuery) {
-    final matchesName =
-        entry.name.toLowerCase().contains(normalizedQuery) ||
-        entry.displayName.toLowerCase().contains(normalizedQuery) ||
+  /// localized display name, species, id, or a form keyword (`mega`, `archeo`, …).
+  static bool matchesQuery(
+    PokemonIndexEntry entry,
+    String normalizedQuery, {
+    String languageCode = 'en',
+  }) {
+    if (entry.name.toLowerCase().contains(normalizedQuery) ||
         entry.effectiveParentSpeciesName.toLowerCase().contains(
           normalizedQuery,
-        );
-    final matchesId =
-        entry.id.toString().startsWith(normalizedQuery) ||
-        entry.formattedId.toLowerCase().contains(normalizedQuery) ||
-        entry.dexNumberDisplay.toLowerCase().contains(normalizedQuery) ||
-        entry.effectiveParentSpeciesId.toString().startsWith(normalizedQuery);
-    // Only entries without a name or id match pay for the keyword switch.
-    return matchesName ||
-        matchesId ||
-        switch (normalizedQuery) {
-          'mega' => entry.formCategory == PokemonFormCategory.mega,
-          'primal' => entry.formCategory == PokemonFormCategory.primal,
-          'gmax' => entry.formCategory == PokemonFormCategory.gmax,
-          'regional' => entry.formCategory == PokemonFormCategory.regional,
-          'alola' => entry.regionalGroup == PokemonRegionalGroup.alola,
-          'galar' => entry.regionalGroup == PokemonRegionalGroup.galar,
-          'hisui' => entry.regionalGroup == PokemonRegionalGroup.hisui,
-          'paldea' => entry.regionalGroup == PokemonRegionalGroup.paldea,
-          _ => false,
-        };
+        )) {
+      return true;
+    }
+
+    // Prefix match on the numeric ids: `25` matches 25 and 250 but never 125
+    // or 1025. A leading `#` is accepted and zero padding is ignored, so
+    // `#004` and `004` both match 4.
+    final rawIdQuery = normalizedQuery.startsWith('#')
+        ? normalizedQuery.substring(1)
+        : normalizedQuery;
+    final idQuery = rawIdQuery.replaceFirst(_leadingZeros, '');
+    if (idQuery.isNotEmpty &&
+        _digitsOnly.hasMatch(idQuery) &&
+        (entry.id.toString().startsWith(idQuery) ||
+            entry.effectiveParentSpeciesId.toString().startsWith(idQuery))) {
+      return true;
+    }
+
+    if (entry.displayName.toLowerCase().contains(normalizedQuery)) {
+      return true;
+    }
+    if (!languageCode.toLowerCase().startsWith('en') &&
+        entry
+            .getDisplayName(languageCode: languageCode)
+            .toLowerCase()
+            .contains(normalizedQuery)) {
+      return true;
+    }
+
+    return switch (normalizedQuery) {
+      'mega' => entry.formCategory == PokemonFormCategory.mega,
+      'primal' || 'archeo' => entry.formCategory == PokemonFormCategory.primal,
+      'gmax' || 'gigamax' => entry.formCategory == PokemonFormCategory.gmax,
+      'regional' ||
+      'regionale' ||
+      'regionali' => entry.formCategory == PokemonFormCategory.regional,
+      'alola' => entry.regionalGroup == PokemonRegionalGroup.alola,
+      'galar' => entry.regionalGroup == PokemonRegionalGroup.galar,
+      'hisui' => entry.regionalGroup == PokemonRegionalGroup.hisui,
+      'paldea' => entry.regionalGroup == PokemonRegionalGroup.paldea,
+      _ => false,
+    };
   }
+
+  static final RegExp _digitsOnly = RegExp(r'^\d+$');
+  static final RegExp _leadingZeros = RegExp(r'^0+');
 
   /// Orders entries by parent species id, each species before its forms,
   /// then by id. [descending] reverses the species and id order only.

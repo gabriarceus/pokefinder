@@ -10,15 +10,18 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-
 jobs:
   verify:
     name: Quality Gates & Tests
     runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.ios.outputs.run }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
@@ -70,12 +73,51 @@ jobs:
           fi
 
       - name: Run test suite with coverage and verify threshold
+        run: bash scripts/coverage.sh 70
+
+      # iOS build minutes are only spent when native iOS inputs can change:
+      # every push to main and PRs touching ios/ or the dependency manifests.
+      - name: Detect if an iOS build is required
+        id: ios
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ -f "scripts/coverage.sh" ]; then
-            bash scripts/coverage.sh 70
-          else
-            flutter test --coverage
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          changed="$(git -c core.quotePath=false diff --name-only "origin/${BASE_REF}...HEAD" --)"
+          if grep -Eq '^(ios/|pubspec\.(yaml|lock)$|\.fvmrc$|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ios:
+    name: iOS Release Build (no codesign)
+    needs: verify
+    if: needs.verify.outputs.ios == 'true'
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+          cache-key: 'flutter-:os:-:channel:-:version:-:arch:-:hash:'
+          cache-path: '${{ runner.tool_cache }}/flutter/:channel:-:version:-:arch:'
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build iOS (dev flavor, release mode, no codesign)
+        run: flutter build ios --flavor dev --release --no-codesign
 
   build:
     name: Representative Release Build

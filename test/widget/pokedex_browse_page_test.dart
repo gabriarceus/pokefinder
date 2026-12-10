@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/comparison/comparison_page.dart';
@@ -15,6 +14,7 @@ import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart'
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card_skeleton.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -52,8 +52,6 @@ void main() {
   ];
 
   setUpAll(() {
-    // ComparisonCubit loads the details of every entry it holds.
-    registerFallbackValue(PokemonName('bulbasaur'));
     // PokemonCard reads FavoritesCubit, which is hydrated.
     ensureHydratedStorage();
   });
@@ -61,9 +59,8 @@ void main() {
   setUp(() {
     bloc = _MockPokedexBloc();
     final repository = _MockPokemonRepository();
-    when(
-      () => repository.getPokemon(any()),
-    ).thenAnswer((_) async => left(const UnexpectedFailure('offline')));
+    when(() => repository.getPokemon(any()))
+        .thenAnswer((_) async => const Err(UnexpectedFailure('offline')));
     HydratedBloc.storage = InMemoryHydratedStorage();
     cubits = TestAppCubits(
       comparison: ComparisonCubit(_MockEnLogger(), repository),
@@ -151,7 +148,7 @@ void main() {
             status: PokedexStatus.success,
             allEntries: sampleEntries,
             filteredEntries: sampleEntries,
-            filters: PokedexFilters(query: 'bulba'),
+            filters: const PokedexFilters(query: 'bulba'),
           ),
         );
 
@@ -170,7 +167,7 @@ void main() {
           const PokedexState().copyWith(
             status: PokedexStatus.success,
             allEntries: sampleEntries,
-            filters: PokedexFilters(query: 'xyznonexistent'),
+            filters: const PokedexFilters(query: 'xyznonexistent'),
           ),
         );
 
@@ -199,7 +196,7 @@ void main() {
           const PokedexState().copyWith(
             status: PokedexStatus.success,
             allEntries: sampleEntries,
-            filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+            filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
             loadingTypes: {PokemonType.fire},
           ),
         );
@@ -215,43 +212,40 @@ void main() {
       },
     );
 
-    testWidgets(
-      'a type filter failure is surfaced as a snack bar and no longer hides the '
-      'empty results view',
-      (tester) async {
-        final initialState = const PokedexState().copyWith(
-          status: PokedexStatus.success,
-          allEntries: sampleEntries,
-          filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
-          loadingTypes: {PokemonType.fire},
-        );
-        when(() => bloc.state).thenReturn(initialState);
+    testWidgets('a type filter failure is surfaced as a snack bar and no longer hides the '
+        'empty results view', (tester) async {
+      final initialState = const PokedexState().copyWith(
+        status: PokedexStatus.success,
+        allEntries: sampleEntries,
+        filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
+        loadingTypes: {PokemonType.fire},
+      );
+      when(() => bloc.state).thenReturn(initialState);
 
-        await pumpPage(tester, const Size(400, 800));
-        await tester.pump();
-        expect(find.byType(SnackBar), findsNothing);
+      await pumpPage(tester, const Size(400, 800));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsNothing);
 
-        // The ids never arrive: the type is dropped and the failure is reported.
-        final failedState = initialState.copyWith(
-          filters: const PokedexFilters(),
-          loadingTypes: const {},
-          typeFilterFailure: const NetworkUnavailableFailure('No internet'),
-        );
-        when(() => bloc.state).thenReturn(failedState);
-        streamController.add(failedState);
-        await tester.pump();
+      // The ids never arrive: the type is dropped and the failure is reported.
+      final failedState = initialState.copyWith(
+        filters: const PokedexFilters(),
+        loadingTypes: const {},
+        typeFilterFailure: const NetworkUnavailableFailure('No internet'),
+      );
+      when(() => bloc.state).thenReturn(failedState);
+      streamController.add(failedState);
+      await tester.pump();
 
-        expect(find.byType(SnackBar), findsOneWidget);
-        expect(
-          find.text('No internet connection. Please check your network.'),
-          findsOneWidget,
-        );
-        expect(
-          find.text('No Pokémon found matching your filters'),
-          findsOneWidget,
-        );
-      },
-    );
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.text('No internet connection. Please check your network.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('No Pokémon found matching your filters'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('renders error view with retry button on failure', (
       tester,
@@ -328,6 +322,56 @@ void main() {
     );
 
     testWidgets(
+      'keeps in-progress typing when a stale debounced query arrives',
+      (tester) async {
+        await mockNetworkImagesFor(() async {
+          final state = const PokedexState().copyWith(
+            status: PokedexStatus.success,
+            allEntries: sampleEntries,
+            filteredEntries: sampleEntries,
+          );
+          when(() => bloc.state).thenReturn(state);
+
+          await pumpPage(tester, const Size(400, 800));
+          await tester.pump();
+
+          await tester.enterText(find.byType(TextField), 'pikac');
+          await tester.pump();
+
+          final staleState = state.copyWith(
+            filters: const PokedexFilters(query: 'pika'),
+          );
+          when(() => bloc.state).thenReturn(staleState);
+          streamController.add(staleState);
+          await tester.pump();
+
+          final textField = tester.widget<TextField>(find.byType(TextField));
+          expect(textField.controller?.text, 'pikac');
+        });
+      },
+    );
+
+    testWidgets('the scroll view allows pull-to-refresh on short lists', (
+      tester,
+    ) async {
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(
+          status: PokedexStatus.success,
+          allEntries: sampleEntries,
+          filteredEntries: sampleEntries,
+        ),
+      );
+
+      await pumpPage(tester, const Size(400, 800));
+      await tester.pump();
+
+      final scrollView = tester.widget<CustomScrollView>(
+        find.byType(CustomScrollView),
+      );
+      expect(scrollView.physics, isA<AlwaysScrollableScrollPhysics>());
+    });
+
+    testWidgets(
       'pull to refresh does not throw when widget unmounts during refresh',
       (tester) async {
         await mockNetworkImagesFor(() async {
@@ -395,7 +439,7 @@ void main() {
               status: PokedexStatus.success,
               allEntries: interleavedEntries,
               filteredEntries: interleavedEntries,
-              filters: PokedexFilters(formFilter: PokedexFormFilter.all),
+              filters: const PokedexFilters(formFilter: PokedexFormFilter.all),
             ),
           );
 
@@ -484,6 +528,26 @@ void main() {
 
         expect(find.byType(ComparisonPage), findsOneWidget);
       });
+    });
+
+    testWidgets('dispatches active locale to PokedexBloc on mount', (
+      tester,
+    ) async {
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(status: PokedexStatus.loading),
+      );
+
+      await tester.pumpApp(
+        locale: const Locale('it'),
+        home: BlocProvider<PokedexBloc>.value(
+          value: bloc,
+          child: const PokedexBrowsePage(),
+        ),
+        cubits: cubits,
+      );
+      await tester.pump();
+
+      verify(() => bloc.add(const PokedexLocaleChangedEvent('it'))).called(1);
     });
   });
 }

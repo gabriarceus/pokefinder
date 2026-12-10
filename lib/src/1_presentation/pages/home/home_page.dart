@@ -1,19 +1,22 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
-import 'package:pokefinder/src/1_presentation/presentation.dart';
-import 'package:pokefinder/src/1_presentation/widgets/home/home_widgets.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
+import 'package:pokefinder/src/1_presentation/widgets/home/poke_text_field.dart';
+import 'package:pokefinder/src/1_presentation/widgets/home/pokeball_widget.dart';
+import 'package:pokefinder/src/1_presentation/widgets/home/recent_history_shelf.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 
-import '_app_bar.dart';
 import '_drawer.dart';
-
-export '_bloc.dart';
 
 /// Maximum width of the search column.
 const _kContentMaxWidth = 400.0;
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.initialQuery = ''});
+
+  final String initialQuery;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -27,6 +30,14 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _controller.text = context.read<HomeBloc>().state.userInput;
+  }
+
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialQuery != oldWidget.initialQuery) {
+      context.read<HomeBloc>().add(SearchInputChanged(widget.initialQuery));
+    }
   }
 
   @override
@@ -54,7 +65,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final hasHistory = context.select<RecentHistoryCubit, bool>((cubit) {
       final history = cubit.state;
       return history.isHistoryEnabled &&
@@ -63,13 +74,26 @@ class _HomePageState extends State<HomePage> {
     });
 
     return Scaffold(
-      appBar: const HomeAppBar(),
+      appBar: AppBar(title: const Text('PokéFinder')),
       drawer: const HomeDrawer(),
-      body: BlocListener<HomeBloc, HomeBlocState>(
-        listenWhen: (previous, current) =>
-            current.pendingNavigation != null &&
-            previous.pendingNavigation != current.pendingNavigation,
-        listener: (context, state) => _openDetail(state.pendingNavigation!),
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<HomeBloc, HomeBlocState>(
+            listenWhen: (previous, current) =>
+                current.pendingNavigation != null &&
+                previous.pendingNavigation != current.pendingNavigation,
+            listener: (context, state) => _openDetail(state.pendingNavigation!),
+          ),
+          // A `?query=` update on the already mounted route lands on the same
+          // bloc; mirror it in the field without touching a focused input.
+          BlocListener<HomeBloc, HomeBlocState>(
+            listenWhen: (previous, current) =>
+                previous.userInput != current.userInput &&
+                !_focusNode.hasFocus &&
+                _controller.text != current.userInput,
+            listener: (context, state) => _controller.text = state.userInput,
+          ),
+        ],
         child: LayoutBuilder(
           builder: (context, constraints) {
             final pokeballSize = (constraints.maxHeight * 0.25).clamp(
@@ -90,59 +114,63 @@ class _HomePageState extends State<HomePage> {
                     constraints: const BoxConstraints(
                       maxWidth: _kContentMaxWidth,
                     ),
-                    child: BlocBuilder<HomeBloc, HomeBlocState>(
-                      builder: (context, state) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            PokeTextField(
-                              controller: _controller,
-                              focusNode: _focusNode,
-                              allEntries: state.pokemonIndex,
-                              nameIndexFailure: state.indexFailure,
-                              errorText: state.searchFailure?.localizedMessage(
-                                context,
-                              ),
-                              onRetryIndex: () =>
-                                  context.read<HomeBloc>().add(LoadIndex()),
-                              onChanged: (input) => context
-                                  .read<HomeBloc>()
-                                  .add(SearchInputChanged(input)),
-                              onSubmitted: _submitSearch,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: state.userInput.trim().isEmpty
-                                  ? null
-                                  : _submitSearch,
-                              child: Text(t.searchButton),
-                            ),
-                            const SizedBox(height: 12),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                _focusNode.unfocus();
-                                context.push(AppRoutes.pokedex);
-                              },
-                              icon: const Icon(Icons.catching_pokemon),
-                              label: Text(t.browsePokedex),
-                            ),
-                            RecentHistoryShelf(
-                              onSelectQuery: (query) {
-                                _controller.text = query;
-                                _submitSearch(query);
-                              },
-                            ),
-                            if (!hasHistory) ...[
-                              const SizedBox(height: 48),
-                              Center(
-                                child: ExcludeSemantics(
-                                  child: PokeBallWidget(size: pokeballSize),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        BlocBuilder<HomeBloc, HomeBlocState>(
+                          builder: (context, state) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                PokeTextField(
+                                  controller: _controller,
+                                  focusNode: _focusNode,
+                                  allEntries: state.pokemonIndex,
+                                  nameIndexFailure: state.indexFailure,
+                                  errorText: state.searchFailure
+                                      ?.localizedMessage(context),
+                                  onRetryIndex: () =>
+                                      context.read<HomeBloc>().add(LoadIndex()),
+                                  onChanged: (input) => context
+                                      .read<HomeBloc>()
+                                      .add(SearchInputChanged(input)),
+                                  onSubmitted: _submitSearch,
                                 ),
-                              ),
-                            ],
-                          ],
-                        );
-                      },
+                                const SizedBox(height: 16),
+                                FilledButton(
+                                  onPressed: state.userInput.trim().isEmpty
+                                      ? null
+                                      : _submitSearch,
+                                  child: Text(t.searchButton),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            _focusNode.unfocus();
+                            context.push(AppRoutes.pokedex);
+                          },
+                          icon: const Icon(Icons.catching_pokemon),
+                          label: Text(t.browsePokedex),
+                        ),
+                        RecentHistoryShelf(
+                          onSelectQuery: (query) {
+                            _controller.text = query;
+                            _submitSearch(query);
+                          },
+                        ),
+                        if (!hasHistory) ...[
+                          const SizedBox(height: 48),
+                          Center(
+                            child: ExcludeSemantics(
+                              child: PokeBallWidget(size: pokeballSize),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),

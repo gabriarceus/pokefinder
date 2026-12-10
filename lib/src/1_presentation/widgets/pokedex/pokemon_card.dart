@@ -1,12 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/helpers/comparison_toggle.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/add_to_team_sheet.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_chip.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/bloc/comparison_cubit/comparison_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/favorites_cubit/favorites_cubit.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_form_category.dart';
@@ -41,7 +42,7 @@ class PokemonCard extends StatelessWidget {
   }
 
   void _showActions(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.t();
     final isComparing = context.read<ComparisonCubit>().isSelected(entry.id);
     showModalBottomSheet<void>(
       context: context,
@@ -75,11 +76,9 @@ class PokemonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.t();
     final displayName = context.translatePokemonIndexEntry(entry);
-    final idDisplay = entry.isAlternateForm
-        ? entry.dexNumberDisplay
-        : entry.formattedId;
+    final idDisplay = entry.dexNumberDisplay;
     final genNumber = entry.generation > 0
         ? entry.generation
         : entry.effectiveSpeciesGeneration;
@@ -114,9 +113,14 @@ class PokemonCard extends StatelessWidget {
       _ => (
         genNumber > 0 ? l10n.generationNum(number: genNumber) : null,
         Colors.transparent,
-        theme.colorScheme.outline,
+        theme.colorScheme.onSurfaceVariant,
       ),
     };
+
+    void openDetail() {
+      FocusManager.instance.primaryFocus?.unfocus();
+      context.push(AppRoutes.pokemon(entry.name));
+    }
 
     return Material(
       color: Colors.transparent,
@@ -126,10 +130,11 @@ class PokemonCard extends StatelessWidget {
             button: true,
             label: fullLabel,
             hint: l10n.cardActionsHint,
+            onTap: openDetail,
             onLongPress: () => _showActions(context),
             excludeSemantics: true,
             child: InkWell(
-              onTap: () => context.push(AppRoutes.pokemon(entry.name)),
+              onTap: openDetail,
               onLongPress: () => _showActions(context),
               borderRadius: BorderRadius.circular(16),
               child: Ink(
@@ -198,8 +203,11 @@ class PokemonCard extends StatelessWidget {
                           entry.displaySpriteUrl,
                           width: _kImageSize,
                           height: _kImageSize,
+                          cacheWidth:
+                              (_kImageSize *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
                           fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
                           loadingBuilder: (context, child, progress) {
                             if (progress == null) return child;
                             return const SizedBox.square(
@@ -212,29 +220,27 @@ class PokemonCard extends StatelessWidget {
                             size: 48,
                             color: theme.colorScheme.outlineVariant,
                           ),
+                          excludeFromSemantics: true,
                         ),
                       ),
                     ),
                     // Leaves room for the favorite button.
                     Padding(
                       padding: const EdgeInsets.only(right: 36),
-                      child: SizedBox(
-                        height: 24,
-                        // A Row, not a Wrap: a second line would paint
-                        // outside the fixed height without reporting it.
-                        child: Row(
-                          children: [
-                            for (final (index, type) in entry.types.indexed)
-                              Flexible(
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    left: index == 0 ? 0 : 4,
-                                  ),
-                                  child: TypeChip(type: type, compact: true),
+                      // A Row, not a Wrap: the card keeps one type line and
+                      // the row grows with the text scale instead of clipping.
+                      child: Row(
+                        children: [
+                          for (final (index, type) in entry.types.indexed)
+                            Flexible(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  left: index == 0 ? 0 : 4,
                                 ),
+                                child: TypeChip(type: type, compact: true),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
@@ -261,7 +267,7 @@ class _FavoriteToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.t();
     final isFavorite = context.select<FavoritesCubit, bool>(
       (cubit) => cubit.isFavorite(entry.id),
     );

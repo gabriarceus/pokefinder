@@ -1,11 +1,13 @@
-import 'package:dartz/dartz.dart';
+import 'dart:async';
+
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockEnLogger extends Mock implements EnLogger {}
@@ -55,12 +57,20 @@ void main() {
       expect(cubit.state.cryVolume, equals(1.0));
     });
 
+    test('ignores non-finite cry volumes', () {
+      final cubit = buildCubit()..setCryVolume(0.5);
+
+      cubit.setCryVolume(double.nan);
+      cubit.setCryVolume(double.infinity);
+
+      expect(cubit.state.cryVolume, equals(0.5));
+    });
+
     test(
       'refreshCacheSize updates cacheSizeBytes from the repository',
       () async {
-        when(
-          () => repository.getCacheSize(),
-        ).thenAnswer((_) async => const Right(2048));
+        when(() => repository.getCacheSize())
+            .thenAnswer((_) async => const Ok(2048));
 
         final cubit = buildCubit();
         await cubit.refreshCacheSize();
@@ -71,9 +81,8 @@ void main() {
     );
 
     test('refreshCacheSize keeps the previous value on failure', () async {
-      when(
-        () => repository.getCacheSize(),
-      ).thenAnswer((_) async => left(const StorageFailure('disk full')));
+      when(() => repository.getCacheSize())
+          .thenAnswer((_) async => const Err(StorageFailure('disk full')));
 
       final cubit = buildCubit();
       await cubit.refreshCacheSize();
@@ -84,17 +93,16 @@ void main() {
     test(
       'clearCache invokes the repository and refreshes cache size',
       () async {
-        when(
-          () => repository.clearCache(),
-        ).thenAnswer((_) async => const Right(unit));
-        when(
-          () => repository.getCacheSize(),
-        ).thenAnswer((_) async => const Right(0));
+        when(() => repository.clearCache())
+            .thenAnswer((_) async => const Ok(null));
+        when(() => repository.getCacheSize())
+            .thenAnswer((_) async => const Ok(0));
 
         final cubit = buildCubit();
-        await cubit.clearCache();
+        final cleared = await cubit.clearCache();
         await pumpEventQueue();
 
+        expect(cleared, isTrue);
         expect(cubit.state.cacheSizeBytes, equals(0));
         verify(() => repository.clearCache()).called(1);
         verify(() => repository.getCacheSize()).called(1);
@@ -102,32 +110,69 @@ void main() {
     );
 
     test('clearCache keeps the previous size when clearing fails', () async {
-      when(
-        () => repository.getCacheSize(),
-      ).thenAnswer((_) async => const Right(2048));
-      when(
-        () => repository.clearCache(),
-      ).thenAnswer((_) async => left(const StorageFailure('read only')));
+      when(() => repository.getCacheSize())
+          .thenAnswer((_) async => const Ok(2048));
+      when(() => repository.clearCache())
+          .thenAnswer((_) async => const Err(StorageFailure('read only')));
 
       final cubit = buildCubit();
       await cubit.refreshCacheSize();
-      await cubit.clearCache();
+      final cleared = await cubit.clearCache();
       await pumpEventQueue();
 
+      expect(cleared, isFalse);
       expect(cubit.state.cacheSizeBytes, equals(2048));
       // The refresh after a failed clear must not run.
       verify(() => repository.getCacheSize()).called(1);
       verify(() => repository.clearCache()).called(1);
     });
 
-    test('persists state across cubit restarts', () async {
-      when(
-        () => repository.getCacheSize(),
-      ).thenAnswer((_) async => const Right(0));
-      when(
-        () => repository.clearCache(),
-      ).thenAnswer((_) async => const Right(unit));
+    test('a slow refresh cannot overwrite the size after a clear', () async {
+      final staleRefresh = Completer<Result<int, PokemonFailure>>();
+      var sizeCalls = 0;
+      when(() => repository.getCacheSize()).thenAnswer((_) {
+        sizeCalls++;
+        return sizeCalls == 1 ? staleRefresh.future : Future.value(const Ok(0));
+      });
+      when(() => repository.clearCache())
+          .thenAnswer((_) async => const Ok(null));
 
+      final cubit = buildCubit();
+      final refresh = cubit.refreshCacheSize();
+      await cubit.clearCache();
+      expect(cubit.state.cacheSizeBytes, 0);
+
+      staleRefresh.complete(const Ok(2048));
+      await refresh;
+
+      expect(cubit.state.cacheSizeBytes, 0);
+    });
+
+    test('a refresh after close neither throws nor emits', () async {
+      final pending = Completer<Result<int, PokemonFailure>>();
+      when(() => repository.getCacheSize()).thenAnswer((_) => pending.future);
+
+      final cubit = buildCubit();
+      final refresh = cubit.refreshCacheSize();
+      await cubit.close();
+
+      pending.complete(const Ok(2048));
+      await refresh;
+    });
+
+    test('clear after close returns false', () async {
+      final pending = Completer<Result<void, PokemonFailure>>();
+      when(() => repository.clearCache()).thenAnswer((_) => pending.future);
+
+      final cubit = buildCubit();
+      final clear = cubit.clearCache();
+      await cubit.close();
+
+      pending.complete(const Ok(null));
+      expect(await clear, isFalse);
+    });
+
+    test('persists state across cubit restarts', () async {
       final cubit1 = buildCubit();
       cubit1.setThemeMode(ThemeMode.light);
       cubit1.setUnitSystem(UnitSystem.imperial);
@@ -141,6 +186,25 @@ void main() {
       expect(cubit2.state.unitSystem, UnitSystem.imperial);
       expect(cubit2.state.autoPlayCry, isTrue);
       expect(cubit2.state.cryVolume, equals(0.75));
+    });
+
+    test('wrong-typed and non-finite persisted fields fall back cleanly', () {
+      final cubit = buildCubit();
+
+      final state = cubit.fromJson({
+        'themeMode': 'dark',
+        'unitSystem': ['metric'],
+        'autoPlayCry': 1,
+        'cryVolume': double.nan,
+      });
+
+      expect(state.themeMode, ThemeMode.system);
+      expect(state.unitSystem, UnitSystem.metric);
+      expect(state.autoPlayCry, isFalse);
+      expect(state.cryVolume, 1.0);
+
+      final infinite = cubit.fromJson({'cryVolume': double.infinity});
+      expect(infinite.cryVolume, 1.0);
     });
   });
 }

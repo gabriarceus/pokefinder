@@ -1,4 +1,5 @@
 import 'package:bloc/bloc.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
@@ -19,7 +20,7 @@ class HomeBloc extends Bloc<HomeBlocEvent, HomeBlocState> {
     : super(HomeBlocState.initial()) {
     on<SearchInputChanged>(_onSearchInputChanged);
     on<SearchSubmitted>(_onSearchSubmitted);
-    on<LoadIndex>(_onLoadIndex);
+    on<LoadIndex>(_onLoadIndex, transformer: restartable());
     on<NavigationDone>(
       (event, emit) => emit(state.copyWith(pendingNavigation: null)),
     );
@@ -40,15 +41,21 @@ class HomeBloc extends Bloc<HomeBlocEvent, HomeBlocState> {
   void _onSearchSubmitted(SearchSubmitted event, Emitter<HomeBlocState> emit) {
     final inputLog = sanitizeQueryForLog(event.input);
     _logger.info('Search submitted: $inputLog', prefix: _prefix);
-    PokemonName(event.input).value.fold(
-      (failure) =>
-          emit(state.copyWith(userInput: event.input, searchFailure: failure)),
-      (_) => emit(
+    final canonical = parsePokemonRouteParam(event.input);
+    if (canonical == null) {
+      emit(
         state.copyWith(
           userInput: event.input,
-          searchFailure: null,
-          pendingNavigation: SearchNavigation(event.input.trim()),
+          searchFailure: const BadRequestFailure(),
         ),
+      );
+      return;
+    }
+    emit(
+      state.copyWith(
+        userInput: event.input,
+        searchFailure: null,
+        pendingNavigation: SearchNavigation(event.input.trim()),
       ),
     );
   }
@@ -59,21 +66,22 @@ class HomeBloc extends Bloc<HomeBlocEvent, HomeBlocState> {
   ) async {
     emit(state.copyWith(isIndexLoading: true));
     final result = await _pokemonRepository.getPokemonIndex();
-    result.fold(
-      (failure) {
+    if (emit.isDone) return;
+    switch (result) {
+      case Err(:final failure):
         _logger.error(
           'Failed to fetch pokemon index: $failure',
           prefix: _prefix,
         );
         emit(state.copyWith(indexFailure: failure, isIndexLoading: false));
-      },
-      (index) => emit(
-        state.copyWith(
-          pokemonIndex: index.entries,
-          indexFailure: null,
-          isIndexLoading: false,
-        ),
-      ),
-    );
+      case Ok(value: final index):
+        emit(
+          state.copyWith(
+            pokemonIndex: index.entries,
+            indexFailure: null,
+            isIndexLoading: false,
+          ),
+        );
+    }
   }
 }

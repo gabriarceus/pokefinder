@@ -11,18 +11,19 @@ description: >
 # PokeFinder project conventions
 
 Apply the precedence and verification rules in `docs/ai/context.md`. All paths below are
-relative to the repository root. Keep project decisions here and change history in `CHANGELOG.md`.
+relative to the repository root. Keep project decisions here and change history in `CHANGELOG.md`
+(sorted alphabetically within each subsection).
 
 ## Where new code goes
 
 | New thing | Location |
 |---|---|
-| Entity, value object, enum | `lib/src/3_domain/entities/`, `lib/src/3_domain/value_objects/` — pure Dart, `Equatable` |
+| Entity, enum | `lib/src/3_domain/entities/` — pure Dart, `Equatable` |
 | Pure logic | `lib/src/3_domain/helpers/`, with tests in `test/domain/` |
 | PokeAPI JSON model | `lib/src/4_repository/models/raw_<name>/raw_<name>.dart`, `@JsonSerializable` |
 | Bloc / cubit | `lib/src/2_application/bloc/`, in a `<name>_bloc/` or `<name>_cubit/` folder |
 | Screen | `lib/src/1_presentation/pages/<screen>/` + `lib/src/1_presentation/router/app_router.dart` |
-| Shared widget | `lib/src/1_presentation/widgets/<area>/` |
+| Shared widget | `lib/src/1_presentation/widgets/` (app-wide) or `lib/src/1_presentation/widgets/<area>/` (feature-specific) |
 
 Export new domain files from `lib/src/3_domain/domain.dart`. Keep files focused; split pages
 that pass about 400 lines by responsibility.
@@ -35,7 +36,7 @@ that pass about 400 lines by responsibility.
   inside the presentation layer.
 - `DetailMovesCubit` takes runtime data through `createDetailMovesCubit` and is not injectable.
   `DetailGameVersionCubit` has no dependencies and is created inline in a `BlocProvider`.
-- One-shot loads of a single value (species, evolution chain, move, ability) use the generic `LoadCubit<T>` with a sealed `LoadState<T>`, created by the factory and read with an exhaustive `switch`.
+- One-shot loads of a single value (species, evolution chain, move, ability) use the generic `LoadCubit<T>` with a sealed `LoadState<T>`, created via `createLoadCubit<T>` in the factory and read with an exhaustive `switch`.
 - App-lifetime cubits are `@lazySingleton` and provided with `BlocProvider.value` in `MyApp`:
   `PreferencesCubit`, `LanguageCubit`, `FavoritesCubit`, `RecentHistoryCubit`, `ComparisonCubit`,
   `TeamsCubit`. All except `ComparisonCubit` use `HydratedCubit`.
@@ -45,7 +46,7 @@ that pass about 400 lines by responsibility.
 - `PokemonSummary` is the shared list record. Its id identifies the exact form, not its parent
   species. Preserve parent species, form category and regional group through JSON and
   `toIndexEntry()`. Favorites, history, teams and comparison key on that id.
-- Inject `Clock` (default `const Clock()`) for current time; see `FavoritesCubit`.
+- Accept an optional `Clock` (default `const Clock()`) for current time; see `FavoritesCubit`.
 - Use sealed loading/failure/success states (`PokemonDetailState`) or an `Equatable` state with
   `copyWith` for filters (`PokedexState`). Use the `_unset` sentinel to clear nullable fields;
   see `PokemonDetailSuccess.copyWith`. Switch on sealed states without new `map` wrappers.
@@ -57,7 +58,7 @@ that pass about 400 lines by responsibility.
   and report failure on error. Recompute derived filters on rollback because other events may
   have run. A second tap on a loading type cancels the selection; see `_onTypeFilterToggled`.
 - Superseded bloc requests use `restartable()` and `emit.isDone` to drop obsolete results.
-- For several Pokémon without encounters, use `PokemonListCubit` and `PokemonLoad`; creating
+- For several Pokémon without encounters, use `PokemonListCubit` and `LoadState<Pokemon>`; creating
   one `PokemonDetailBloc` per entry also downloads encounters. `PokemonListCubit.load` keeps
   the result of every name already listed, so a reorder makes no request. `ComparisonCubit`
   loads its own details with `getPokemon` only.
@@ -65,19 +66,24 @@ that pass about 400 lines by responsibility.
 ## Repository and cache
 
 Dio → `PokeApiCache` → `PokemonRepositoryImpl` → bloc. Fallible calls return
-`Either<PokemonFailure, T>` (dartz).
+`Result<T, PokemonFailure>` (`Ok` / `Err`).
 
 - `PokeApiCache` uses a 24-hour cache window, stale-if-error fallback and request sharing by
   URL and type. Its epoch prevents an in-flight request from writing after `clear()`.
   `forceRefresh` tries the network first and reads cached data only on failure.
 - `getPokemonIndex` returns a `PokemonIndex` record (`entries`, `isStale`). The repository
-  memoizes a fresh enriched index. A stale offline index is served without memoizing it, so
-  the next call retries the network, and `PokedexState.isStale` shows the offline banner.
+  memoizes a fresh enriched index for 24 hours and shares one concurrent catalog load. An
+  expired catalog is served as stale when the refresh fails, with a short retry delay. A stale
+  offline index is served without memoizing it, so the next call retries the network, and
+  `PokedexState.isStale` shows the offline banner.
 - The index is cached with `evictable: false`: `HiveLocalStorage` never evicts it.
+  `HiveLocalStorage` uses `LazyBox<String>` so cached JSON stays on disk (reporting size in O(1)
+  from the box file), and both Dio (`BackgroundTransformer`) and `HiveLocalStorage` offload JSON
+  decoding above 32 KB via `decodeJsonInBackground` (`lib/src/4_repository/helpers/json_isolate_codec.dart`).
 - Forms come from the index grouped by `effectiveParentSpeciesId`; the Pokémon resource's
-  `forms` array is not the full species catalogue. `PokemonFormClassifier.hasRealForm` uses
-  `kMegaEvolutionSpecies` to filter vestigial Mega entries. `getPokemon` gives types only to
-  its own form; `PokemonFormDetailsCubit` (`createPokemonFormDetailsCubit`) loads the others.
+  `forms` array is not the full species catalogue. Trust PokeAPI for form entries;
+  `kGen6MegaSpecies` in `mega_evolution_data.dart` distinguishes Gen 6 Megas from later-generation Megas.
+  `getPokemon` gives types only to its own form; `PokemonFormDetailsCubit` (`createPokemonFormDetailsCubit`) loads the others.
 - Ids below `kFirstFormId` (10001) are species; alternate forms use 10001 and up.
 - Cache size and clearing are repository methods. `PreferencesCubit.clearCache()` returns
   whether it succeeded; callers must report failure.
@@ -88,7 +94,7 @@ To add an endpoint:
 2. Add the method to `IPokemonRepository`, `PokemonRepositoryImpl` and `MockPokemonRepository`.
 3. Build URLs with `PokeApiUrlHelper`. Reuse `_fetch<J, T>(url, toEntity)` in the implementation
    for cache access, parsing and failure mapping; see `getFormDetails` and `getEncounters`.
-   Use `_typeFromUrl` for type mapping. Keep error conversion in the existing `_toFailure`.
+   Use `typeFromApiUrl` in `pokemon_mapper.dart` for type mapping. Keep error conversion in the existing `_toFailure`.
 4. Add only fields callers need. Group sprite URLs in `PokemonSprites`. Reuse `PokemonSummary`
    for lists; `PokemonDetailSuccess.summary` builds it from detail state.
 5. Run generation and checks as listed in `docs/ai/context.md`.
@@ -116,7 +122,8 @@ To add an endpoint:
   Align the left and right edges of elements stacked in a column.
 - Material 3 controls provide 48 dp targets by default; avoid redundant minimum-size overrides.
   Measure the tappable widget, not its inner tooltip. Label meaningful images and icon buttons
-  for accessibility.
+  for accessibility. Prefer `BlocSelector` to narrow rebuild scopes, and pass `cacheWidth`
+  (scaled by `MediaQuery.devicePixelRatioOf(context)`) to `Image.network`.
 - Build routes with `AppRoutes` (`lib/src/1_presentation/router/app_routes.dart`)
   and use `context.push` / `context.pop`.
   Close dialogs and sheets with `context.pop()` or `Navigator.pop`. Unfocus text fields before
@@ -140,10 +147,7 @@ To add an endpoint:
   `test/integration/critical_journeys_test.dart`. Shared data is in `test/fixtures/pokemon_fixture.dart`.
 - Use `mocktail`; register fallback values in `setUpAll`. Wrap network image pumps with
   `mockNetworkImagesFor(...)`.
-- Use `tester.pumpApp(home: …)` or `pumpApp(router: …)` from `test/helpers/pump_app.dart`.
-  It provides themes, localizations and the six app cubits through `TestAppCubits`; pass your
-  own cubits when assertions need them instead of building another app shell.
-- For hydrated cubits, set `HydratedBloc.storage = InMemoryHydratedStorage()` in `setUp`;
-  the implementation belongs in `test/helpers/in_memory_hydrated_storage.dart`.
+- Use `tester.pumpApp(home: …)`, `tester.pumpApp(router: …)`, `tester.pumpDetailTab(…)` and `tester.settleBounded()` from `test/helpers/pump_app.dart`. `pumpApp` provides themes, localizations and the six app cubits through `TestAppCubits`; pass your own cubits when assertions need them instead of building another app shell.
+- `TestAppCubits` installs a fresh `InMemoryHydratedStorage` when no hydrated cubit is passed in. For standalone hydrated cubit unit tests or widget tests that construct their own hydrated cubits before passing them to `TestAppCubits`, set `HydratedBloc.storage = InMemoryHydratedStorage()` in `setUp`; the implementation belongs in `test/helpers/in_memory_hydrated_storage.dart`.
 - Test public behavior. Remove obsolete tests with deleted behavior; keep meaningful coverage
   rather than tests of constants or defaults written only for the coverage gate.

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_index_entry.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
@@ -11,7 +11,6 @@ class PokeTextField extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.onChanged,
-    this.optionsBuilder,
     this.allEntries = const [],
     this.onSubmitted,
     this.nameIndexFailure,
@@ -22,7 +21,6 @@ class PokeTextField extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final void Function(String) onChanged;
-  final AutocompleteOptionsBuilder<String>? optionsBuilder;
   final List<PokemonIndexEntry> allEntries;
   final void Function(String)? onSubmitted;
   final PokemonFailure? nameIndexFailure;
@@ -34,18 +32,21 @@ class PokeTextField extends StatelessWidget {
     final t = context.t();
     var handledBySelection = false;
 
-    return RawAutocomplete<String>(
+    return RawAutocomplete<PokemonIndexEntry>(
       textEditingController: controller,
       focusNode: focusNode,
-      optionsBuilder:
-          optionsBuilder ??
-          (TextEditingValue textEditingValue) {
-            return filterIndexSuggestions(allEntries, textEditingValue.text);
-          },
-      onSelected: (String selection) {
+      displayStringForOption: (entry) => entry.name,
+      optionsBuilder: (TextEditingValue textEditingValue) {
+        return filterIndexSuggestions(
+          allEntries,
+          textEditingValue.text,
+          languageCode: Localizations.localeOf(context).languageCode,
+        );
+      },
+      onSelected: (PokemonIndexEntry selection) {
         handledBySelection = true;
-        onChanged(selection);
-        onSubmitted?.call(selection);
+        onChanged(selection.name);
+        onSubmitted?.call(selection.name);
       },
       fieldViewBuilder:
           (context, fieldController, focusNode, onFieldSubmitted) {
@@ -63,7 +64,7 @@ class PokeTextField extends StatelessWidget {
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
                 errorText: errorText,
-                labelText: AppLocalizations.of(context).searchTextField,
+                labelText: t.searchTextField,
                 suffixIcon: nameIndexFailure != null
                     ? Tooltip(
                         message: t.errorSuggestions,
@@ -85,7 +86,7 @@ class PokeTextField extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        final screenWidth = MediaQuery.of(context).size.width;
+        final screenWidth = MediaQuery.sizeOf(context).width;
         final availableWidth = (screenWidth - 48).clamp(200.0, 400.0);
 
         return Align(
@@ -103,21 +104,11 @@ class PokeTextField extends StatelessWidget {
                 shrinkWrap: true,
                 itemCount: options.length,
                 itemBuilder: (BuildContext context, int index) {
-                  final String option = options.elementAt(index);
-                  PokemonIndexEntry? matchedEntry;
-                  for (final entry in allEntries) {
-                    if (entry.name == option) {
-                      matchedEntry = entry;
-                      break;
-                    }
-                  }
-
+                  final option = options.elementAt(index);
                   final colorScheme = Theme.of(context).colorScheme;
 
                   return InkWell(
-                    onTap: () {
-                      onSelected(option);
-                    },
+                    onTap: () => onSelected(option),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48.0),
                       child: Container(
@@ -125,10 +116,13 @@ class PokeTextField extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: Row(
                           children: [
-                            Expanded(child: Text(option)),
-                            if (matchedEntry != null &&
-                                matchedEntry.isAlternateForm &&
-                                matchedEntry.formBadgeText != null)
+                            Expanded(
+                              child: Text(
+                                context.translatePokemonIndexEntry(option),
+                              ),
+                            ),
+                            if (option.isAlternateForm &&
+                                option.formBadgeText != null)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
@@ -139,7 +133,7 @@ class PokeTextField extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  matchedEntry.formBadgeText!,
+                                  option.formBadgeText!,
                                   style: Theme.of(context).textTheme.labelSmall
                                       ?.copyWith(
                                         fontWeight: FontWeight.bold,

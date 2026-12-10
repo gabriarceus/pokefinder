@@ -11,7 +11,6 @@ void main() {
         id: 4,
         name: 'charmander',
         type1: PokemonType.fire,
-        type2: null,
       );
 
       final rows = buildComparisonStatRows(first, second);

@@ -1,222 +1,132 @@
 import 'package:pokefinder/l10n/app_localizations.dart';
-import 'package:pokefinder/l10n/items_db.dart';
-import 'package:pokefinder/l10n/locations_db.dart';
-import 'package:pokefinder/l10n/moves_db.dart';
-import 'package:pokefinder/l10n/translation_fallback.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/3_domain/entities/evolution_chain.dart';
 import 'package:pokefinder/src/3_domain/helpers/string_casing_extensions.dart';
 
-/// Formatter for converting [EvolutionTriggerDetail] into human-readable, localized trigger badges.
+/// Formatter for converting [EvolutionTriggerDetail] into human-readable,
+/// localized trigger badges.
 class EvolutionTriggerFormatter {
   const EvolutionTriggerFormatter._();
-  static bool _isItalian(AppLocalizations l10n) => l10n.localeName == 'it';
 
-  /// Localizes an item [slug] through the items database for Italian,
-  /// falling back to title case (never a raw slug).
-  static String _itemName(String slug, AppLocalizations l10n) {
-    if (_isItalian(l10n)) {
-      final translation = usableTranslationOrNull(
-        itemsDb[slug.toLowerCase().trim()],
-      );
-      if (translation != null) return translation;
-    }
-    return slug.toDisplayCase();
+  static String? _nonBlank(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
-  /// Localizes a move [slug] through the moves database for Italian,
-  /// falling back to title case (never a raw slug).
-  static String _moveName(String slug, AppLocalizations l10n) {
-    if (_isItalian(l10n)) {
-      final translation = usableTranslationOrNull(
-        movesDb[slug.toLowerCase().trim()],
-      );
-      if (translation != null) return translation;
-    }
-    return slug.toDisplayCase();
-  }
-
-  /// Localizes a location [slug] through an exact database lookup for
-  /// Italian, falling back to title case (never a raw slug).
-  static String _locationName(String slug, AppLocalizations l10n) {
-    if (_isItalian(l10n)) {
-      final translation = usableTranslationOrNull(
-        locationsDb[slug.toLowerCase().trim()],
-      );
-      if (translation != null) return translation;
-    }
-    return slug.toDisplayCase();
-  }
-
-  /// Localizes a Pokémon [typeName] through [l10n], falling back to title
-  /// case for unrecognized values.
-  static String _typeName(String typeName, AppLocalizations l10n) {
-    return l10n.translateTypeOrNull(typeName) ?? typeName.toDisplayCase();
-  }
-
-  /// Formats an [EvolutionTriggerDetail] into a concise label suitable for badges.
+  /// Formats [detail] as a localized label, listing extra requirements in
+  /// parentheses.
   static String format(
     EvolutionTriggerDetail detail, {
     required AppLocalizations l10n,
   }) {
-    // 1. Shedinja special case
     if (detail.triggerType == EvolutionTriggerType.shed) {
       return l10n.evolutionTriggerShed;
     }
 
-    // 2. Trade
+    final locale = l10n.localeName;
+    final parts = <String>[];
+    var heldItemConsumed = false;
+
     if (detail.triggerType == EvolutionTriggerType.trade) {
-      if (detail.tradeSpecies != null) {
-        final speciesName = detail.tradeSpecies!.toDisplayCase();
-        return l10n.evolutionTriggerTradeSpecies(species: speciesName);
+      if (_nonBlank(detail.tradeSpecies) case final species?) {
+        parts.add(
+          l10n.evolutionTriggerTradeSpecies(species: species.toDisplayCase()),
+        );
+      } else if (_nonBlank(detail.heldItem) case final heldItem?) {
+        heldItemConsumed = true;
+        parts.add(
+          l10n.evolutionTriggerTradeItem(
+            item: translateItemSlug(heldItem, locale),
+          ),
+        );
+      } else {
+        parts.add(l10n.evolutionTriggerTrade);
       }
-      if (detail.heldItem != null) {
-        final heldItemName = _itemName(detail.heldItem!, l10n);
-        return l10n.evolutionTriggerTradeItem(item: heldItemName);
-      }
-      return l10n.evolutionTriggerTrade;
     }
 
-    // 3. Min level with compound conditions
-    if (detail.minLevel != null) {
-      final level = detail.minLevel!;
-      if (detail.turnUpsideDown) {
-        return l10n.evolutionTriggerLevelUpsideDown(level: level);
-      }
-      if (detail.needsRain) {
-        return l10n.evolutionTriggerLevelRain(level: level);
-      }
-      if (detail.relativePhysicalStats != null) {
-        if (detail.relativePhysicalStats! > 0) {
-          return l10n.evolutionTriggerLevelAtkGtDef(level: level);
-        }
-        if (detail.relativePhysicalStats! < 0) {
-          return l10n.evolutionTriggerLevelDefGtAtk(level: level);
-        }
-        return l10n.evolutionTriggerLevelAtkEqDef(level: level);
-      }
-      if (detail.partySpecies != null) {
-        final species = detail.partySpecies!.toDisplayCase();
-        return l10n.evolutionTriggerLevelParty(level: level, species: species);
-      }
-      if (detail.partyType != null) {
-        final type = _typeName(detail.partyType!, l10n);
-        return l10n.evolutionTriggerLevelPartyType(level: level, type: type);
-      }
-      if (detail.gender == 1) {
-        return l10n.evolutionTriggerLevelGenderFemale(level: level);
-      }
-      if (detail.gender == 2) {
-        return l10n.evolutionTriggerLevelGenderMale(level: level);
-      }
-      if (detail.timeOfDay == 'day') {
-        return l10n.evolutionTriggerLevelDay(level: level);
-      }
-      if (detail.timeOfDay == 'night') {
-        return l10n.evolutionTriggerLevelNight(level: level);
-      }
-      return l10n.evolutionTriggerLevel(level: level);
+    if (detail.minLevel case final level?) {
+      parts.add(l10n.evolutionTriggerLevel(level: level));
     }
-
-    // 4. Use item with possible constraints (gender, time of day)
-    if (detail.item != null) {
-      final itemName = _itemName(detail.item!, l10n);
-      if (detail.gender == 1) {
-        return l10n.evolutionTriggerItemGenderFemale(item: itemName);
-      }
-      if (detail.gender == 2) {
-        return l10n.evolutionTriggerItemGenderMale(item: itemName);
-      }
-      if (detail.timeOfDay == 'day') {
-        return l10n.evolutionTriggerItemDay(item: itemName);
-      }
-      if (detail.timeOfDay == 'night') {
-        return l10n.evolutionTriggerItemNight(item: itemName);
-      }
-      return l10n.evolutionTriggerItem(item: itemName);
+    if (_nonBlank(detail.item) case final item?) {
+      parts.add(
+        l10n.evolutionTriggerItem(item: translateItemSlug(item, locale)),
+      );
     }
-
-    // 5. Level up holding an item (e.g. Razor Fang / Razor Claw / Oval Stone)
-    if (detail.heldItem != null) {
-      final itemName = _itemName(detail.heldItem!, l10n);
-      if (detail.timeOfDay == 'day') {
-        return l10n.evolutionTriggerHeldItemDay(item: itemName);
+    if (!heldItemConsumed) {
+      if (_nonBlank(detail.heldItem) case final heldItem?) {
+        parts.add(
+          l10n.evolutionTriggerHeldItem(
+            item: translateItemSlug(heldItem, locale),
+          ),
+        );
       }
-      if (detail.timeOfDay == 'night') {
-        return l10n.evolutionTriggerHeldItemNight(item: itemName);
-      }
-      return l10n.evolutionTriggerHeldItem(item: itemName);
     }
-
-    // 6. Friendship / Happiness
     if (detail.minHappiness != null) {
-      if (detail.timeOfDay == 'day') {
-        return l10n.evolutionTriggerHappinessDay;
-      }
-      if (detail.timeOfDay == 'night') {
-        return l10n.evolutionTriggerHappinessNight;
-      }
-      return l10n.evolutionTriggerHappiness;
+      parts.add(l10n.evolutionTriggerHappiness);
     }
-
-    // 7. Affection (e.g. Sylveon in Gen 6/7)
     if (detail.minAffection != null) {
-      return l10n.evolutionTriggerAffection;
+      parts.add(l10n.evolutionTriggerAffection);
     }
-
-    // 8. Beauty (e.g. Feebas -> Milotic)
     if (detail.minBeauty != null) {
-      return l10n.evolutionTriggerBeauty;
+      parts.add(l10n.evolutionTriggerBeauty);
     }
-
-    // 9. Location
-    if (detail.location != null) {
-      final locName = _locationName(detail.location!, l10n);
-      return l10n.evolutionTriggerLocation(location: locName);
+    if (_nonBlank(detail.location) case final location?) {
+      parts.add(
+        l10n.evolutionTriggerLocation(
+          location: translateLocationSlug(location, locale),
+        ),
+      );
     }
-
-    // 10. Known Move
-    if (detail.knownMove != null) {
-      final moveName = _moveName(detail.knownMove!, l10n);
-      return l10n.evolutionTriggerMove(move: moveName);
+    if (_nonBlank(detail.knownMove) case final knownMove?) {
+      parts.add(
+        l10n.evolutionTriggerMove(move: translateMoveSlug(knownMove, locale)),
+      );
     }
-
-    // 11. Move type
-    if (detail.knownMoveType != null) {
-      final typeName = _typeName(detail.knownMoveType!, l10n);
-      return l10n.evolutionTriggerMove(move: '$typeName move');
+    if (_nonBlank(detail.knownMoveType) case final moveType?) {
+      parts.add(
+        l10n.evolutionTriggerMoveType(type: l10n.translateType(moveType)),
+      );
     }
-
-    // 12. Party species without minLevel (e.g. Mantyke)
-    if (detail.partySpecies != null) {
-      final species = detail.partySpecies!.toDisplayCase();
-      return l10n.evolutionTriggerPartySpecies(species: species);
-    }
-
-    // 13. Party type without minLevel
-    if (detail.partyType != null) {
-      final type = _typeName(detail.partyType!, l10n);
-      return l10n.evolutionTriggerPartyType(type: type);
-    }
-
-    // 14. Gender constraint alone
-    if (detail.gender == 1) {
-      return l10n.evolutionTriggerGenderFemale;
-    }
-    if (detail.gender == 2) {
-      return l10n.evolutionTriggerGenderMale;
-    }
-
-    // 15. Device upside down without minLevel
     if (detail.turnUpsideDown) {
-      return l10n.evolutionTriggerTurnUpsideDown;
+      parts.add(l10n.evolutionTriggerTurnUpsideDown);
     }
-
-    // 16. Overworld rain without minLevel
     if (detail.needsRain) {
-      return l10n.evolutionTriggerRain;
+      parts.add(l10n.evolutionTriggerRain);
+    }
+    if (detail.relativePhysicalStats case final stats?) {
+      if (stats > 0) {
+        parts.add(l10n.evolutionTriggerAtkGtDef);
+      } else if (stats < 0) {
+        parts.add(l10n.evolutionTriggerDefGtAtk);
+      } else {
+        parts.add(l10n.evolutionTriggerAtkEqDef);
+      }
+    }
+    if (_nonBlank(detail.partySpecies) case final species?) {
+      parts.add(
+        l10n.evolutionTriggerPartySpecies(species: species.toDisplayCase()),
+      );
+    }
+    if (_nonBlank(detail.partyType) case final partyType?) {
+      parts.add(
+        l10n.evolutionTriggerPartyType(type: l10n.translateType(partyType)),
+      );
+    }
+    if (detail.gender == 1) {
+      parts.add(l10n.evolutionTriggerGenderFemale);
+    } else if (detail.gender == 2) {
+      parts.add(l10n.evolutionTriggerGenderMale);
+    }
+    final timeOfDay = _nonBlank(detail.timeOfDay)?.toLowerCase();
+    if (timeOfDay == 'day') {
+      parts.add(l10n.evolutionTriggerDay);
+    } else if (timeOfDay == 'night') {
+      parts.add(l10n.evolutionTriggerNight);
     }
 
-    // 17. Other / special condition
-    return l10n.evolutionTriggerOther;
+    if (parts.isEmpty) return l10n.evolutionTriggerOther;
+    if (parts.length == 1) return parts.first;
+    return '${parts.first} (${parts.skip(1).join(', ')})';
   }
 }

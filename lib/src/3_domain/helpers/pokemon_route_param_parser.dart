@@ -1,3 +1,6 @@
+import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+import 'package:pokefinder/src/3_domain/helpers/type_matchup_chart.dart';
+
 final _numericIdRegex = RegExp(r'^[0-9]+$');
 final _canonicalNameRegex = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
 
@@ -30,4 +33,22 @@ String? parsePokemonRouteParam(String? input) {
   }
 
   return null;
+}
+
+/// Parses the `types` query parameter for the `/matchups` route.
+///
+/// Accepts comma-separated API slugs (e.g. `fire,flying`), keeps the first
+/// two recognized battle types, and drops anything else (including stellar).
+List<PokemonType> parseMatchupTypesParam(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return const [];
+  final seen = <PokemonType>[];
+  for (final part in raw.split(',')) {
+    final type = PokemonType.fromApiName(part.trim().toLowerCase());
+    if (type == null) continue;
+    if (!TypeMatchupChart.battleTypes.contains(type)) continue;
+    if (seen.contains(type)) continue;
+    seen.add(type);
+    if (seen.length >= 2) break;
+  }
+  return seen;
 }

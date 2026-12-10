@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/detail_page.dart';
@@ -8,9 +8,10 @@ import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_tab_scroll_view.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_chip.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -42,6 +43,7 @@ void main() {
     Size? physicalSize,
     double? textScaleFactor,
     String pokemon = 'bulbasaur',
+    Locale locale = const Locale('en'),
   }) async {
     if (physicalSize != null) {
       tester.view.physicalSize = physicalSize;
@@ -56,6 +58,7 @@ void main() {
       final router = createAppRouter(initialLocation: '/pokemon/$pokemon');
       await tester.pumpApp(
         router: router,
+        locale: locale,
         cubits: TestAppCubits(
           preferences: getIt<PreferencesCubit>(),
           language: getIt<LanguageCubit>(),
@@ -67,9 +70,8 @@ void main() {
         builder: textScaleFactor == null
             ? null
             : (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
                 child: child!,
               ),
       );
@@ -137,6 +139,25 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('shows the full Italian tab labels on a compact phone', (
+      tester,
+    ) async {
+      await pumpDetailApp(
+        tester,
+        physicalSize: const Size(320, 568),
+        locale: const Locale('it'),
+      );
+
+      final labelFinder = find.text('Statistiche');
+      expect(labelFinder, findsOneWidget);
+      // The default 16 dp label padding clipped "Statistiche" on a 320 dp
+      // phone. The tabs keep a tight 4 dp padding so the label fits; test
+      // fonts are Ahem (square glyphs), so width measurement cannot prove it.
+      final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+      expect(tabBar.labelPadding, const EdgeInsets.symmetric(horizontal: 4));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Detail Accessibility & Semantics', () {
@@ -147,7 +168,7 @@ void main() {
       try {
         await pumpDetailApp(tester);
 
-        expect(find.bySemanticsLabel('Bulbasaur, #001'), findsOneWidget);
+        expect(find.bySemanticsLabel('Bulbasaur, #0001'), findsOneWidget);
 
         expect(
           find.bySemanticsLabel('Bulbasaur, Default Form'),
@@ -186,11 +207,11 @@ void main() {
         await pumpFrames(tester);
 
         expect(
-          find.bySemanticsLabel('Latest: Play cry for bulbasaur'),
+          find.bySemanticsLabel('Latest: Play cry for Bulbasaur'),
           findsOneWidget,
         );
         expect(
-          find.bySemanticsLabel('Legacy: Play cry for bulbasaur'),
+          find.bySemanticsLabel('Legacy: Play cry for Bulbasaur'),
           findsOneWidget,
         );
       } finally {
@@ -289,9 +310,9 @@ void main() {
       final semantics = tester.ensureSemantics();
       try {
         await tester.pumpApp(
-          home: MediaQuery(
-            data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-            child: const Scaffold(body: TypeChip(type: PokemonType.fighting)),
+          home: const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: Scaffold(body: TypeChip(type: PokemonType.fighting)),
           ),
         );
         await tester.pumpAndSettle();

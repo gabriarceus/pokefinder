@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_moves_tab.dart';
 import 'package:pokefinder/src/2_application/application.dart';
@@ -36,28 +36,10 @@ void main() {
     required DetailGameVersionCubit gameVersionCubit,
     Pokemon? pokemon,
   }) {
-    return tester.pumpApp(
-      home: Scaffold(
-        body: SizedBox(
-          width: 400,
-          height: 800,
-          // The tab body lives inside the page's NestedScrollView.
-          child: NestedScrollView(
-            headerSliverBuilder: (context, _) => [
-              SliverOverlapAbsorber(
-                handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                  context,
-                ),
-                sliver: const SliverToBoxAdapter(child: SizedBox(height: 100)),
-              ),
-            ],
-            body: BlocProvider<DetailGameVersionCubit>.value(
-              value: gameVersionCubit,
-              child: DetailMovesTab(pokemon: pokemon ?? samplePokemon),
-            ),
-          ),
-        ),
-      ),
+    return tester.pumpDetailTab(
+      viewportSize: const Size(400, 800),
+      gameVersionCubit: gameVersionCubit,
+      child: DetailMovesTab(pokemon: pokemon ?? samplePokemon),
     );
   }
 
@@ -74,7 +56,7 @@ void main() {
         id: 10034,
         name: 'charizard-mega-x',
         moves: [
-          PokemonMove(
+          const PokemonMove(
             name: 'flamethrower',
             levelLearnedAt: 1,
             learnMethod: 'level-up',
@@ -193,6 +175,27 @@ void main() {
 
       expect(find.text('Tackle'), findsNothing);
       expect(find.text('No moves found for this game version.'), findsNothing);
+    });
+
+    testWidgets('keeps the search text and focus across a filter change', (
+      tester,
+    ) async {
+      final gameVersionCubit = DetailGameVersionCubit()
+        ..initialize(samplePokemon);
+
+      await pumpTestWidget(tester, gameVersionCubit: gameVersionCubit);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'tack');
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Level'));
+      await tester.pumpAndSettle();
+
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.controller.text, 'tack');
+      expect(editable.focusNode.hasFocus, isTrue);
     });
   });
 }

@@ -1,8 +1,7 @@
-import 'package:dartz/dartz.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
@@ -12,10 +11,11 @@ import 'package:pokefinder/src/1_presentation/pages/home/home_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/matchups/matchup_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/teams_list_page.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
-import 'package:pokefinder/src/1_presentation/widgets/home/pokeball_widget.dart';
 import 'package:pokefinder/src/1_presentation/widgets/home/poke_text_field.dart';
+import 'package:pokefinder/src/1_presentation/widgets/home/pokeball_widget.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -23,7 +23,6 @@ class _MockPokemonRepository extends Mock implements IPokemonRepository {}
 
 void main() {
   setUpAll(() async {
-    registerFallbackValue(PokemonName('pikachu'));
     ensureHydratedStorage();
     await configureDependencies(Environment.dev);
   });
@@ -101,7 +100,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'PI');
       await tester.pumpAndSettle();
 
-      expect(visibleSuggestions(), ['pikachu', 'pidgey']);
+      expect(visibleSuggestions(), ['Pikachu', 'Pidgey']);
     });
 
     testWidgets('caps the suggestion list at five entries', (tester) async {
@@ -120,7 +119,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'pi');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('pidgey'));
+      await tester.tap(find.text('Pidgey'));
       await tester.pumpAndSettle();
 
       expect(controller.text, 'pidgey');
@@ -135,7 +134,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'pi');
       await tester.pumpAndSettle();
 
-      final suggestionFinder = find.widgetWithText(InkWell, 'pikachu');
+      final suggestionFinder = find.widgetWithText(InkWell, 'Pikachu');
       expect(suggestionFinder, findsOneWidget);
       final size = tester.getSize(suggestionFinder);
       expect(size.height, greaterThanOrEqualTo(48.0));
@@ -171,7 +170,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '   pi');
       await tester.pumpAndSettle();
 
-      expect(visibleSuggestions(), ['pikachu', 'pidgey']);
+      expect(visibleSuggestions(), ['Pikachu', 'Pidgey']);
     });
 
     testWidgets('renders inline error text when errorText is provided', (
@@ -237,7 +236,7 @@ void main() {
       }
 
       await mockNetworkImagesFor(() async {
-        final router = createAppRouter(initialLocation: '/');
+        final router = createAppRouter();
         await tester.pumpApp(
           router: router,
           cubits: TestAppCubits(
@@ -251,34 +250,13 @@ void main() {
           builder: textScaleFactor == null
               ? null
               : (context, child) => MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
                   child: child!,
                 ),
         );
         await tester.pumpAndSettle();
       });
-    }
-
-    /// Lets the mocked image requests complete, then drives frames until the
-    /// tree is quiet.
-    ///
-    /// `pumpAndSettle` cannot be used on the detail screen: it keeps an
-    /// indeterminate `CircularProgressIndicator` mounted, so a frame is always
-    /// scheduled and `pumpAndSettle` never returns. This pumps a bounded
-    /// number of frames instead.
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 3; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-      }
-      for (var i = 0; i < 40; i++) {
-        if (!tester.binding.hasScheduledFrame) break;
-        await tester.pump(const Duration(milliseconds: 100));
-      }
     }
 
     testWidgets('search button is disabled when input is empty', (
@@ -310,7 +288,7 @@ void main() {
 
         await tester.enterText(find.byType(TextField), 'pikachu');
         await tester.testTextInput.receiveAction(TextInputAction.search);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonDetailPage), findsOneWidget);
         final detail = tester.widget<PokemonDetailPage>(
@@ -330,7 +308,7 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Search'), warnIfMissed: false);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonDetailPage), findsOneWidget);
         final detail = tester.widget<PokemonDetailPage>(
@@ -346,23 +324,21 @@ void main() {
         // O11: inject a mock repository directly instead of a use case.
         final mockRepo = _MockPokemonRepository();
         final originalRepo = getIt<IPokemonRepository>();
-        getIt.unregister<IPokemonRepository>();
+        await getIt.unregister<IPokemonRepository>();
         getIt.registerSingleton<IPokemonRepository>(mockRepo);
-        addTearDown(() {
-          getIt.unregister<IPokemonRepository>();
+        addTearDown(() async {
+          await getIt.unregister<IPokemonRepository>();
           getIt.registerSingleton<IPokemonRepository>(originalRepo);
         });
 
         when(() => mockRepo.getPokemonIndex()).thenAnswer(
           (_) async =>
-              const Right((entries: <PokemonIndexEntry>[], isStale: false)),
+              const Ok((entries: <PokemonIndexEntry>[], isStale: false)),
         );
-        when(
-          () => mockRepo.getEncounters(any()),
-        ).thenAnswer((_) async => const Right(<PokemonEncounter>[]));
-        when(
-          () => mockRepo.getPokemon(any()),
-        ).thenAnswer((_) async => const Left(PokemonNotFoundFailure()));
+        when(() => mockRepo.getEncounters(any()))
+            .thenAnswer((_) async => const Ok(<PokemonEncounter>[]));
+        when(() => mockRepo.getPokemon(any()))
+            .thenAnswer((_) async => const Err(PokemonNotFoundFailure()));
 
         await mockNetworkImagesFor(() async {
           await pumpHomePage(tester);
@@ -391,7 +367,7 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Search'), warnIfMissed: false);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonDetailPage), findsOneWidget);
         expect(
@@ -410,14 +386,14 @@ void main() {
           await tester.enterText(find.byType(TextField), 'pi');
           await tester.pumpAndSettle();
 
-          expect(find.text('pikachu'), findsOneWidget);
+          expect(find.text('Pikachu'), findsOneWidget);
           expect(
-            tester.getSize(find.widgetWithText(InkWell, 'pikachu')).height,
+            tester.getSize(find.widgetWithText(InkWell, 'Pikachu')).height,
             greaterThanOrEqualTo(48.0),
           );
 
-          await tester.tap(find.text('pikachu'), warnIfMissed: false);
-          await settle(tester);
+          await tester.tap(find.text('Pikachu'), warnIfMissed: false);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
           final detail = tester.widget<PokemonDetailPage>(
@@ -437,7 +413,7 @@ void main() {
           await tester.enterText(find.byType(TextField), 'pi');
           await tester.pumpAndSettle();
 
-          expect(find.text('pikachu'), findsOneWidget);
+          expect(find.text('Pikachu'), findsOneWidget);
 
           // Navigate down to highlight the first suggestion
           await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -445,7 +421,7 @@ void main() {
 
           // Submit the field via search action
           await tester.testTextInput.receiveAction(TextInputAction.search);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
           final detail = tester.widget<PokemonDetailPage>(
@@ -464,7 +440,7 @@ void main() {
 
           await tester.enterText(find.byType(TextField), 'pikachu');
           await tester.testTextInput.receiveAction(TextInputAction.search);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
 
@@ -472,7 +448,7 @@ void main() {
           final backButton = find.byType(BackButton);
           expect(backButton, findsOneWidget);
           await tester.tap(backButton);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(HomePage), findsOneWidget);
           final editableText = tester.widget<EditableText>(

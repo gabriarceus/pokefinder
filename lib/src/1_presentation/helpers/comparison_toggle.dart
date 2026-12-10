@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/2_application/bloc/comparison_cubit/comparison_cubit.dart';
@@ -13,6 +13,7 @@ void toggleComparison(BuildContext context, PokemonSummary summary) {
   final wasSelected = cubit.isSelected(summary.id);
   final nowSelected = cubit.toggleEntry(summary);
   final t = context.t();
+  final router = GoRouter.maybeOf(context);
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   if (nowSelected) {
     messenger.showSnackBar(
@@ -21,7 +22,7 @@ void toggleComparison(BuildContext context, PokemonSummary summary) {
         persist: false,
         action: SnackBarAction(
           label: t.compareView,
-          onPressed: () => context.push(AppRoutes.compare),
+          onPressed: () => router?.push(AppRoutes.compare),
         ),
       ),
     );

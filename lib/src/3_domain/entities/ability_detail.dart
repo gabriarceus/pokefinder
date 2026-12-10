@@ -19,22 +19,37 @@ class AbilityDetail extends Equatable {
   /// Returns the short effect or flavor text for [languageCode], with English fallback.
   String descriptionFor(String? languageCode) {
     final lang = languageCode ?? 'en';
-    if (shortEffects.containsKey(lang) && shortEffects[lang]!.isNotEmpty) {
-      return shortEffects[lang]!;
+    final shortEffect = shortEffects[lang];
+    if (shortEffect != null && shortEffect.isNotEmpty) {
+      return shortEffect;
     }
-    if (flavorTexts.containsKey(lang) && flavorTexts[lang]!.isNotEmpty) {
-      return flavorTexts[lang]!;
+    final flavorText = flavorTexts[lang];
+    if (flavorText != null && flavorText.isNotEmpty) {
+      return flavorText;
     }
-    return shortEffects['en'] ?? flavorTexts['en'] ?? '';
+    final englishShortEffect = shortEffects['en'];
+    if (englishShortEffect != null && englishShortEffect.isNotEmpty) {
+      return englishShortEffect;
+    }
+    final englishFlavorText = flavorTexts['en'];
+    if (englishFlavorText != null && englishFlavorText.isNotEmpty) {
+      return englishFlavorText;
+    }
+    return '';
   }
 
   /// Returns the detailed in-battle effect for [languageCode], with English fallback.
   String effectFor(String? languageCode) {
     final lang = languageCode ?? 'en';
-    if (effects.containsKey(lang) && effects[lang]!.isNotEmpty) {
-      return effects[lang]!;
+    final effect = effects[lang];
+    if (effect != null && effect.isNotEmpty) {
+      return effect;
     }
-    return effects['en'] ?? descriptionFor(lang);
+    final englishEffect = effects['en'];
+    if (englishEffect != null && englishEffect.isNotEmpty) {
+      return englishEffect;
+    }
+    return descriptionFor(lang);
   }
 
   @override

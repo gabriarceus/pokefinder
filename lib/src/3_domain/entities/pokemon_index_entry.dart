@@ -4,6 +4,7 @@ import 'package:pokefinder/src/3_domain/entities/pokemon_regional_group.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_summary.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
+import 'package:pokefinder/src/3_domain/helpers/pokemon_display_name_formatter.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokemon_form_classifier.dart';
 
 /// Represents a lightweight entry in the Pokémon index catalog.
@@ -20,7 +21,6 @@ class PokemonIndexEntry extends Equatable {
     this.regionalGroup,
     this.hasAlternateForms = false,
     this.availableFormCategories = const [],
-    this.customDisplayName,
     this.introductionGeneration,
     this.speciesGeneration,
   });
@@ -58,9 +58,6 @@ class PokemonIndexEntry extends Equatable {
   /// List of form categories available for this canonical species.
   final List<PokemonFormCategory> availableFormCategories;
 
-  /// Custom override for display title formatting.
-  final String? customDisplayName;
-
   /// Franchise generation when this form or species debuted.
   final int? introductionGeneration;
 
@@ -79,7 +76,7 @@ class PokemonIndexEntry extends Equatable {
 
   /// Formatted Pokédex number of the canonical parent species (e.g. "#0006").
   String get dexNumberDisplay =>
-      '#${effectiveParentSpeciesId.toString().padLeft(4, '0')}';
+      PokemonDisplayNameFormatter.formatDexNumber(effectiveParentSpeciesId);
 
   /// High-resolution official artwork URL derived from [id].
   String get officialArtworkUrl => PokeApiUrlHelper.officialArtworkUrl(id);
@@ -100,9 +97,6 @@ class PokemonIndexEntry extends Equatable {
     formCategory: formCategory,
     regionalGroup: regionalGroup,
   );
-
-  /// Formats the [id] with a leading '#' and minimum 3 digits (e.g. "#025").
-  String get formattedId => '#${id.toString().padLeft(3, '0')}';
 
   /// Resolves the Pokémon generation (1-9) based on canonical Pokédex ID ranges,
   /// or 0 for alternate forms outside standard generation bounds.
@@ -130,8 +124,7 @@ class PokemonIndexEntry extends Equatable {
 
   /// Returns localized display name for [languageCode].
   String getDisplayName({String languageCode = 'en'}) =>
-      customDisplayName ??
-      PokemonFormClassifier.formatDisplayName(
+      PokemonDisplayNameFormatter.formatDisplayName(
         name: name,
         parentSpeciesName: effectiveParentSpeciesName,
         category: formCategory,
@@ -140,65 +133,57 @@ class PokemonIndexEntry extends Equatable {
       );
 
   /// Label for form badge pill tag, if any.
-  String? get formBadgeText {
-    return switch (formCategory) {
-      PokemonFormCategory.mega =>
-        name.endsWith('-mega-x')
-            ? 'MEGA X'
-            : name.endsWith('-mega-y')
-            ? 'MEGA Y'
-            : 'MEGA',
-      PokemonFormCategory.primal => 'PRIMAL',
-      PokemonFormCategory.regional =>
-        regionalGroup?.name.toUpperCase() ?? 'REGIONAL',
-      PokemonFormCategory.gmax => 'G-MAX',
-      PokemonFormCategory.battleMode => _resolveBattleBadge(name),
-      PokemonFormCategory.cosmetic => 'SPECIAL',
-      PokemonFormCategory.canonical => null,
-    };
-  }
+  String? get formBadgeText => PokemonDisplayNameFormatter.formatFormBadge(
+    name: name,
+    category: formCategory,
+    regionalGroup: regionalGroup,
+    parentSpeciesName: parentSpeciesName,
+  );
 
-  static String _resolveBattleBadge(String name) {
-    final lastDash = name.lastIndexOf('-');
-    if (lastDash != -1 && lastDash < name.length - 1) {
-      return name.substring(lastDash + 1).toUpperCase();
-    }
-    return 'FORM';
-  }
+  static const _unset = Object();
 
   PokemonIndexEntry copyWith({
     int? id,
     String? name,
     String? detailUrl,
     List<PokemonType>? types,
-    String? customSpriteUrl,
-    int? parentSpeciesId,
-    String? parentSpeciesName,
+    Object? customSpriteUrl = _unset,
+    Object? parentSpeciesId = _unset,
+    Object? parentSpeciesName = _unset,
     PokemonFormCategory? formCategory,
-    PokemonRegionalGroup? regionalGroup,
+    Object? regionalGroup = _unset,
     bool? hasAlternateForms,
     List<PokemonFormCategory>? availableFormCategories,
-    String? customDisplayName,
-    int? introductionGeneration,
-    int? speciesGeneration,
+    Object? introductionGeneration = _unset,
+    Object? speciesGeneration = _unset,
   }) {
     return PokemonIndexEntry(
       id: id ?? this.id,
       name: name ?? this.name,
       detailUrl: detailUrl ?? this.detailUrl,
       types: types ?? this.types,
-      customSpriteUrl: customSpriteUrl ?? this.customSpriteUrl,
-      parentSpeciesId: parentSpeciesId ?? this.parentSpeciesId,
-      parentSpeciesName: parentSpeciesName ?? this.parentSpeciesName,
+      customSpriteUrl: identical(customSpriteUrl, _unset)
+          ? this.customSpriteUrl
+          : customSpriteUrl as String?,
+      parentSpeciesId: identical(parentSpeciesId, _unset)
+          ? this.parentSpeciesId
+          : parentSpeciesId as int?,
+      parentSpeciesName: identical(parentSpeciesName, _unset)
+          ? this.parentSpeciesName
+          : parentSpeciesName as String?,
       formCategory: formCategory ?? this.formCategory,
-      regionalGroup: regionalGroup ?? this.regionalGroup,
+      regionalGroup: identical(regionalGroup, _unset)
+          ? this.regionalGroup
+          : regionalGroup as PokemonRegionalGroup?,
       hasAlternateForms: hasAlternateForms ?? this.hasAlternateForms,
       availableFormCategories:
           availableFormCategories ?? this.availableFormCategories,
-      customDisplayName: customDisplayName ?? this.customDisplayName,
-      introductionGeneration:
-          introductionGeneration ?? this.introductionGeneration,
-      speciesGeneration: speciesGeneration ?? this.speciesGeneration,
+      introductionGeneration: identical(introductionGeneration, _unset)
+          ? this.introductionGeneration
+          : introductionGeneration as int?,
+      speciesGeneration: identical(speciesGeneration, _unset)
+          ? this.speciesGeneration
+          : speciesGeneration as int?,
     );
   }
 
@@ -209,14 +194,13 @@ class PokemonIndexEntry extends Equatable {
     detailUrl,
     types,
     customSpriteUrl,
-    effectiveParentSpeciesId,
-    effectiveParentSpeciesName,
+    parentSpeciesId,
+    parentSpeciesName,
     formCategory,
     regionalGroup,
     hasAlternateForms,
     availableFormCategories,
-    customDisplayName,
-    effectiveIntroductionGeneration,
-    effectiveSpeciesGeneration,
+    introductionGeneration,
+    speciesGeneration,
   ];
 }

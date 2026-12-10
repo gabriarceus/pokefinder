@@ -29,8 +29,8 @@ agent session. Existing sessions may still hold earlier instructions.
    this README does not repeat the skill catalogue.
 3. Keep current project decisions and behavior in the skill. Put change history in
    `CHANGELOG.md`; do not require agents to read closed reviews.
-4. Run the sync script. It warns when the frontmatter name does not match the filename;
-   resolve any warning before considering the sync complete.
+4. Run the sync script. It fails when the frontmatter name does not match the filename;
+   fix any error before considering the sync complete.
 5. Check referenced paths and symbols, and compare every generated output with its source
    (root context files add a generated-file header). Check for references to removed names.
 

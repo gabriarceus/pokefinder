@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_chip.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/bloc/pokedex_bloc/pokedex_bloc.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -17,9 +17,7 @@ class PokedexFilterBottomSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      showDragHandle: true,
       builder: (_) => BlocProvider.value(
         value: context.read<PokedexBloc>(),
         child: const PokedexFilterBottomSheet(),
@@ -27,30 +25,9 @@ class PokedexFilterBottomSheet extends StatelessWidget {
     );
   }
 
-  static const List<PokemonType> _standardTypes = [
-    PokemonType.normal,
-    PokemonType.fire,
-    PokemonType.water,
-    PokemonType.grass,
-    PokemonType.electric,
-    PokemonType.ice,
-    PokemonType.fighting,
-    PokemonType.poison,
-    PokemonType.ground,
-    PokemonType.flying,
-    PokemonType.psychic,
-    PokemonType.bug,
-    PokemonType.rock,
-    PokemonType.ghost,
-    PokemonType.dragon,
-    PokemonType.dark,
-    PokemonType.steel,
-    PokemonType.fairy,
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final theme = Theme.of(context);
     final bloc = context.read<PokedexBloc>();
 
@@ -79,17 +56,6 @@ class PokedexFilterBottomSheet extends StatelessWidget {
 
             return Column(
               children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 8, bottom: 4),
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -153,11 +119,15 @@ class PokedexFilterBottomSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       SectionTitle(t.types),
+                      if (state.loadingTypes.isNotEmpty) ...[
+                        const LinearProgressIndicator(),
+                        const SizedBox(height: 8),
+                      ],
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final type in _standardTypes)
+                          for (final type in TypeMatchupChart.battleTypes)
                             TypeChip(
                               type: type,
                               selected: filters.selectedTypes.contains(type),

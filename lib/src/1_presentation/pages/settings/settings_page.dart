@@ -1,13 +1,14 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/dialogs/confirmation_dialog.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/2_application/bloc/language_cubit/language_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/preferences_cubit/preferences_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/recent_history_cubit/recent_history_cubit.dart';
-import 'package:pokefinder/src/2_application/bloc/language_cubit/language_cubit.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 /// Screen displaying user preferences for theme, language, units, audio, and cache.
@@ -33,7 +34,13 @@ class _SettingsPageState extends State<SettingsPage> {
     BuildContext context,
     AppLocalizations t,
   ) async {
-    final confirmed = await showClearCacheConfirmationDialog(context);
+    final confirmed = await showConfirmationDialog(
+      context: context,
+      title: t.clearCache,
+      content: t.clearCacheConfirmation,
+      confirmLabel: t.clear,
+      cancelLabel: t.cancel,
+    );
 
     if (confirmed == true && context.mounted) {
       final cleared = await context.read<PreferencesCubit>().clearCache();
@@ -68,7 +75,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final theme = Theme.of(context);
 
     final prefState = context.watch<PreferencesCubit>().state;
@@ -118,6 +125,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Measurement Units
           Padding(
@@ -147,6 +155,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Language
           Padding(
@@ -176,6 +185,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Audio
           Padding(
@@ -194,8 +204,6 @@ class _SettingsPageState extends State<SettingsPage> {
             title: Text(t.cryVolume),
             subtitle: Slider(
               value: prefState.cryVolume,
-              min: 0.0,
-              max: 1.0,
               divisions: 10,
               label: '${(prefState.cryVolume * 100).round()}%',
               onChanged: (val) {
@@ -204,6 +212,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: History
           Padding(
@@ -227,6 +236,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => _showClearHistoryDialog(context, t),
           ),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: Storage & Cache
           Padding(
@@ -243,6 +253,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const Divider(height: 1),
+          const SizedBox(height: 16),
 
           // Section: About & Attribution
           Padding(

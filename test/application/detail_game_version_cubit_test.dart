@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_cubit.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
+
 import '../fixtures/pokemon_fixture.dart';
 
 void main() {
@@ -21,35 +22,35 @@ void main() {
       expect(cubit.state.availableVersions, isEmpty);
     });
 
-    test(
-      'initialize extracts unique game versions from pokemon moves, encounters, and items',
-      () {
-        final pokemon = buildPokemon(
-          moves: [
-            const PokemonMove(
-              name: 'vine-whip',
-              levelLearnedAt: 7,
-              learnMethod: 'level-up',
-              versionGroup: 'red-blue',
-            ),
-          ],
-        );
-
-        final encounters = [
-          const PokemonEncounter(
-            rawLocationAreaName: 'kanto-route-1',
-            versions: ['red', 'blue', 'yellow'],
+    test('initialize extracts unique game versions from moves, encounters, and items', () {
+      final pokemon = buildPokemon(
+        moves: [
+          const PokemonMove(
+            name: 'vine-whip',
+            levelLearnedAt: 7,
+            learnMethod: 'level-up',
+            versionGroup: 'red-blue',
           ),
-        ];
+        ],
+        heldItems: const [
+          PokemonHeldItem(name: 'light-ball', rarity: 5, version: 'gold'),
+        ],
+      );
 
-        cubit.initialize(pokemon, encounters: encounters);
+      final encounters = [
+        const PokemonEncounter(
+          rawLocationAreaName: 'kanto-route-1',
+          versions: ['red', 'blue', 'yellow'],
+        ),
+      ];
 
-        expect(
-          cubit.state.availableVersions,
-          containsAll(['red', 'blue', 'yellow']),
-        );
-      },
-    );
+      cubit.initialize(pokemon, encounters: encounters);
+
+      expect(
+        cubit.state.availableVersions,
+        containsAll(['red', 'blue', 'yellow', 'gold']),
+      );
+    });
 
     test('selectVersion updates selectedVersion state', () {
       cubit.selectVersion('red');

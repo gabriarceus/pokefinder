@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
@@ -8,6 +8,7 @@ import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
 import 'package:pokefinder/src/1_presentation/widgets/failure_retry_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_cubit.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
@@ -31,34 +32,37 @@ class DetailItemsGamesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedVersion = context.select<DetailGameVersionCubit, String>(
-      (cubit) => cubit.state.selectedVersion,
-    );
-
     return DetailTabScrollView(
       storageKey: 'detail_items_games',
       slivers: [
         SliverList.list(
-          children: [
-            DetailGameVersionSelector(
-              typeColor: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            _EncountersSection(
-              encounters: encounters,
-              isLoadingEncounters: isLoadingEncounters,
-              encountersFailure: encountersFailure,
-              selectedVersion: selectedVersion,
-            ),
-            const SizedBox(height: 24),
-            _HeldItemsSection(
-              pokemon: pokemon,
-              selectedVersion: selectedVersion,
-            ),
-            const SizedBox(height: 24),
-            _GameIndicesSection(pokemon: pokemon),
-          ],
+          children: const [DetailGameVersionSelector(), SizedBox(height: 16)],
         ),
+        // Only the version-dependent sections rebuild when the selection
+        // changes; the game version badges stay untouched.
+        BlocBuilder<DetailGameVersionCubit, DetailGameVersionState>(
+          buildWhen: (previous, current) =>
+              previous.selectedVersion != current.selectedVersion,
+          builder: (context, state) => SliverMainAxisGroup(
+            slivers: [
+              _EncountersSection(
+                encounters: encounters,
+                isLoadingEncounters: isLoadingEncounters,
+                encountersFailure: encountersFailure,
+                selectedVersion: state.selectedVersion,
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: _HeldItemsSection(
+                  pokemon: pokemon,
+                  selectedVersion: state.selectedVersion,
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            ],
+          ),
+        ),
+        SliverToBoxAdapter(child: _GameIndicesSection(pokemon: pokemon)),
       ],
     );
   }
@@ -100,35 +104,43 @@ class _EncountersSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(context.t().locationAreaEncounters),
-        _buildBody(context),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: SectionTitle(context.t().locationAreaEncounters),
+        ),
+        ..._buildBodySlivers(context),
       ],
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  List<Widget> _buildBodySlivers(BuildContext context) {
     final t = context.t();
-    final theme = Theme.of(context);
     if (isLoadingEncounters) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(16.0),
-          child: CircularProgressIndicator(),
+      return const [
+        SliverToBoxAdapter(
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(16.0),
+              child: CircularProgressIndicator(),
+            ),
+          ),
         ),
-      );
+      ];
     }
 
     final failure = encountersFailure;
     if (failure != null) {
-      return FailureRetryCard(
-        message: failure.localizedMessage(context),
-        onRetry: () => context.read<PokemonDetailBloc>().add(
-          RetryPokemonEncountersEvent(),
+      return [
+        SliverToBoxAdapter(
+          child: FailureRetryCard(
+            message: failure.localizedMessage(context),
+            onRetry: () => context.read<PokemonDetailBloc>().add(
+              const RetryPokemonEncountersEvent(),
+            ),
+          ),
         ),
-      );
+      ];
     }
 
     final isAllVersions = selectedVersion == DetailGameVersionState.allVersions;
@@ -139,55 +151,69 @@ class _EncountersSection extends StatelessWidget {
               .toList();
 
     if (displayedEncounters == null || displayedEncounters.isEmpty) {
-      return _EmptySectionText(
-        !isAllVersions && (encounters?.isNotEmpty ?? false)
-            ? t.encountersUnavailableForVersion
-            : t.encountersEmpty,
-      );
+      return [
+        SliverToBoxAdapter(
+          child: _EmptySectionText(
+            !isAllVersions && (encounters?.isNotEmpty ?? false)
+                ? t.encountersUnavailableForVersion
+                : t.encountersEmpty,
+          ),
+        ),
+      ];
     }
 
+    return [
+      SliverList.builder(
+        itemCount: displayedEncounters.length,
+        itemBuilder: (context, index) =>
+            _EncounterCard(encounter: displayedEncounters[index]),
+      ),
+    ];
+  }
+}
+
+class _EncounterCard extends StatelessWidget {
+  const _EncounterCard({required this.encounter});
+
+  final PokemonEncounter encounter;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    return Column(
-      children: [
-        for (final encounter in displayedEncounters)
-          SurfaceCard(
-            borderRadius: 12,
-            margin: const EdgeInsets.only(bottom: 4),
-            child: ListTile(
-              leading: const Icon(Icons.location_on_outlined),
-              title: Text(
-                context.translateLocation(encounter.rawLocationAreaName),
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+    return SurfaceCard(
+      borderRadius: 12,
+      margin: const EdgeInsets.only(bottom: 4),
+      child: ListTile(
+        leading: const Icon(Icons.location_on_outlined),
+        title: Text(
+          context.translateLocation(encounter.rawLocationAreaName),
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        subtitle: Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final version in encounter.versions)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  context.translateGameVersion(version),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: primary,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              subtitle: Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: [
-                  for (final version in encounter.versions)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        context.translateGameVersion(version),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -259,18 +285,25 @@ class _GameIndicesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(context.t().gameIndices),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final game in pokemon.gameIndices)
-              _GameBadge(label: context.translateGameVersion(game), game: game),
-          ],
-        ),
+        SectionTitle(t.gameIndices),
+        if (pokemon.gameIndices.isEmpty)
+          _EmptySectionText(t.noData)
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final game in pokemon.gameIndices)
+                _GameBadge(
+                  label: context.translateGameVersion(game),
+                  game: game,
+                ),
+            ],
+          ),
       ],
     );
   }

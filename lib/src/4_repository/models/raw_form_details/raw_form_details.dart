@@ -1,5 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:pokefinder/src/4_repository/models/raw_pokemon/attributes/types/type_container.dart';
+import 'package:pokefinder/src/4_repository/models/raw_pokemon/raw_pokemon_attributes.dart';
 
 part 'raw_form_details.g.dart';
 
@@ -10,29 +10,12 @@ class RawFormDetails {
     required this.id,
     required this.name,
     required this.types,
-    required this.sprites,
   });
 
   final int id;
   final String name;
   final List<TypeContainer> types;
-  final RawFormSprites sprites;
 
   factory RawFormDetails.fromJson(Map<String, dynamic> json) =>
       _$RawFormDetailsFromJson(json);
-}
-
-/// Sprite URLs for a Pokémon form.
-@JsonSerializable(createToJson: false)
-class RawFormSprites {
-  const RawFormSprites({this.frontDefault, this.frontShiny});
-
-  @JsonKey(name: 'front_default')
-  final String? frontDefault;
-
-  @JsonKey(name: 'front_shiny')
-  final String? frontShiny;
-
-  factory RawFormSprites.fromJson(Map<String, dynamic> json) =>
-      _$RawFormSpritesFromJson(json);
 }

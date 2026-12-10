@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -137,7 +138,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get defaultForm => 'Forma Default';
+  String get defaultForm => 'Forma predefinita';
 
   @override
   String get yes => 'Sì';
@@ -183,11 +184,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String moveBadgeLevel({required int level}) {
-    return 'Lvl $level';
+    return 'Liv. $level';
   }
 
   @override
-  String get moveBadgeTutor => 'Tutor';
+  String get moveBadgeTutor => 'Esperto';
 
   @override
   String get moveDetailPower => 'Potenza';
@@ -223,9 +224,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get heldItemsEmpty => 'Nessuno strumento selvatico';
 
   @override
-  String get rarity => 'Rarità';
-
-  @override
   String get locationAreaEncounters => 'Aree d\'incontro';
 
   @override
@@ -235,7 +233,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get spriteToggleShiny => 'Mostra Shiny';
 
   @override
-  String get spriteTitle => 'Galleria delle sprite';
+  String get spriteTitle => 'Galleria degli sprite';
 
   @override
   String get galleryArtworkDefault => 'Artwork ufficiale';
@@ -491,7 +489,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get gameTheCrownTundra => 'Le terre innevate della corona';
 
   @override
-  String get gameLegendsArceus => 'Leggende: Arceus';
+  String get gameLegendsArceus => 'Leggende Pokémon: Arceus';
 
   @override
   String get gameScarlet => 'Scarlatto';
@@ -639,9 +637,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get editSearchButton => 'Modifica ricerca';
 
   @override
-  String get defaultFormRollback => 'Ripristina forma predefinita';
-
-  @override
   String get errorSuggestions => 'Impossibile caricare i suggerimenti.';
 
   @override
@@ -750,7 +745,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get formBadgeMegaIndicator => '⚡ Mega';
 
   @override
-  String get formBadgeRegionalIndicator => '🌍 Forme regionali';
+  String get formBadgeRegionalIndicator => '🌍 Regionale';
 
   @override
   String get formBadgeGmaxIndicator => '💥 Gigamax';
@@ -859,9 +854,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get clear => 'Svuota';
 
   @override
-  String get genus => 'Categoria';
-
-  @override
   String get captureRate => 'Tasso di cattura';
 
   @override
@@ -928,12 +920,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get evolutionTriggerHappiness => 'Amicizia alta';
 
   @override
-  String get evolutionTriggerHappinessDay => 'Amicizia (Giorno)';
-
-  @override
-  String get evolutionTriggerHappinessNight => 'Amicizia (Notte)';
-
-  @override
   String evolutionTriggerLocation({required String location}) {
     return 'Sali di livello a $location';
   }
@@ -944,10 +930,12 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get evolutionTriggerOther => 'Condizione speciale';
+  String evolutionTriggerMoveType({required String type}) {
+    return 'Conosce una mossa di tipo $type';
+  }
 
   @override
-  String get abilityDetail => 'Info Abilità';
+  String get evolutionTriggerOther => 'Condizione speciale';
 
   @override
   String get abilityEffect => 'Effetto in Battaglia';
@@ -974,65 +962,19 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessuna mossa trovata per questa versione.';
 
   @override
-  String evolutionTriggerLevelUpsideDown({required int level}) {
-    return 'Liv. $level (Sottosopra)';
-  }
+  String get evolutionTriggerDay => 'Giorno';
 
   @override
-  String evolutionTriggerLevelRain({required int level}) {
-    return 'Liv. $level (Con pioggia)';
-  }
+  String get evolutionTriggerNight => 'Notte';
 
   @override
-  String evolutionTriggerLevelAtkGtDef({required int level}) {
-    return 'Liv. $level (Att > Dif)';
-  }
+  String get evolutionTriggerAtkGtDef => 'Att > Dif';
 
   @override
-  String evolutionTriggerLevelDefGtAtk({required int level}) {
-    return 'Liv. $level (Dif > Att)';
-  }
+  String get evolutionTriggerDefGtAtk => 'Dif > Att';
 
   @override
-  String evolutionTriggerLevelAtkEqDef({required int level}) {
-    return 'Liv. $level (Att = Dif)';
-  }
-
-  @override
-  String evolutionTriggerLevelDay({required int level}) {
-    return 'Liv. $level (Giorno)';
-  }
-
-  @override
-  String evolutionTriggerLevelNight({required int level}) {
-    return 'Liv. $level (Notte)';
-  }
-
-  @override
-  String evolutionTriggerLevelParty({
-    required int level,
-    required String species,
-  }) {
-    return 'Liv. $level (con $species)';
-  }
-
-  @override
-  String evolutionTriggerLevelPartyType({
-    required int level,
-    required String type,
-  }) {
-    return 'Liv. $level (tipo $type in squadra)';
-  }
-
-  @override
-  String evolutionTriggerLevelGenderFemale({required int level}) {
-    return 'Liv. $level (Femmina)';
-  }
-
-  @override
-  String evolutionTriggerLevelGenderMale({required int level}) {
-    return 'Liv. $level (Maschio)';
-  }
+  String get evolutionTriggerAtkEqDef => 'Att = Dif';
 
   @override
   String evolutionTriggerTradeSpecies({required String species}) {
@@ -1043,7 +985,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get evolutionTriggerShed => 'Spazio libero e Poké Ball';
 
   @override
-  String get evolutionTriggerTurnUpsideDown => 'Gira la console sottosopra';
+  String get evolutionTriggerTurnUpsideDown => 'Sottosopra';
 
   @override
   String get evolutionTriggerRain => 'Con pioggia';
@@ -1063,38 +1005,8 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String evolutionTriggerItemGenderMale({required String item}) {
-    return 'Usa $item (Maschio)';
-  }
-
-  @override
-  String evolutionTriggerItemGenderFemale({required String item}) {
-    return 'Usa $item (Femmina)';
-  }
-
-  @override
-  String evolutionTriggerItemDay({required String item}) {
-    return 'Usa $item (Giorno)';
-  }
-
-  @override
-  String evolutionTriggerItemNight({required String item}) {
-    return 'Usa $item (Notte)';
-  }
-
-  @override
   String evolutionTriggerHeldItem({required String item}) {
     return 'Tiene $item';
-  }
-
-  @override
-  String evolutionTriggerHeldItemDay({required String item}) {
-    return 'Tiene $item (Giorno)';
-  }
-
-  @override
-  String evolutionTriggerHeldItemNight({required String item}) {
-    return 'Tiene $item (Notte)';
   }
 
   @override
@@ -1254,7 +1166,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get teamNameLabel => 'Nome squadra';
 
   @override
-  String get teamNameHint => 'Es. Partenza Kanto';
+  String get teamNameHint => 'Es. Starter di Kanto';
 
   @override
   String get teamNameEmpty => 'Inserisci un nome';

@@ -111,19 +111,26 @@ void main() {
       expect(variants.first.url, isNot(variants[2].url));
     });
 
-    test('frontDefault falls back to primary sprite when missing', () {
-      final pokemon = buildPokemon(sprite: 'primary.png');
+    test('frontDefault uses the sprite field and never the primary sprite', () {
+      final pokemon = buildPokemon(
+        sprite: 'primary.png',
+        sprites: const PokemonSprites(artworkDefault: 'art.png'),
+      );
 
       final variants = SpriteGalleryHelper.buildAllVariants(pokemon);
       final byKind = {for (final v in variants) v.kind: v.url};
 
-      expect(byKind[SpriteVariantKind.frontDefault], 'primary.png');
+      expect(byKind[SpriteVariantKind.frontDefault], isNull);
+      expect(byKind[SpriteVariantKind.artworkDefault], 'art.png');
     });
 
     test('partial payload keeps null urls for missing optionals', () {
       final pokemon = buildPokemon(
         sprite: 'front.png',
-        sprites: const PokemonSprites(artworkDefault: 'art.png'),
+        sprites: const PokemonSprites(
+          artworkDefault: 'art.png',
+          frontDefault: 'front.png',
+        ),
       );
 
       final variants = SpriteGalleryHelper.buildAllVariants(pokemon);
@@ -136,18 +143,12 @@ void main() {
     });
 
     test('empty payload yields all-null urls without throwing', () {
-      final pokemon = buildPokemon(sprite: '');
+      final pokemon = buildPokemon(sprite: 'primary.png');
 
       final variants = SpriteGalleryHelper.buildAllVariants(pokemon);
 
       expect(variants, hasLength(14));
-      // frontDefault mirrors Pokemon.sprite which may be empty; optionals null.
-      expect(
-        variants
-            .where((v) => v.kind != SpriteVariantKind.frontDefault)
-            .every((v) => v.url == null || v.url!.isEmpty),
-        isTrue,
-      );
+      expect(variants.every((v) => v.url == null), isTrue);
       expect(SpriteGalleryHelper.buildAvailableVariants(pokemon), isEmpty);
     });
   });
@@ -155,8 +156,9 @@ void main() {
   group('SpriteGalleryHelper.buildAvailableVariants', () {
     test('returns only non-empty urls in display order', () {
       final pokemon = buildPokemon(
-        sprite: 'front.png',
+        sprite: 'primary.png',
         sprites: const PokemonSprites(
+          frontDefault: 'front.png',
           frontShiny: 'shiny.png',
           artworkDefault: 'art.png',
           homeDefault: 'home.png',
@@ -191,13 +193,27 @@ void main() {
           reason: '$kind',
         );
       }
-      expect(
-        const SpriteVariant(
-          kind: SpriteVariantKind.frontDefault,
-          url: 'u',
-        ).isShiny,
-        isFalse,
-      );
+    });
+
+    test('every non-shiny variant reports false', () {
+      final nonShiny = SpriteVariantKind.values.toSet()
+        ..removeAll([
+          SpriteVariantKind.artworkShiny,
+          SpriteVariantKind.frontShiny,
+          SpriteVariantKind.backShiny,
+          SpriteVariantKind.frontShinyFemale,
+          SpriteVariantKind.backShinyFemale,
+          SpriteVariantKind.homeShiny,
+          SpriteVariantKind.homeShinyFemale,
+        ]);
+
+      for (final kind in nonShiny) {
+        expect(
+          SpriteVariant(kind: kind, url: 'u').isShiny,
+          isFalse,
+          reason: '$kind',
+        );
+      }
     });
   });
 }

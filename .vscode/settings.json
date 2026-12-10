@@ -9,9 +9,7 @@
   },
   "cSpell.language": "en,it-IT",
   "cSpell.words": [
-    "pokefinder",
-    "usecase",
-    "usecases"
+    "pokefinder"
   ],
   "[dart]": {
     "editor.formatOnSave": true,
@@ -24,3 +22,4 @@
     }
   }
 }
+

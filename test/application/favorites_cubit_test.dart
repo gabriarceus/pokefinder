@@ -5,6 +5,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockEnLogger extends Mock implements EnLogger {}
@@ -44,38 +45,36 @@ void main() {
   }
 
   group('FavoritesCubit', () {
-    test(
-      'toggleFavorite adds item when not favorite, then removes when toggled again',
-      () {
-        final cubit = buildCubit();
-
-        expect(cubit.isFavorite(25), isFalse);
-
-        cubit.toggleFavorite(
-          _summary(
-            25,
-            'pikachu',
-            spriteUrl: 'https://example.com/25.png',
-            types: const [PokemonType.electric],
-          ),
-        );
-
-        expect(cubit.isFavorite(25), isTrue);
-        expect(cubit.state.favorites.length, equals(1));
-        expect(cubit.state.favorites.first.pokemon.name, equals('pikachu'));
-
-        cubit.toggleFavorite(
-          _summary(25, 'pikachu', spriteUrl: 'https://example.com/25.png'),
-        );
-
-        expect(cubit.isFavorite(25), isFalse);
-        expect(cubit.state.favorites, isEmpty);
-      },
-    );
-
-    test('toggleFavorite replaces the stored summary for an existing id', () {
+    test('toggleFavorite adds item when not favorite, then removes when toggled again', () {
       final cubit = buildCubit();
-      cubit.addFavorite(_summary(25, 'pikachu', types: const []));
+
+      expect(cubit.isFavorite(25), isFalse);
+
+      cubit.toggleFavorite(
+        _summary(
+          25,
+          'pikachu',
+          spriteUrl: 'https://example.com/25.png',
+          types: const [PokemonType.electric],
+        ),
+      );
+
+      expect(cubit.isFavorite(25), isTrue);
+      expect(cubit.state.favorites.length, equals(1));
+      expect(cubit.state.favorites.first.pokemon.name, equals('pikachu'));
+
+      cubit.toggleFavorite(
+        _summary(25, 'pikachu', spriteUrl: 'https://example.com/25.png'),
+      );
+
+      expect(cubit.isFavorite(25), isFalse);
+      expect(cubit.state.favorites, isEmpty);
+    });
+
+    test('toggleFavorite adds a favorite and addFavorite replaces it', () {
+      final cubit = buildCubit();
+      cubit.toggleFavorite(_summary(25, 'pikachu'));
+      expect(cubit.isFavorite(25), isTrue);
 
       // A shiny form of the same species is the same favorite, not a duplicate.
       cubit.addFavorite(
@@ -111,7 +110,7 @@ void main() {
       late _MutableClock clock;
 
       setUp(() {
-        final t1 = DateTime.utc(2026, 1, 1);
+        final t1 = DateTime.utc(2026);
         final t2 = DateTime.utc(2026, 1, 2);
         final t3 = DateTime.utc(2026, 1, 3);
 
@@ -216,6 +215,33 @@ void main() {
       });
 
       expect(state.favorites.map((f) => f.pokemon.name), ['pikachu']);
+    });
+
+    test('wrong-typed fields fall back without throwing or losing records', () {
+      final cubit = buildCubit();
+
+      final state = cubit.fromJson({
+        'favorites': [
+          {
+            'id': 25,
+            'name': 'pikachu',
+            'spriteUrl': '',
+            'types': ['electric'],
+            'addedAt': 123,
+          },
+        ],
+        'sortOrder': 'idAscending',
+      });
+
+      expect(state.favorites.map((f) => f.pokemon.name), ['pikachu']);
+      expect(
+        state.favorites.single.addedAt,
+        DateTime.fromMillisecondsSinceEpoch(0),
+      );
+      expect(state.sortOrder, FavoriteSortOrder.idAscending);
+
+      final nonList = cubit.fromJson({'favorites': 'not-a-list'});
+      expect(nonList.favorites, isEmpty);
     });
   });
 }

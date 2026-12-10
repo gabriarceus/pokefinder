@@ -3,7 +3,7 @@ import 'package:pokefinder/src/3_domain/domain.dart';
 
 void main() {
   group('FavoritePokemon entity', () {
-    final now = DateTime.utc(2026, 9, 13, 12, 0, 0);
+    final now = DateTime.utc(2026, 9, 13, 12);
 
     test('serializes to JSON and deserializes back faithfully', () {
       final original = FavoritePokemon(
@@ -37,10 +37,20 @@ void main() {
       expect(restored.pokemon.types, isEmpty);
       expect(restored.addedAt, equals(DateTime.fromMillisecondsSinceEpoch(0)));
     });
+
+    test('ignores a non-string addedAt instead of throwing', () {
+      final restored = FavoritePokemon.fromJson({
+        'id': 7,
+        'name': 'squirtle',
+        'addedAt': 123,
+      });
+
+      expect(restored.addedAt, equals(DateTime.fromMillisecondsSinceEpoch(0)));
+    });
   });
 
   group('RecentPokemon entity', () {
-    final now = DateTime.utc(2026, 9, 13, 12, 0, 0);
+    final now = DateTime.utc(2026, 9, 13, 12);
 
     test('serializes to JSON and deserializes back faithfully', () {
       final original = RecentPokemon(
@@ -61,10 +71,20 @@ void main() {
       expect(restored.pokemon.name, equals('charmander'));
       expect(restored.viewedAt, equals(now));
     });
+
+    test('ignores a non-string viewedAt instead of throwing', () {
+      final restored = RecentPokemon.fromJson({
+        'id': 4,
+        'name': 'charmander',
+        'viewedAt': 123,
+      });
+
+      expect(restored.viewedAt, equals(DateTime.fromMillisecondsSinceEpoch(0)));
+    });
   });
 
   group('PokemonSummary form identity', () {
-    final now = DateTime.utc(2026, 9, 13, 12, 0, 0);
+    final now = DateTime.utc(2026, 9, 13, 12);
 
     test('round-trips the form lineage through JSON', () {
       const original = PokemonSummary(
@@ -112,7 +132,7 @@ void main() {
 
       expect(entry.id, 10103);
       expect(entry.effectiveParentSpeciesId, 37);
-      expect(entry.getDisplayName(languageCode: 'en'), 'Alolan Vulpix');
+      expect(entry.getDisplayName(), 'Alolan Vulpix');
       expect(entry.getDisplayName(languageCode: 'it'), 'Vulpix di Alola');
       expect(entry.formBadgeText, 'ALOLA');
       // A round trip must not degrade the artwork back to the pixel sprite.
@@ -120,12 +140,8 @@ void main() {
     });
 
     test('distinguishes a form from its base species by id', () {
-      final base = const PokemonSummary(
-        id: 6,
-        name: 'charizard',
-        spriteUrl: '',
-      );
-      final megaX = const PokemonSummary(
+      const base = PokemonSummary(id: 6, name: 'charizard', spriteUrl: '');
+      const megaX = PokemonSummary(
         id: 10034,
         name: 'charizard-mega-x',
         spriteUrl: '',
@@ -136,6 +152,44 @@ void main() {
         FavoritePokemon(pokemon: base, addedAt: now),
         isNot(equals(FavoritePokemon(pokemon: megaX, addedAt: now))),
       );
+    });
+
+    test('drops a non-positive parent id and blank parent name', () {
+      final zeroId = PokemonSummary.fromJson({
+        'id': 10034,
+        'name': 'charizard-mega-x',
+        'parentSpeciesId': 0,
+        'parentSpeciesName': '  ',
+      });
+      expect(zeroId.parentSpeciesId, isNull);
+      expect(zeroId.parentSpeciesName, isNull);
+
+      final negativeId = PokemonSummary.fromJson({
+        'id': 10034,
+        'name': 'charizard-mega-x',
+        'parentSpeciesId': -6,
+        'parentSpeciesName': 'charizard',
+      });
+      expect(negativeId.parentSpeciesId, isNull);
+      expect(negativeId.parentSpeciesName, 'charizard');
+    });
+
+    test('drops wrong-typed nested fields without throwing', () {
+      final summary = PokemonSummary.fromJson({
+        'id': 25,
+        'name': 'pikachu',
+        'spriteUrl': 5,
+        'types': 'electric',
+        'parentSpeciesId': '25',
+        'formCategory': 7,
+        'regionalGroup': 9,
+      });
+
+      expect(summary.spriteUrl, isEmpty);
+      expect(summary.types, isEmpty);
+      expect(summary.parentSpeciesId, isNull);
+      expect(summary.formCategory, PokemonFormCategory.canonical);
+      expect(summary.regionalGroup, isNull);
     });
   });
 }

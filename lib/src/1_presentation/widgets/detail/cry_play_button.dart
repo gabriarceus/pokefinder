@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/surface_card.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/bloc/preferences_cubit/preferences_cubit.dart';
 import 'package:pokefinder/src/3_domain/services/cry_audio_controller.dart';
 
@@ -45,6 +45,7 @@ class CryPlayButton extends StatelessWidget {
           snapshot.data ?? const CryPlaybackState(),
           cryUrl,
         );
+        final isDisabled = cryUrl.isEmpty || mode == CryButtonMode.loading;
 
         final tooltipMessage = switch (mode) {
           CryButtonMode.loading => t.cryLoadingTooltip,
@@ -65,11 +66,19 @@ class CryPlayButton extends StatelessWidget {
           CryButtonMode.unavailable => '$label: ${t.cryUnavailableTooltip}',
         };
 
+        Future<void> onTapCry() async {
+          final volume = context.read<PreferencesCubit>().state.cryVolume;
+          await controller.setVolume(volume);
+          if (!context.mounted) return;
+          await controller.toggle(cryUrl);
+        }
+
         return Semantics(
           button: true,
-          enabled: mode != CryButtonMode.loading,
+          enabled: !isDisabled,
           excludeSemantics: true,
           label: semanticLabel,
+          onTap: isDisabled ? null : onTapCry,
           child: Tooltip(
             message: tooltipMessage,
             child: ConstrainedBox(
@@ -77,21 +86,10 @@ class CryPlayButton extends StatelessWidget {
               child: SurfaceCard(
                 borderRadius: 24,
                 margin: EdgeInsets.zero,
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.12),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.12),
                 child: InkWell(
-                  onTap: mode == CryButtonMode.loading
-                      ? null
-                      : () async {
-                          final volume = context
-                              .read<PreferencesCubit>()
-                              .state
-                              .cryVolume;
-                          await controller.setVolume(volume);
-                          if (!context.mounted) return;
-                          await controller.toggle(cryUrl);
-                        },
+                  onTap: isDisabled ? null : onTapCry,
                   borderRadius: BorderRadius.circular(24),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(

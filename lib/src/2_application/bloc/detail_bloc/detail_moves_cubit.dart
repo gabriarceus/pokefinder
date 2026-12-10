@@ -2,10 +2,12 @@ import 'package:bloc/bloc.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_state.dart';
-import 'package:pokefinder/src/2_application/helpers/move_name_resolver.dart';
 import 'package:pokefinder/src/3_domain/entities/learn_method.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/helpers/game_version_mappings.dart';
+
+/// Resolves the localized display name of a move from its PokeAPI slug.
+typedef MoveNameResolver = String Function(String slug);
 
 /// Holds the current search, filter, and move list state for the moves tab.
 class DetailMovesState extends Equatable {
@@ -35,17 +37,21 @@ class DetailMovesState extends Equatable {
     availableMethods,
   ];
 
+  static const _unset = Object();
+
   DetailMovesState copyWith({
     String? searchQuery,
     String? selectedMethod,
-    String? selectedVersionGroup,
+    Object? selectedVersionGroup = _unset,
     List<PokemonMove>? filteredMoves,
     List<String>? availableMethods,
   }) {
     return DetailMovesState(
       searchQuery: searchQuery ?? this.searchQuery,
       selectedMethod: selectedMethod ?? this.selectedMethod,
-      selectedVersionGroup: selectedVersionGroup ?? this.selectedVersionGroup,
+      selectedVersionGroup: identical(selectedVersionGroup, _unset)
+          ? this.selectedVersionGroup
+          : selectedVersionGroup as String?,
       filteredMoves: filteredMoves ?? this.filteredMoves,
       availableMethods: availableMethods ?? this.availableMethods,
     );
@@ -57,14 +63,11 @@ class DetailMovesState extends Equatable {
 class DetailMovesCubit extends Cubit<DetailMovesState> {
   /// Starts on the version group of [gameVersion]; see [selectGameVersion].
   DetailMovesCubit({
-    required List<PokemonMove> moves,
-    required MoveNameResolver moveName,
-    required EnLogger logger,
+    required this._moves,
+    required this._moveName,
+    required this._logger,
     String gameVersion = DetailGameVersionState.allVersions,
-  }) : _moves = moves,
-       _moveName = moveName,
-       _logger = logger,
-       super(
+  }) : super(
          const DetailMovesState(
            searchQuery: '',
            selectedMethod: allMethodsFilter,
@@ -85,14 +88,12 @@ class DetailMovesCubit extends Cubit<DetailMovesState> {
   static const allMethodsFilter = 'all';
 
   void updateSearchQuery(String query) {
-    emit(state.copyWith(searchQuery: query));
-    _filterMoves();
+    _emitFiltered(state.copyWith(searchQuery: query));
   }
 
   void updateSelectedMethod(String method) {
     _logger.info('Method filter changed to "$method"', prefix: _prefix);
-    emit(state.copyWith(selectedMethod: method));
-    _filterMoves();
+    _emitFiltered(state.copyWith(selectedMethod: method));
   }
 
   /// Shows the moves of the version group that contains [gameVersion].
@@ -117,25 +118,31 @@ class DetailMovesCubit extends Cubit<DetailMovesState> {
         ? state.selectedMethod
         : allMethodsFilter;
 
-    emit(
+    _emitFiltered(
       DetailMovesState(
         searchQuery: state.searchQuery,
         selectedMethod: selectedMethod,
         selectedVersionGroup: versionGroup,
-        filteredMoves: state.filteredMoves,
+        filteredMoves: const [],
         availableMethods: availableMethods,
       ),
     );
-    _filterMoves();
   }
 
-  void _filterMoves() {
-    final query = state.searchQuery.toLowerCase();
+  /// Emits [base] with its filtered moves, so one interaction emits once.
+  void _emitFiltered(DetailMovesState base) {
+    final filteredMoves = _filteredMoves(base);
+    _logger.debug('Filtered ${filteredMoves.length} moves', prefix: _prefix);
+    emit(base.copyWith(filteredMoves: filteredMoves));
+  }
+
+  List<PokemonMove> _filteredMoves(DetailMovesState base) {
+    final query = base.searchQuery.toLowerCase();
     final uniqueMoves = <String, PokemonMove>{};
     for (final move in _moves) {
-      if (move.versionGroup != state.selectedVersionGroup) continue;
-      if (state.selectedMethod != allMethodsFilter &&
-          move.learnMethod != state.selectedMethod) {
+      if (move.versionGroup != base.selectedVersionGroup) continue;
+      if (base.selectedMethod != allMethodsFilter &&
+          move.learnMethod != base.selectedMethod) {
         continue;
       }
       final matchesSearch =
@@ -144,29 +151,38 @@ class DetailMovesCubit extends Cubit<DetailMovesState> {
       if (!matchesSearch) continue;
 
       final existing = uniqueMoves[move.name];
-      if (existing == null ||
-          move.levelLearnedAt > 0 &&
-              (existing.levelLearnedAt == 0 ||
-                  move.levelLearnedAt < existing.levelLearnedAt)) {
+      if (existing == null || _prefers(move, existing)) {
         uniqueMoves[move.name] = move;
       }
     }
 
     final names = {for (final name in uniqueMoves.keys) name: _moveName(name)};
-    final filteredMoves = uniqueMoves.values.toList()
-      ..sort((a, b) {
-        final byMethod = _methodRank(a).compareTo(_methodRank(b));
-        if (byMethod != 0) return byMethod;
-        if (_isLevelUp(a)) {
-          final byLevel = a.levelLearnedAt.compareTo(b.levelLearnedAt);
-          if (byLevel != 0) return byLevel;
-        }
-        final byName = names[a.name]!.compareTo(names[b.name]!);
-        return byName != 0 ? byName : a.name.compareTo(b.name);
-      });
+    return uniqueMoves.values.toList()..sort((a, b) {
+      final byMethod = _methodRank(a).compareTo(_methodRank(b));
+      if (byMethod != 0) return byMethod;
+      if (_isLevelUp(a)) {
+        final byLevel = a.levelLearnedAt.compareTo(b.levelLearnedAt);
+        if (byLevel != 0) return byLevel;
+      }
+      final byName = names[a.name]!.compareTo(names[b.name]!);
+      return byName != 0 ? byName : a.name.compareTo(b.name);
+    });
+  }
 
-    _logger.debug('Filtered ${filteredMoves.length} moves', prefix: _prefix);
-    emit(state.copyWith(filteredMoves: filteredMoves));
+  /// Whether [candidate] wins over [current] for the same move name.
+  ///
+  /// The lowest positive level wins; otherwise the learn-method rank breaks
+  /// the tie, so the result does not depend on the input order.
+  static bool _prefers(PokemonMove candidate, PokemonMove current) {
+    if (candidate.levelLearnedAt != current.levelLearnedAt) {
+      if (candidate.levelLearnedAt == 0) return false;
+      if (current.levelLearnedAt == 0) return true;
+      return candidate.levelLearnedAt < current.levelLearnedAt;
+    }
+    final byRank = _methodRank(candidate).compareTo(_methodRank(current));
+    return byRank != 0
+        ? byRank < 0
+        : candidate.learnMethod.compareTo(current.learnMethod) < 0;
   }
 
   static bool _isLevelUp(PokemonMove move) =>

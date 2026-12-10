@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -63,9 +62,7 @@ void main() {
         () => repository.getPokemonIndex(
           forceRefresh: any(named: 'forceRefresh'),
         ),
-      ).thenAnswer(
-        (_) async => Right((entries: sampleEntries, isStale: false)),
-      );
+      ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
 
       bloc.add(const PokedexFetchIndexEvent());
       await pumpEventQueue();
@@ -92,9 +89,7 @@ void main() {
           () => repository.getPokemonIndex(
             forceRefresh: any(named: 'forceRefresh'),
           ),
-        ).thenAnswer(
-          (_) async => Right((entries: manyEntries, isStale: false)),
-        );
+        ).thenAnswer((_) async => Ok((entries: manyEntries, isStale: false)));
 
         bloc.add(const PokedexFetchIndexEvent());
         await pumpEventQueue();
@@ -110,7 +105,7 @@ void main() {
           forceRefresh: any(named: 'forceRefresh'),
         ),
       ).thenAnswer(
-        (_) async => left(const NetworkUnavailableFailure('No internet')),
+        (_) async => const Err(NetworkUnavailableFailure('No internet')),
       );
 
       bloc.add(const PokedexFetchIndexEvent());
@@ -121,17 +116,17 @@ void main() {
     });
 
     test('failure during pull-to-refresh preserves existing entries', () async {
-      when(() => repository.getPokemonIndex(forceRefresh: false)).thenAnswer(
-        (_) async => Right((entries: sampleEntries, isStale: false)),
-      );
+      when(
+        () => repository.getPokemonIndex(),
+      ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
 
-      bloc.add(const PokedexFetchIndexEvent(forceRefresh: false));
+      bloc.add(const PokedexFetchIndexEvent());
       await pumpEventQueue();
       expect(bloc.state.allEntries.length, 4);
 
       // Now simulate refresh failure
       when(() => repository.getPokemonIndex(forceRefresh: true)).thenAnswer(
-        (_) async => left(const NetworkUnavailableFailure('No internet')),
+        (_) async => const Err(NetworkUnavailableFailure('No internet')),
       );
 
       bloc.add(const PokedexFetchIndexEvent(forceRefresh: true));
@@ -146,15 +141,39 @@ void main() {
     });
   });
 
+  test('an older fetch cannot overwrite a newer one', () async {
+    final stale = Completer<Result<PokemonIndex, PokemonFailure>>();
+    var calls = 0;
+    when(
+      () =>
+          repository.getPokemonIndex(forceRefresh: any(named: 'forceRefresh')),
+    ).thenAnswer(
+      (_) => ++calls == 1
+          ? stale.future
+          : Future.value(Ok((entries: sampleEntries, isStale: false))),
+    );
+
+    bloc.add(const PokedexFetchIndexEvent());
+    await pumpEventQueue();
+    bloc.add(const PokedexFetchIndexEvent(forceRefresh: true));
+    await pumpEventQueue();
+    expect(bloc.state.allEntries, sampleEntries);
+    expect(bloc.state.isRefreshing, isFalse);
+
+    stale.complete(const Ok((entries: <PokemonIndexEntry>[], isStale: false)));
+    await pumpEventQueue();
+
+    expect(bloc.state.allEntries, sampleEntries);
+  });
+
   test(
     'a refresh served from the offline copy marks the state stale',
     () async {
-      when(() => repository.getPokemonIndex(forceRefresh: false)).thenAnswer(
-        (_) async => Right((entries: sampleEntries, isStale: false)),
-      );
       when(
-        () => repository.getPokemonIndex(forceRefresh: true),
-      ).thenAnswer((_) async => Right((entries: sampleEntries, isStale: true)));
+        () => repository.getPokemonIndex(),
+      ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
+      when(() => repository.getPokemonIndex(forceRefresh: true))
+          .thenAnswer((_) async => Ok((entries: sampleEntries, isStale: true)));
 
       bloc.add(const PokedexFetchIndexEvent());
       await pumpEventQueue();
@@ -174,9 +193,7 @@ void main() {
         () => repository.getPokemonIndex(
           forceRefresh: any(named: 'forceRefresh'),
         ),
-      ).thenAnswer(
-        (_) async => Right((entries: sampleEntries, isStale: false)),
-      );
+      ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
 
       bloc.add(const PokedexFetchIndexEvent());
       await pumpEventQueue();
@@ -191,9 +208,8 @@ void main() {
     });
 
     test('type filter toggles type and queries type IDs if missing', () async {
-      when(
-        () => repository.getPokemonIdsForType(PokemonType.fire),
-      ).thenAnswer((_) async => const Right({4}));
+      when(() => repository.getPokemonIdsForType(PokemonType.fire))
+          .thenAnswer((_) async => const Ok({4}));
 
       bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
       await pumpEventQueue();
@@ -211,70 +227,60 @@ void main() {
       expect(bloc.state.filteredEntries.length, 4);
     });
 
-    test(
-      'a selected type is shown right away and marked loading until its ids arrive',
-      () async {
-        final completer = Completer<Either<PokemonFailure, Set<int>>>();
-        when(
-          () => repository.getPokemonIdsForType(PokemonType.fire),
-        ).thenAnswer((_) => completer.future);
+    test('a selected type is shown right away and marked loading until its ids arrive', () async {
+      final completer = Completer<Result<Set<int>, PokemonFailure>>();
+      when(() => repository.getPokemonIdsForType(PokemonType.fire))
+          .thenAnswer((_) => completer.future);
 
-        bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
-        await pumpEventQueue();
+      bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
+      await pumpEventQueue();
 
-        // The selection is emitted before the ids are known...
-        expect(bloc.state.filters.selectedTypes, {PokemonType.fire});
-        expect(bloc.state.loadingTypes, {PokemonType.fire});
-        // ...and the grid keeps the entries it already had meanwhile.
-        expect(bloc.state.filteredEntries, sampleEntries);
+      // The selection is emitted before the ids are known...
+      expect(bloc.state.filters.selectedTypes, {PokemonType.fire});
+      expect(bloc.state.loadingTypes, {PokemonType.fire});
+      // ...and the grid keeps the entries it already had meanwhile.
+      expect(bloc.state.filteredEntries, sampleEntries);
 
-        completer.complete(const Right({4}));
-        await pumpEventQueue();
+      completer.complete(const Ok({4}));
+      await pumpEventQueue();
 
-        expect(bloc.state.loadingTypes, isEmpty);
-        expect(bloc.state.filters.selectedTypes, {PokemonType.fire});
-        expect(bloc.state.typeIdMap, {
-          PokemonType.fire: {4},
-        });
-        expect(bloc.state.typeFilterFailure, isNull);
-        expect(bloc.state.filteredEntries.map((e) => e.name), ['charmander']);
-      },
-    );
+      expect(bloc.state.loadingTypes, isEmpty);
+      expect(bloc.state.filters.selectedTypes, {PokemonType.fire});
+      expect(bloc.state.typeIdMap, {
+        PokemonType.fire: {4},
+      });
+      expect(bloc.state.typeFilterFailure, isNull);
+      expect(bloc.state.filteredEntries.map((e) => e.name), ['charmander']);
+    });
 
-    test(
-      'propagates failure when getPokemonIdsForType fails: the type is deselected '
-      'and the failure surfaces on typeFilterFailure',
-      () async {
-        when(
-          () => repository.getPokemonIdsForType(PokemonType.fire),
-        ).thenAnswer(
-          (_) async => left(const NetworkUnavailableFailure('Network error')),
-        );
+    test('propagates failure when getPokemonIdsForType fails: the type is deselected '
+        'and the failure surfaces on typeFilterFailure', () async {
+      when(() => repository.getPokemonIdsForType(PokemonType.fire)).thenAnswer(
+        (_) async => const Err(NetworkUnavailableFailure('Network error')),
+      );
 
-        bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
-        await pumpEventQueue();
+      bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
+      await pumpEventQueue();
 
-        expect(bloc.state.filters.selectedTypes, isEmpty);
-        expect(bloc.state.loadingTypes, isEmpty);
-        expect(bloc.state.typeIdMap, isEmpty);
-        expect(
-          bloc.state.typeFilterFailure,
-          const NetworkUnavailableFailure('Network error'),
-        );
-        // The index failure channel stays untouched: the catalog is still there.
-        expect(bloc.state.failure, isNull);
-        expect(bloc.state.status, PokedexStatus.success);
-        expect(bloc.state.filteredEntries, sampleEntries);
-      },
-    );
+      expect(bloc.state.filters.selectedTypes, isEmpty);
+      expect(bloc.state.loadingTypes, isEmpty);
+      expect(bloc.state.typeIdMap, isEmpty);
+      expect(
+        bloc.state.typeFilterFailure,
+        const NetworkUnavailableFailure('Network error'),
+      );
+      // The index failure channel stays untouched: the catalog is still there.
+      expect(bloc.state.failure, isNull);
+      expect(bloc.state.status, PokedexStatus.success);
+      expect(bloc.state.filteredEntries, sampleEntries);
+    });
 
     test(
       'a query sent while a type loads is kept when the type load fails',
       () async {
-        final completer = Completer<Either<PokemonFailure, Set<int>>>();
-        when(
-          () => repository.getPokemonIdsForType(PokemonType.fire),
-        ).thenAnswer((_) => completer.future);
+        final completer = Completer<Result<Set<int>, PokemonFailure>>();
+        when(() => repository.getPokemonIdsForType(PokemonType.fire))
+            .thenAnswer((_) => completer.future);
 
         bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
         await pumpEventQueue();
@@ -283,9 +289,7 @@ void main() {
         // No Fire Pokémon contains "s" in the sample.
         expect(bloc.state.filteredEntries, isEmpty);
 
-        completer.complete(
-          left(const NetworkUnavailableFailure('No internet')),
-        );
+        completer.complete(const Err(NetworkUnavailableFailure('No internet')));
         await pumpEventQueue();
 
         expect(bloc.state.filters.selectedTypes, isEmpty);
@@ -299,10 +303,9 @@ void main() {
     test(
       'a second tap on a loading type cancels it: one request, no failure',
       () async {
-        final completer = Completer<Either<PokemonFailure, Set<int>>>();
-        when(
-          () => repository.getPokemonIdsForType(PokemonType.fire),
-        ).thenAnswer((_) => completer.future);
+        final completer = Completer<Result<Set<int>, PokemonFailure>>();
+        when(() => repository.getPokemonIdsForType(PokemonType.fire))
+            .thenAnswer((_) => completer.future);
 
         bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
         await pumpEventQueue();
@@ -312,17 +315,14 @@ void main() {
         expect(bloc.state.filters.selectedTypes, isEmpty);
         expect(bloc.state.loadingTypes, isEmpty);
 
-        completer.complete(
-          left(const NetworkUnavailableFailure('No internet')),
-        );
+        completer.complete(const Err(NetworkUnavailableFailure('No internet')));
         await pumpEventQueue();
 
         expect(bloc.state.filters.selectedTypes, isEmpty);
         expect(bloc.state.typeFilterFailure, isNull);
         expect(bloc.state.filteredEntries, sampleEntries);
-        verify(
-          () => repository.getPokemonIdsForType(PokemonType.fire),
-        ).called(1);
+        verify(() => repository.getPokemonIdsForType(PokemonType.fire))
+            .called(1);
       },
     );
 
@@ -336,9 +336,7 @@ void main() {
         () => repository.getPokemonIndex(
           forceRefresh: any(named: 'forceRefresh'),
         ),
-      ).thenAnswer(
-        (_) async => Right((entries: sampleEntries, isStale: false)),
-      );
+      ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
 
       debouncedBloc.add(const PokedexFetchIndexEvent());
       await pumpEventQueue();
@@ -419,9 +417,7 @@ void main() {
         () => repository.getPokemonIndex(
           forceRefresh: any(named: 'forceRefresh'),
         ),
-      ).thenAnswer(
-        (_) async => Right((entries: sampleEntries, isStale: false)),
-      );
+      ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
       debouncedBloc.add(const PokedexFetchIndexEvent());
       await pumpEventQueue();
 
@@ -440,40 +436,38 @@ void main() {
     });
 
     test('clear ignores late type failures', () async {
-      final pending = Completer<Either<PokemonFailure, Set<int>>>();
-      when(
-        () => repository.getPokemonIdsForType(PokemonType.fire),
-      ).thenAnswer((_) => pending.future);
+      final pending = Completer<Result<Set<int>, PokemonFailure>>();
+      when(() => repository.getPokemonIdsForType(PokemonType.fire))
+          .thenAnswer((_) => pending.future);
       bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
       await pumpEventQueue();
       bloc.add(const PokedexClearFiltersEvent());
       await pumpEventQueue();
       expect(bloc.state.loadingTypes, isEmpty);
-      pending.complete(left(const NetworkUnavailableFailure()));
+      pending.complete(const Err(NetworkUnavailableFailure()));
       await pumpEventQueue();
       expect(bloc.state.typeFilterFailure, isNull);
       expect(bloc.state.filters.selectedTypes, isEmpty);
     });
 
     test('clear then reselect keeps the new type request active', () async {
-      final first = Completer<Either<PokemonFailure, Set<int>>>();
-      final second = Completer<Either<PokemonFailure, Set<int>>>();
+      final first = Completer<Result<Set<int>, PokemonFailure>>();
+      final second = Completer<Result<Set<int>, PokemonFailure>>();
       var calls = 0;
-      when(
-        () => repository.getPokemonIdsForType(PokemonType.fire),
-      ).thenAnswer((_) => ++calls == 1 ? first.future : second.future);
+      when(() => repository.getPokemonIdsForType(PokemonType.fire))
+          .thenAnswer((_) => ++calls == 1 ? first.future : second.future);
       bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
       await pumpEventQueue();
       bloc.add(const PokedexClearFiltersEvent());
       await pumpEventQueue();
       bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
       await pumpEventQueue();
-      first.complete(left(const NetworkUnavailableFailure()));
+      first.complete(const Err(NetworkUnavailableFailure()));
       await pumpEventQueue();
       expect(bloc.state.loadingTypes, {PokemonType.fire});
       expect(bloc.state.filters.selectedTypes, {PokemonType.fire});
       expect(bloc.state.typeFilterFailure, isNull);
-      second.complete(right({4}));
+      second.complete(const Ok({4}));
       await pumpEventQueue();
       expect(bloc.state.loadingTypes, isEmpty);
       expect(bloc.state.filters.selectedTypes, {PokemonType.fire});
@@ -489,9 +483,7 @@ void main() {
           () => repository.getPokemonIndex(
             forceRefresh: any(named: 'forceRefresh'),
           ),
-        ).thenAnswer(
-          (_) async => Right((entries: sampleEntries, isStale: false)),
-        );
+        ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
 
         bloc.add(const PokedexFetchIndexEvent());
         await pumpEventQueue();
@@ -547,7 +539,7 @@ void main() {
               forceRefresh: any(named: 'forceRefresh'),
             ),
           ).thenAnswer(
-            (_) async => Right((entries: mixedEntries, isStale: false)),
+            (_) async => Ok((entries: mixedEntries, isStale: false)),
           );
 
           bloc.add(const PokedexFetchIndexEvent());
@@ -589,6 +581,45 @@ void main() {
             'venusaur',
             'venusaur-mega',
             'pikachu-original-cap',
+            'vulpix-alola',
+          ]);
+        },
+      );
+
+      test(
+        'matches localized Italian form queries when locale is updated',
+        () async {
+          const rotomWash = PokemonIndexEntry(
+            id: 10008,
+            name: 'rotom-wash',
+            detailUrl: '',
+            parentSpeciesId: 479,
+            parentSpeciesName: 'rotom',
+            formCategory: PokemonFormCategory.battleMode,
+          );
+          when(
+            () => repository.getPokemonIndex(
+              forceRefresh: any(named: 'forceRefresh'),
+            ),
+          ).thenAnswer(
+            (_) async =>
+                Ok((entries: [...mixedEntries, rotomWash], isStale: false)),
+          );
+
+          bloc.add(const PokedexFetchIndexEvent());
+          await pumpEventQueue();
+
+          bloc.add(const PokedexSearchQueryChangedEvent('lavaggio'));
+          await pumpEventQueue();
+          expect(bloc.state.filteredEntries, isEmpty);
+
+          bloc.add(const PokedexLocaleChangedEvent('it'));
+          await pumpEventQueue();
+          expect(bloc.state.filteredEntries.map((e) => e.name), ['rotom-wash']);
+
+          bloc.add(const PokedexSearchQueryChangedEvent('regionale'));
+          await pumpEventQueue();
+          expect(bloc.state.filteredEntries.map((e) => e.name), [
             'vulpix-alola',
           ]);
         },

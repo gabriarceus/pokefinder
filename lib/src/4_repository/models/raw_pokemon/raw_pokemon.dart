@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:pokefinder/src/4_repository/models/raw_pokemon/attributes/attributes.dart';
+import 'package:pokefinder/src/4_repository/models/raw_pokemon/raw_pokemon_attributes.dart';
+import 'package:pokefinder/src/4_repository/models/raw_pokemon/raw_sprites.dart';
 
 part 'raw_pokemon.g.dart';
 
@@ -15,9 +16,9 @@ class RawPokemon {
     required this.sprites,
     required this.abilities,
     required this.stats,
-    required this.weight,
-    required this.height,
-    required this.cries,
+    this.weight,
+    this.height,
+    this.cries,
     required this.baseExperience,
     required this.isDefault,
     required this.locationAreaEncounters,
@@ -33,13 +34,15 @@ class RawPokemon {
   final Sprites sprites;
   final List<AbilityContainer> abilities;
   final List<StatContainer> stats;
-  final Cries cries;
 
-  /// In hectograms
-  final double weight;
+  /// PokeAPI v2 may send `null` for the cries of entries without audio files.
+  final Cries? cries;
 
-  /// In decimetres
-  final double height;
+  /// In hectograms. PokeAPI v2 may send `null`.
+  final double? weight;
+
+  /// In decimetres. PokeAPI v2 may send `null`.
+  final double? height;
 
   @JsonKey(name: 'base_experience')
   final int? baseExperience;

@@ -1,8 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/failure.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
+
 import '../helpers/pump_app.dart';
 
 void main() {
@@ -14,7 +15,7 @@ void main() {
 
       await tester.pumpApp(
         home: DetailFailure(
-          state: PokemonDetailFailure(const NetworkUnavailableFailure()),
+          state: const PokemonDetailFailure(NetworkUnavailableFailure()),
           pokemonName: 'pikachu',
           onRetry: () => retryCalled = true,
           onEditSearch: () => editCalled = true,
@@ -47,7 +48,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpApp(
-      home: DetailFailure(
+      home: const DetailFailure(
         state: PokemonDetailFailure(PokemonNotFoundFailure()),
         pokemonName: 'notapokemon',
       ),
@@ -60,8 +61,8 @@ void main() {
 
   testWidgets('DetailFailure displays ServerFailure correctly', (tester) async {
     await tester.pumpApp(
-      home: DetailFailure(
-        state: PokemonDetailFailure(const ServerFailure(503)),
+      home: const DetailFailure(
+        state: PokemonDetailFailure(ServerFailure(503)),
         pokemonName: 'charizard',
       ),
     );
