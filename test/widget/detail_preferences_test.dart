@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/main.dart';
-import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_info_tab.dart';
+import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dart';
 import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
@@ -93,7 +93,7 @@ void main() {
     testWidgets(
       'records pokemon in RecentHistoryCubit when detail page loads',
       (tester) async {
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         final recentHistoryCubit = getIt<RecentHistoryCubit>();
         expect(recentHistoryCubit.state.recentPokemon, isNotEmpty);
@@ -108,7 +108,7 @@ void main() {
     testWidgets(
       'toggles favorite on DetailAppBar and synchronizes with FavoritesCubit',
       (tester) async {
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         final favoritesCubit = getIt<FavoritesCubit>();
         expect(favoritesCubit.isFavorite(1), isFalse);
@@ -133,7 +133,7 @@ void main() {
     testWidgets('header uses the official artwork for both shiny modes', (
       tester,
     ) async {
-      await pumpDetailApp(tester, pokemon: 'bulbasaur');
+      await pumpDetailApp(tester);
 
       final switcherFinder = find.descendant(
         of: find.byType(DetailHeader),
@@ -165,7 +165,7 @@ void main() {
         final preferencesCubit = getIt<PreferencesCubit>();
         preferencesCubit.setUnitSystem(UnitSystem.metric);
 
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         // In Metric: Bulbasaur is 0.7 m and 6.9 kg
         expect(find.text('0.7 m'), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
     testWidgets(
       'plays the cry exactly once although the bloc emits success repeatedly',
       (tester) async {
-        await pumpDetailApp(tester, pokemon: 'bulbasaur');
+        await pumpDetailApp(tester);
 
         // The bloc emits PokemonDetailSuccess for the data, then again for the
         // background encounters: both carry the same Pokémon id, so the

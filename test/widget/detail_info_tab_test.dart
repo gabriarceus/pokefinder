@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
@@ -42,8 +42,8 @@ void main() {
     (tester) async {
       const chainUrl = 'https://pokeapi.co/api/v2/evolution-chain/1/';
       when(() => repository.getPokemonSpecies(any())).thenAnswer(
-        (_) async => Ok(
-          const PokemonSpecies(
+        (_) async => const Ok(
+          PokemonSpecies(
             id: 487,
             name: 'giratina',
             flavorTexts: [],
@@ -53,8 +53,8 @@ void main() {
         ),
       );
       when(() => repository.getEvolutionChain(chainUrl)).thenAnswer(
-        (_) async => Ok(
-          const EvolutionChain(
+        (_) async => const Ok(
+          EvolutionChain(
             id: 1,
             root: EvolutionNode(
               speciesId: 487,
@@ -116,20 +116,14 @@ void main() {
         isNot(contains('Current Pokémon')),
       );
     },
-    semanticsEnabled: true,
   );
 
   testWidgets('reloads the species when the species URL changes', (
     tester,
   ) async {
     when(() => repository.getPokemonSpecies(any())).thenAnswer(
-      (_) async => Ok(
-        const PokemonSpecies(
-          id: 1,
-          name: 'bulbasaur',
-          flavorTexts: [],
-          genera: {},
-        ),
+      (_) async => const Ok(
+        PokemonSpecies(id: 1, name: 'bulbasaur', flavorTexts: [], genera: {}),
       ),
     );
     final audio = _MockCryAudioController();

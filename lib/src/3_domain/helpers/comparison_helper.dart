@@ -45,7 +45,7 @@ List<ComparisonStatRow> buildComparisonStatRows(Pokemon first, Pokemon second) {
   if (first.stats.length < 6 || second.stats.length < 6) {
     return const [];
   }
-  final kinds = StatKind.values;
+  const kinds = StatKind.values;
   return List<ComparisonStatRow>.generate(
     kinds.length,
     (index) => ComparisonStatRow(

@@ -80,7 +80,6 @@ class TeamsCubit extends HydratedCubit<TeamsState> {
       name: displayName,
       createdAt: now,
       updatedAt: now,
-      members: const [],
     );
     _logger.info(
       'Creating team: ${sanitizeQueryForLog(displayName)} ($id)',

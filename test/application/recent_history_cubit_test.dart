@@ -29,7 +29,7 @@ void main() {
 
   group('RecentHistoryCubit', () {
     test('addRecentPokemon inserts at top and deduplicates on revisit', () {
-      final t1 = DateTime.utc(2026, 1, 1);
+      final t1 = DateTime.utc(2026);
       final t2 = DateTime.utc(2026, 1, 2);
 
       var currentTime = t1;

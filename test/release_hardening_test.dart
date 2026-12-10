@@ -19,7 +19,7 @@ void main() {
   group('Logging privacy', () {
     test('sanitizeQueryForLog redacts user input in release mode', () {
       expect(sanitizeQueryForLog('pikachu', isRelease: true), '[REDACTED]');
-      expect(sanitizeQueryForLog('pikachu', isRelease: false), 'pikachu');
+      expect(sanitizeQueryForLog('pikachu'), 'pikachu');
     });
 
     test('user-authored log strings go through the query sanitizer', () {
@@ -59,7 +59,7 @@ void main() {
 
     test('LoggingInterceptor logs the error type when the message is null', () {
       final logger = _MockEnLogger();
-      final interceptor = LoggingInterceptor(logger: logger, verbose: false);
+      final interceptor = LoggingInterceptor(logger: logger);
       final options = RequestOptions(path: '/pokemon/1', method: 'GET');
       final error = DioException(
         requestOptions: options,

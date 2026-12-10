@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/src/1_presentation/theme/app_palette.dart';
@@ -68,8 +68,8 @@ class TestAppCubits {
     final repository = _MockPokemonRepository();
     const offline = NetworkUnavailableFailure('offline');
     when(() => repository.getPokemon(any()))
-        .thenAnswer((_) async => Err(offline));
-    when(() => repository.getCacheSize()).thenAnswer((_) async => Ok(0));
+        .thenAnswer((_) async => const Err(offline));
+    when(() => repository.getCacheSize()).thenAnswer((_) async => const Ok(0));
     return repository;
   }
 

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/_app_bar.dart';
 
@@ -56,7 +56,6 @@ void main() {
             foregroundColor: Colors.white,
             expandedHeight: kToolbarHeight + 120,
             background: SizedBox.shrink(),
-            isStale: false,
           ),
         ),
       );
@@ -109,7 +108,7 @@ void main() {
         router: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(2.0)),
+              .copyWith(textScaler: const TextScaler.linear(2.0)),
           child: child!,
         ),
       );

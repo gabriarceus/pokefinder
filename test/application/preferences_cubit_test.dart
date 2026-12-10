@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
@@ -82,7 +82,7 @@ void main() {
 
     test('refreshCacheSize keeps the previous value on failure', () async {
       when(() => repository.getCacheSize())
-          .thenAnswer((_) async => Err(const StorageFailure('disk full')));
+          .thenAnswer((_) async => const Err(StorageFailure('disk full')));
 
       final cubit = buildCubit();
       await cubit.refreshCacheSize();
@@ -113,7 +113,7 @@ void main() {
       when(() => repository.getCacheSize())
           .thenAnswer((_) async => const Ok(2048));
       when(() => repository.clearCache())
-          .thenAnswer((_) async => Err(const StorageFailure('read only')));
+          .thenAnswer((_) async => const Err(StorageFailure('read only')));
 
       final cubit = buildCubit();
       await cubit.refreshCacheSize();

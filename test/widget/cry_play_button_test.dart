@@ -1,8 +1,8 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/semantics.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dart';
 import 'package:pokefinder/src/3_domain/services/cry_audio_controller.dart';
@@ -54,7 +54,7 @@ void main() {
 
     verifyNever(() => controller.toggle(any()));
     verifyNever(() => controller.setVolume(any()));
-  }, semanticsEnabled: true);
+  });
 
   testWidgets('tapping a playable cry applies the volume then toggles it', (
     tester,
@@ -72,7 +72,7 @@ void main() {
       () => controller.setVolume(1.0),
       () => controller.toggle('cry.ogg'),
     ]);
-  }, semanticsEnabled: true);
+  });
 
   group('cryButtonModeFor', () {
     const url = 'cry-a';

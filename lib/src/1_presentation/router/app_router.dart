@@ -10,9 +10,9 @@ import 'package:pokefinder/src/1_presentation/pages/home/home_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/matchups/matchup_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/pokedex_browse/pokedex_browse_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/route_error/route_error_page.dart';
+import 'package:pokefinder/src/1_presentation/pages/settings/settings_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/team_detail_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/teams_list_page.dart';
-import 'package:pokefinder/src/1_presentation/pages/settings/settings_page.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokemon_route_param_parser.dart';
 
 /// Global application router instance.

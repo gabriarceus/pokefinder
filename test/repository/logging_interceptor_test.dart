@@ -107,10 +107,7 @@ void main() {
     });
 
     test('non-verbose mode logs summary without headers or body', () {
-      final quietInterceptor = LoggingInterceptor(
-        logger: logger,
-        verbose: false,
-      );
+      final quietInterceptor = LoggingInterceptor(logger: logger);
       final options = RequestOptions(
         path: '/test',
         headers: {'Secret': 'value'},

@@ -169,7 +169,6 @@ void main() {
           name: 'charizard-mega-x',
           parentSpeciesName: 'charizard',
           category: PokemonFormCategory.mega,
-          languageCode: 'en',
         ),
         'Mega Charizard X',
       );
@@ -187,7 +186,6 @@ void main() {
           name: 'magearna-original-mega',
           parentSpeciesName: 'magearna',
           category: PokemonFormCategory.mega,
-          languageCode: 'en',
         ),
         'Mega Magearna (Original)',
       );
@@ -196,7 +194,6 @@ void main() {
           name: 'meowstic-male-mega',
           parentSpeciesName: 'meowstic-male',
           category: PokemonFormCategory.mega,
-          languageCode: 'en',
         ),
         'Mega Meowstic (Male)',
       );
@@ -207,7 +204,6 @@ void main() {
           name: 'kyogre-primal',
           parentSpeciesName: 'kyogre',
           category: PokemonFormCategory.primal,
-          languageCode: 'en',
         ),
         'Primal Kyogre',
       );
@@ -228,7 +224,6 @@ void main() {
           parentSpeciesName: 'vulpix',
           category: PokemonFormCategory.regional,
           regionalGroup: PokemonRegionalGroup.alola,
-          languageCode: 'en',
         ),
         'Alolan Vulpix',
       );
@@ -249,7 +244,6 @@ void main() {
           parentSpeciesName: 'meowth',
           category: PokemonFormCategory.regional,
           regionalGroup: PokemonRegionalGroup.galar,
-          languageCode: 'en',
         ),
         'Galarian Meowth',
       );
@@ -270,7 +264,6 @@ void main() {
           parentSpeciesName: 'zorua',
           category: PokemonFormCategory.regional,
           regionalGroup: PokemonRegionalGroup.hisui,
-          languageCode: 'en',
         ),
         'Hisuian Zorua',
       );
@@ -291,7 +284,6 @@ void main() {
           parentSpeciesName: 'wooper',
           category: PokemonFormCategory.regional,
           regionalGroup: PokemonRegionalGroup.paldea,
-          languageCode: 'en',
         ),
         'Paldean Wooper',
       );
@@ -312,7 +304,6 @@ void main() {
           name: 'gengar-gmax',
           parentSpeciesName: 'gengar',
           category: PokemonFormCategory.gmax,
-          languageCode: 'en',
         ),
         'Gigantamax Gengar',
       );
@@ -332,7 +323,6 @@ void main() {
           name: 'rotom-wash',
           parentSpeciesName: 'rotom',
           category: PokemonFormCategory.battleMode,
-          languageCode: 'en',
         ),
         'Rotom (Wash)',
       );
@@ -361,7 +351,6 @@ void main() {
           name: 'mr-mime',
           parentSpeciesName: 'mr-mime',
           category: PokemonFormCategory.canonical,
-          languageCode: 'en',
         ),
         'Mr. Mime',
       );

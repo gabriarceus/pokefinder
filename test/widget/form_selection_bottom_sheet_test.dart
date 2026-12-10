@@ -1,7 +1,7 @@
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/form_selection_bottom_sheet.dart';
 import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
@@ -19,7 +19,7 @@ class _MockPokemonRepository extends Mock implements IPokemonRepository {}
 void main() {
   setUpAll(() {
     registerFallbackValue(
-      SelectPokemonFormEvent(const PokemonForm(name: 'fallback', url: '')),
+      const SelectPokemonFormEvent(PokemonForm(name: 'fallback', url: '')),
     );
   });
 
@@ -92,7 +92,7 @@ void main() {
         return switch (name) {
           'venusaur' => Ok(base),
           'venusaur-mega' => Ok(mega),
-          _ => Err(const NetworkUnavailableFailure()),
+          _ => const Err(NetworkUnavailableFailure()),
         };
       });
       when(() => repository.getEncounters(any()))
@@ -177,7 +177,8 @@ void main() {
       await tester.ensureVisible(retry);
       await tester.pumpAndSettle();
       await tester.tap(retry);
-      verify(() => bloc.add(SelectPokemonFormEvent(failedForm))).called(1);
+      verify(() => bloc.add(const SelectPokemonFormEvent(failedForm)))
+          .called(1);
 
       await tester.ensureVisible(rollback);
       await tester.pumpAndSettle();

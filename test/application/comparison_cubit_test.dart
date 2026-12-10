@@ -74,7 +74,7 @@ void main() {
             LoadSuccess(pokemon),
           );
 
-          first.complete(Err(const NetworkUnavailableFailure('obsolete')));
+          first.complete(const Err(NetworkUnavailableFailure('obsolete')));
           await pumpEventQueue();
           expect(
             cubit.state.detailOf(_bulbasaur.summary),
@@ -97,7 +97,7 @@ void main() {
         cubit.addEntry(_bulbasaur.summary);
         final retry = cubit.loadDetails(_bulbasaur.summary);
 
-        first.complete(Err(const NetworkUnavailableFailure('obsolete')));
+        first.complete(const Err(NetworkUnavailableFailure('obsolete')));
         await pumpEventQueue();
         expect(
           cubit.state.detailOf(_bulbasaur.summary),
@@ -242,7 +242,7 @@ void main() {
       when(() => repository.getPokemon(any())).thenAnswer((invocation) {
         final name = invocation.positionalArguments.first as String;
         if (name == 'charmander') {
-          return Future.value(Err(const NetworkUnavailableFailure('offline')));
+          return Future.value(const Err(NetworkUnavailableFailure('offline')));
         }
         return Future.value(Ok(buildPokemon()));
       });

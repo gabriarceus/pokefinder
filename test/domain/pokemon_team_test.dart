@@ -13,7 +13,7 @@ TeamMember _member({
       spriteUrl: 'https://example.com/$id.png',
       types: types,
     ),
-    addedAt: DateTime.utc(2026, 1, 1),
+    addedAt: DateTime.utc(2026),
   );
 }
 
@@ -73,7 +73,7 @@ void main() {
       final team = PokemonTeam(
         id: 'team-1',
         name: 'Starters',
-        createdAt: DateTime.utc(2026, 1, 1),
+        createdAt: DateTime.utc(2026),
         updatedAt: DateTime.utc(2026, 1, 2),
         members: [
           _member(),
@@ -171,8 +171,8 @@ void main() {
       final empty = PokemonTeam(
         id: 'team-1',
         name: 'Empty',
-        createdAt: DateTime.utc(2026, 1, 1),
-        updatedAt: DateTime.utc(2026, 1, 1),
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
       );
       expect(empty.isFull, isFalse);
 
@@ -181,7 +181,7 @@ void main() {
           for (var i = 1; i <= kTeamMaxMembers; i++)
             TeamMember(
               pokemon: PokemonSummary(id: i, name: 'pokemon-$i', spriteUrl: ''),
-              addedAt: DateTime.utc(2026, 1, 1),
+              addedAt: DateTime.utc(2026),
             ),
         ],
       );

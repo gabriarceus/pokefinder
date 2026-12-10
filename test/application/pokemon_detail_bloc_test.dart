@@ -4,12 +4,12 @@ import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
-import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/2_application/helpers/log_sanitizer.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_form_category.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_sprites.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
 
@@ -27,7 +27,6 @@ const _megaForm = PokemonForm(
 final _megaPokemon = buildPokemon(
   id: 10033,
   name: 'venusaur-mega',
-  type1: PokemonType.grass,
   type2: PokemonType.poison,
   sprite: 'mega.png',
   speciesName: 'venusaur',
@@ -35,9 +34,9 @@ final _megaPokemon = buildPokemon(
   height: 24,
   cry: 'mega.ogg',
   stats: [80, 100, 123, 122, 120, 80],
-  abilities: [PokemonAbility(name: 'thick-fat', isHidden: false)],
+  abilities: [const PokemonAbility(name: 'thick-fat', isHidden: false)],
   locationAreaEncounters: 'mega/encounters',
-  sprites: PokemonSprites(
+  sprites: const PokemonSprites(
     frontShiny: 'mega-shiny.png',
     artworkDefault: 'mega-art.png',
     artworkShiny: 'mega-art-shiny.png',
@@ -59,7 +58,7 @@ void main() {
     bloc = PokemonDetailBloc(repository, logger);
 
     when(() => repository.getEncounters(any()))
-        .thenAnswer((_) async => Ok(const []));
+        .thenAnswer((_) async => const Ok([]));
   });
 
   tearDown(() => bloc.close());
@@ -80,8 +79,8 @@ void main() {
         '[REDACTED]',
       );
       when(() => repository.getPokemon(any()))
-          .thenAnswer((_) async => Err(const PokemonNotFoundFailure()));
-      bloc.add(FetchPokemonEvent('distinctive-nonexistent-name'));
+          .thenAnswer((_) async => const Err(PokemonNotFoundFailure()));
+      bloc.add(const FetchPokemonEvent('distinctive-nonexistent-name'));
       await pumpEventQueue();
       verify(
         () => logger.info(
@@ -91,7 +90,7 @@ void main() {
       ).called(1);
     });
     test('a blank name is rejected without hitting the repository', () async {
-      bloc.add(FetchPokemonEvent('   '));
+      bloc.add(const FetchPokemonEvent('   '));
       await pumpEventQueue();
 
       expect(bloc.state, isA<PokemonDetailInitial>());
@@ -100,18 +99,18 @@ void main() {
 
     test('emits loading then failure when the fetch fails', () async {
       when(() => repository.getPokemon(any()))
-          .thenAnswer((_) async => Err(const BadRequestFailure()));
+          .thenAnswer((_) async => const Err(BadRequestFailure()));
 
       final emitted = <PokemonDetailState>[];
       final subscription = bloc.stream.listen(emitted.add);
 
-      bloc.add(FetchPokemonEvent('missingno'));
+      bloc.add(const FetchPokemonEvent('missingno'));
       await pumpEventQueue();
       await subscription.cancel();
 
       expect(emitted, [
-        PokemonDetailLoading(),
-        PokemonDetailFailure(const BadRequestFailure()),
+        const PokemonDetailLoading(),
+        const PokemonDetailFailure(BadRequestFailure()),
       ]);
     });
 
@@ -131,11 +130,11 @@ void main() {
         final emitted = <PokemonDetailState>[];
         final subscription = bloc.stream.listen(emitted.add);
 
-        bloc.add(FetchPokemonEvent('venusaur'));
+        bloc.add(const FetchPokemonEvent('venusaur'));
         await pumpEventQueue();
         await subscription.cancel();
 
-        expect(emitted.first, PokemonDetailLoading());
+        expect(emitted.first, const PokemonDetailLoading());
         final firstSuccess = emitted[1] as PokemonDetailSuccess;
         expect(firstSuccess.pokemon, pokemon);
         expect(firstSuccess.isLoadingEncounters, isTrue);
@@ -149,7 +148,7 @@ void main() {
 
     test('loads encounters in the background after the Pokémon', () async {
       when(() => repository.getEncounters(any()))
-          .thenAnswer((_) async => Ok(_encounters));
+          .thenAnswer((_) async => const Ok(_encounters));
 
       final state = await fetchSuccessfully(buildPokemon());
 
@@ -167,7 +166,7 @@ void main() {
       'an encounters failure is surfaced without losing the Pokémon',
       () async {
         when(() => repository.getEncounters(any()))
-            .thenAnswer((_) async => Err(const UnexpectedFailure('boom')));
+            .thenAnswer((_) async => const Err(UnexpectedFailure('boom')));
 
         final state = await fetchSuccessfully(buildPokemon(name: 'venusaur'));
 
@@ -180,7 +179,7 @@ void main() {
     test(
       'a stale encounters response does not overwrite a newer Pokémon',
       () async {
-        final first = buildPokemon(id: 1, name: 'bulbasaur');
+        final first = buildPokemon();
         final second = buildPokemon(id: 2, name: 'ivysaur');
 
         final staleEncounters =
@@ -190,20 +189,20 @@ void main() {
           encountersCall++;
           return encountersCall == 1
               ? staleEncounters.future
-              : Future.value(Ok(const []));
+              : Future.value(const Ok([]));
         });
 
         when(() => repository.getPokemon(any()))
             .thenAnswer((_) async => Ok(first));
-        bloc.add(FetchPokemonEvent('bulbasaur'));
+        bloc.add(const FetchPokemonEvent('bulbasaur'));
         await pumpEventQueue();
 
         when(() => repository.getPokemon(any()))
             .thenAnswer((_) async => Ok(second));
-        bloc.add(FetchPokemonEvent('ivysaur'));
+        bloc.add(const FetchPokemonEvent('ivysaur'));
         await pumpEventQueue();
 
-        staleEncounters.complete(Ok(_encounters));
+        staleEncounters.complete(const Ok(_encounters));
         await pumpEventQueue();
 
         final state = bloc.state as PokemonDetailSuccess;
@@ -215,7 +214,7 @@ void main() {
     test(
       'a superseded fetch emits nothing after its request resolves late',
       () async {
-        final first = buildPokemon(id: 1, name: 'bulbasaur');
+        final first = buildPokemon();
         final second = buildPokemon(id: 2, name: 'ivysaur');
 
         final staleFetch = Completer<Result<Pokemon, PokemonFailure>>();
@@ -225,10 +224,10 @@ void main() {
           return fetchCall == 1 ? staleFetch.future : Future.value(Ok(second));
         });
 
-        bloc.add(FetchPokemonEvent('bulbasaur'));
+        bloc.add(const FetchPokemonEvent('bulbasaur'));
         await pumpEventQueue();
 
-        bloc.add(FetchPokemonEvent('ivysaur'));
+        bloc.add(const FetchPokemonEvent('ivysaur'));
         await pumpEventQueue();
 
         // The superseded request resolving must not surface a failure, nor
@@ -236,7 +235,7 @@ void main() {
         final emittedAfterIvysaur = <PokemonDetailState>[];
         final subscription = bloc.stream.listen(emittedAfterIvysaur.add);
 
-        staleFetch.complete(Err(const NetworkUnavailableFailure()));
+        staleFetch.complete(const Err(NetworkUnavailableFailure()));
         await pumpEventQueue();
         await subscription.cancel();
 
@@ -254,15 +253,15 @@ void main() {
   group('retrying encounters', () {
     test('retries encounters loading after a failure', () async {
       when(() => repository.getEncounters(any()))
-          .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+          .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
 
       final state = await fetchSuccessfully(buildPokemon(name: 'venusaur'));
       expect(state.encountersFailure, const NetworkUnavailableFailure());
 
       when(() => repository.getEncounters(any()))
-          .thenAnswer((_) async => Ok(_encounters));
+          .thenAnswer((_) async => const Ok(_encounters));
 
-      bloc.add(RetryPokemonEncountersEvent());
+      bloc.add(const RetryPokemonEncountersEvent());
       await pumpEventQueue();
 
       final updatedState = bloc.state as PokemonDetailSuccess;
@@ -279,7 +278,7 @@ void main() {
       final pending = Completer<Result<Pokemon, PokemonFailure>>();
       when(() => repository.getPokemon(_megaForm.name))
           .thenAnswer((_) => pending.future);
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
       bloc.add(
         SelectPokemonFormEvent(PokemonForm(name: base.name, url: 'base')),
@@ -297,14 +296,14 @@ void main() {
       final base = buildPokemon(id: 3, name: 'venusaur');
       await fetchSuccessfully(base);
       when(() => repository.getPokemon(_megaForm.name))
-          .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+          .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
       expect((bloc.state as PokemonDetailSuccess).pokemon, base);
       expect((bloc.state as PokemonDetailSuccess).summary.id, 3);
       when(() => repository.getPokemon(_megaForm.name))
           .thenAnswer((_) async => Ok(_megaPokemon));
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
       final state = bloc.state as PokemonDetailSuccess;
       expect(state.pokemon, _megaPokemon);
@@ -324,9 +323,9 @@ void main() {
         await fetchSuccessfully(base);
         when(() => repository.getPokemon(_megaForm.name))
             .thenAnswer((_) async => Ok(_megaPokemon));
-        bloc.add(SelectPokemonFormEvent(_megaForm));
+        bloc.add(const SelectPokemonFormEvent(_megaForm));
         await pumpEventQueue();
-        pending.complete(Err(const NetworkUnavailableFailure()));
+        pending.complete(const Err(NetworkUnavailableFailure()));
         await pumpEventQueue();
         final state = bloc.state as PokemonDetailSuccess;
         expect(state.pokemon, _megaPokemon);
@@ -341,18 +340,18 @@ void main() {
       final pending = Completer<Result<Pokemon, PokemonFailure>>();
       when(() => repository.getPokemon(_megaForm.name))
           .thenAnswer((_) => pending.future);
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
       final other = buildPokemon(id: 25, name: 'pikachu');
       await fetchSuccessfully(other);
-      pending.complete(Err(const NetworkUnavailableFailure()));
+      pending.complete(const Err(NetworkUnavailableFailure()));
       await pumpEventQueue();
       final state = bloc.state as PokemonDetailSuccess;
       expect(state.pokemon, other);
       expect(state.formFailure, isNull);
     });
     test('is ignored before a Pokémon has been loaded', () async {
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
 
       expect(bloc.state, isA<PokemonDetailInitial>());
@@ -371,7 +370,7 @@ void main() {
         emitted.add,
       );
 
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
       await subscription.cancel();
 
@@ -396,9 +395,9 @@ void main() {
       final pokemon = buildPokemon(name: 'venusaur', forms: [_megaForm]);
       await fetchSuccessfully(pokemon);
       when(() => repository.getPokemon(_megaForm.name))
-          .thenAnswer((_) async => Err(const UnexpectedFailure('nope')));
+          .thenAnswer((_) async => const Err(UnexpectedFailure('nope')));
 
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
 
       final state = bloc.state as PokemonDetailSuccess;
@@ -412,16 +411,16 @@ void main() {
       final pokemon = buildPokemon(name: 'venusaur', forms: [_megaForm]);
       await fetchSuccessfully(pokemon);
       when(() => repository.getPokemon(_megaForm.name))
-          .thenAnswer((_) async => Err(const UnexpectedFailure('nope')));
+          .thenAnswer((_) async => const Err(UnexpectedFailure('nope')));
 
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
 
       var state = bloc.state as PokemonDetailSuccess;
       expect(state.formFailure, isNotNull);
       expect(state.failedForm, isNotNull);
 
-      bloc.add(ClearPokemonFormFailureEvent());
+      bloc.add(const ClearPokemonFormFailureEvent());
       await pumpEventQueue();
 
       state = bloc.state as PokemonDetailSuccess;
@@ -435,7 +434,7 @@ void main() {
       when(() => repository.getPokemon(_megaForm.name))
           .thenAnswer((_) async => Ok(_megaPokemon));
 
-      bloc.add(SelectPokemonFormEvent(_megaForm));
+      bloc.add(const SelectPokemonFormEvent(_megaForm));
       await pumpEventQueue();
       expect((bloc.state as PokemonDetailSuccess).pokemon, _megaPokemon);
 
@@ -456,9 +455,9 @@ void main() {
       'retrying fetch after failure successfully loads the Pokémon',
       () async {
         when(() => repository.getPokemon(any()))
-            .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+            .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
 
-        bloc.add(FetchPokemonEvent('pikachu'));
+        bloc.add(const FetchPokemonEvent('pikachu'));
         await pumpEventQueue();
 
         expect(bloc.state, isA<PokemonDetailFailure>());
@@ -471,7 +470,7 @@ void main() {
         when(() => repository.getPokemon(any()))
             .thenAnswer((_) async => Ok(pikachu));
 
-        bloc.add(FetchPokemonEvent('pikachu'));
+        bloc.add(const FetchPokemonEvent('pikachu'));
         await pumpEventQueue();
 
         expect(bloc.state, isA<PokemonDetailSuccess>());
@@ -488,7 +487,7 @@ void main() {
       when(() => repository.getPokemon(any()))
           .thenAnswer((_) async => Ok(cachedPokemon));
 
-      bloc.add(FetchPokemonEvent('pikachu'));
+      bloc.add(const FetchPokemonEvent('pikachu'));
       await pumpEventQueue();
 
       expect(bloc.state, isA<PokemonDetailSuccess>());

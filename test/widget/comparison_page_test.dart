@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/comparison/comparison_page.dart';
-import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
+import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -78,36 +78,17 @@ void main() {
       final name = invocation.positionalArguments.first as String;
       return switch (name) {
         'bulbasaur' => Future.value(
-          Ok(
-            buildPokemon(
-              id: 1,
-              name: 'bulbasaur',
-              type1: PokemonType.grass,
-              type2: PokemonType.poison,
-            ),
-          ),
+          Ok(buildPokemon(type2: PokemonType.poison)),
         ),
         'pikachu' => Future.value(
           Ok(
-            buildPokemon(
-              id: 25,
-              name: 'pikachu',
-              type1: PokemonType.electric,
-              type2: null,
-            ),
+            buildPokemon(id: 25, name: 'pikachu', type1: PokemonType.electric),
           ),
         ),
         'charmander' => Future.value(
-          Ok(
-            buildPokemon(
-              id: 4,
-              name: 'charmander',
-              type1: PokemonType.fire,
-              type2: null,
-            ),
-          ),
+          Ok(buildPokemon(id: 4, name: 'charmander', type1: PokemonType.fire)),
         ),
-        _ => Future.value(Err(const PokemonNotFoundFailure())),
+        _ => Future.value(const Err(PokemonNotFoundFailure())),
       };
     });
   }

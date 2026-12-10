@@ -16,7 +16,7 @@ void main() {
 
   setUp(() {
     logger = _MockEnLogger();
-    result = Ok(7);
+    result = const Ok(7);
     cubit = LoadCubit(() async => result, logger);
   });
 
@@ -38,7 +38,7 @@ void main() {
   });
 
   test('load emits the failure and logs it', () async {
-    result = Err(const NetworkUnavailableFailure());
+    result = const Err(NetworkUnavailableFailure());
 
     await cubit.load();
 
@@ -47,9 +47,9 @@ void main() {
   });
 
   test('load after a failure recovers', () async {
-    result = Err(const NetworkUnavailableFailure());
+    result = const Err(NetworkUnavailableFailure());
     await cubit.load();
-    result = Ok(7);
+    result = const Ok(7);
 
     await cubit.load();
 
@@ -65,11 +65,11 @@ void main() {
     final first = cubit.load();
     final second = cubit.load();
 
-    fresh.complete(Ok(7));
+    fresh.complete(const Ok(7));
     await second;
     expect(cubit.state, const LoadSuccess(7));
 
-    stale.complete(Err(const NetworkUnavailableFailure()));
+    stale.complete(const Err(NetworkUnavailableFailure()));
     await first;
     expect(cubit.state, const LoadSuccess(7));
   });

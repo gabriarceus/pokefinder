@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_items_games_tab.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_cubit.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
@@ -31,7 +31,6 @@ void main() {
     tester,
   ) async {
     final pokemon = buildPokemon(
-      gameIndices: const [],
       heldItems: const [
         PokemonHeldItem(name: 'light-ball', rarity: 5, version: 'gold'),
       ],

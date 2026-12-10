@@ -1,11 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
-import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/main.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/detail_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/failure.dart';
@@ -25,6 +24,7 @@ import 'package:pokefinder/src/3_domain/entities/move_detail.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_index_entry.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
 
@@ -42,7 +42,6 @@ const _megaForm = PokemonForm(
 final _megaPokemon = buildPokemon(
   id: 10033,
   name: 'venusaur-mega',
-  type1: PokemonType.grass,
   type2: PokemonType.poison,
   sprite: 'mega.png',
   speciesName: 'venusaur',
@@ -92,11 +91,11 @@ void main() {
     when(() => repository.getEncounters(any()))
         .thenAnswer((_) async => const Ok([]));
     when(() => repository.getFormDetails(any()))
-        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+        .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
     when(() => repository.getPokemonSpecies(any()))
-        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+        .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
     when(() => repository.getEvolutionChain(any()))
-        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+        .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
     when(() => repository.clearCache()).thenAnswer((_) async => const Ok(null));
     when(() => repository.getCacheSize())
         .thenAnswer((_) async => const Ok(1024));
@@ -132,7 +131,7 @@ void main() {
       when(() => repository.getPokemon(any()))
           .thenAnswer((_) async => Ok(pikachu));
 
-      await pumpAppWithRouter(tester, initialLocation: AppRoutes.home);
+      await pumpAppWithRouter(tester);
 
       expect(find.byType(HomePage), findsOneWidget);
 
@@ -164,9 +163,9 @@ void main() {
       'not found failure displays recovery UI and allows edit search back to home',
       (tester) async {
         when(() => repository.getPokemon(any()))
-            .thenAnswer((_) async => Err(PokemonNotFoundFailure()));
+            .thenAnswer((_) async => const Err(PokemonNotFoundFailure()));
 
-        await pumpAppWithRouter(tester, initialLocation: AppRoutes.home);
+        await pumpAppWithRouter(tester);
 
         // Enter unknown Pokémon in search and submit
         await tester.enterText(find.byType(TextField), 'missingno');
@@ -207,7 +206,9 @@ void main() {
       final pokemon = buildPokemon(id: 25, name: 'pikachu');
       when(() => repository.getPokemon(any())).thenAnswer((_) async {
         callCount++;
-        return callCount == 1 ? Err(PokemonNotFoundFailure()) : Ok(pokemon);
+        return callCount == 1
+            ? const Err(PokemonNotFoundFailure())
+            : Ok(pokemon);
       });
 
       await pumpAppWithRouter(
@@ -235,11 +236,7 @@ void main() {
     testWidgets('displays cached Pokémon with stale indicator when offline', (
       tester,
     ) async {
-      final cachedBulbasaur = buildPokemon(
-        id: 1,
-        name: 'bulbasaur',
-        isStale: true,
-      );
+      final cachedBulbasaur = buildPokemon(isStale: true);
       when(() => repository.getPokemon(any()))
           .thenAnswer((_) async => Ok(cachedBulbasaur));
 
@@ -277,7 +274,7 @@ void main() {
 
   group('Journey 4: Direct /pokemon/:nameOrId route navigation', () {
     testWidgets('direct route with name resolves to Detail', (tester) async {
-      final bulbasaur = buildPokemon(id: 1, name: 'bulbasaur');
+      final bulbasaur = buildPokemon();
       when(() => repository.getPokemon(any()))
           .thenAnswer((_) async => Ok(bulbasaur));
 
@@ -560,8 +557,6 @@ void main() {
       tester,
     ) async {
       final bulbasaur = buildPokemon(
-        id: 1,
-        name: 'bulbasaur',
         moves: const [
           PokemonMove(
             name: 'tackle',
@@ -604,8 +599,6 @@ void main() {
       'move detail failure shows retry button and succeeds on retry',
       (tester) async {
         final bulbasaur = buildPokemon(
-          id: 1,
-          name: 'bulbasaur',
           moves: const [
             PokemonMove(
               name: 'tackle',

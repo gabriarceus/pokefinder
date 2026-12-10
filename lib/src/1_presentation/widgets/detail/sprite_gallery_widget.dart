@@ -186,7 +186,6 @@ class _SpriteGalleryTile extends StatelessWidget {
                               (88 * MediaQuery.devicePixelRatioOf(context))
                                   .round(),
                           fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
                           errorBuilder: (context, _, _) => Icon(
                             Icons.broken_image_outlined,
                             size: 32,

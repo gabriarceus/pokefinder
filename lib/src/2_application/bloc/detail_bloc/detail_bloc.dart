@@ -84,7 +84,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
 
         emit(PokemonDetailSuccess(pokemon: pokemon, isLoadingEncounters: true));
 
-        add(RetryPokemonEncountersEvent());
+        add(const RetryPokemonEncountersEvent());
     }
   }
 
@@ -191,7 +191,7 @@ class PokemonDetailBloc extends Bloc<PokemonDetailEvent, PokemonDetailState> {
             failedForm: null,
           ),
         );
-        add(RetryPokemonEncountersEvent());
+        add(const RetryPokemonEncountersEvent());
     }
   }
 

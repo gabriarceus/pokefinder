@@ -77,7 +77,7 @@ so use explicit filenames for focused changes.
 
 ## Commands requiring an explicit request
 
-- `scripts/post_build.dart` and the VS Code task "Build Appbundle + Post build" create
+- `scripts/post_build.dart` and the VS Code task "(Release mode, Prod) Build Appbundle + Post build" create
   and push a Git tag.
 - `scripts/generate_canonical_table.dart` calls PokeAPI and rewrites canonical species data.
 - Release builds: `flutter build … --release`.
@@ -90,3 +90,4 @@ or `lib/src/3_domain/helpers/canonical_species_data.dart`. Update the source and
 AI sources live in `docs/ai/`. `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.claude/skills/`
 and `.opencode/skills/` are generated copies. Follow `docs/ai/README.md` after editing sources.
 Update the relevant documentation when a change affects a documented contract or workflow.
+Keep `CHANGELOG.md` entries sorted alphabetically within each subsection (`Added`, `Changed`, `Fixed`, `Removed`).

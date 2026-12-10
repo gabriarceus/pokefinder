@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/pages/matchups/matchup_page.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
@@ -41,7 +41,7 @@ void main() {
   group('AppRoutes.matchups', () {
     test('returns base path when empty', () {
       expect(AppRoutes.matchups(), equals('/matchups'));
-      expect(AppRoutes.matchups(const []), equals('/matchups'));
+      expect(AppRoutes.matchups(), equals('/matchups'));
     });
 
     test('encodes one or two slugs', () {
@@ -315,10 +315,7 @@ void main() {
     testWidgets('unselected chip text uses onSurface in light theme', (
       tester,
     ) async {
-      await tester.pumpApp(
-        home: Scaffold(body: MatchupPage(initialDefending: const [])),
-        themeMode: ThemeMode.light,
-      );
+      await tester.pumpApp(home: const Scaffold(body: MatchupPage()));
       await tester.pumpAndSettle();
 
       // TypeChip hands its label color to the FilterChip's labelStyle.
@@ -331,7 +328,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpApp(
-        home: Scaffold(body: MatchupPage(initialDefending: const [])),
+        home: const Scaffold(body: MatchupPage()),
         themeMode: ThemeMode.dark,
       );
       await tester.pumpAndSettle();
@@ -343,10 +340,9 @@ void main() {
 
     testWidgets('selected chip text uses contrasting color', (tester) async {
       await tester.pumpApp(
-        home: Scaffold(
-          body: MatchupPage(initialDefending: const [PokemonType.fire]),
+        home: const Scaffold(
+          body: MatchupPage(initialDefending: [PokemonType.fire]),
         ),
-        themeMode: ThemeMode.light,
       );
       await tester.pumpAndSettle();
 
@@ -364,7 +360,9 @@ void main() {
       tester,
     ) async {
       await tester.pumpApp(
-        home: Scaffold(body: MatchupPage(initialDefending: [PokemonType.fire])),
+        home: const Scaffold(
+          body: MatchupPage(initialDefending: [PokemonType.fire]),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -381,7 +379,9 @@ void main() {
       );
 
       await tester.pumpApp(
-        home: Scaffold(body: MatchupPage(initialDefending: [PokemonType.fire])),
+        home: const Scaffold(
+          body: MatchupPage(initialDefending: [PokemonType.fire]),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -397,14 +397,16 @@ void main() {
 
     testWidgets('rebuild with changed list updates selection', (tester) async {
       await tester.pumpApp(
-        home: Scaffold(body: MatchupPage(initialDefending: [PokemonType.fire])),
+        home: const Scaffold(
+          body: MatchupPage(initialDefending: [PokemonType.fire]),
+        ),
       );
       await tester.pumpAndSettle();
 
       await tester.pumpApp(
-        home: Scaffold(
+        home: const Scaffold(
           body: MatchupPage(
-            initialDefending: const [PokemonType.water, PokemonType.grass],
+            initialDefending: [PokemonType.water, PokemonType.grass],
           ),
         ),
       );

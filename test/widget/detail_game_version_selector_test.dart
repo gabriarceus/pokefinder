@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_game_version_selector.dart';
 import 'package:pokefinder/src/2_application/application.dart';
@@ -104,7 +104,7 @@ void main() {
       tester,
     ) async {
       final cubit = buildCubit();
-      final samplePokemon = buildPokemon(moves: const []);
+      final samplePokemon = buildPokemon();
 
       cubit.initialize(
         samplePokemon,
@@ -157,7 +157,6 @@ void main() {
         expect(semantics.label, contains('Game Version'));
         expect(semantics.label, contains('All Versions'));
       },
-      semanticsEnabled: true,
     );
   });
 }

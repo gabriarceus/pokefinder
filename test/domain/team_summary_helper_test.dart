@@ -10,7 +10,7 @@ TeamMember _member(
 }) {
   return TeamMember(
     pokemon: PokemonSummary(id: id, name: name, spriteUrl: '', types: types),
-    addedAt: DateTime.utc(2026, 1, 1),
+    addedAt: DateTime.utc(2026),
   );
 }
 
@@ -81,18 +81,8 @@ void main() {
 
     test('coverage of fetched pokemons unions both type slots', () {
       final pokemons = [
-        buildPokemon(
-          id: 1,
-          name: 'bulbasaur',
-          type1: PokemonType.grass,
-          type2: PokemonType.poison,
-        ),
-        buildPokemon(
-          id: 4,
-          name: 'charmander',
-          type1: PokemonType.fire,
-          type2: null,
-        ),
+        buildPokemon(type2: PokemonType.poison),
+        buildPokemon(id: 4, name: 'charmander', type1: PokemonType.fire),
       ];
 
       expect(
@@ -105,7 +95,7 @@ void main() {
   group('TeamSummaryHelper stat summary', () {
     test('sums and averages base stats across members', () {
       final summary = TeamSummaryHelper.buildStatSummary([
-        buildPokemon(stats: const [45, 49, 49, 65, 65, 45]),
+        buildPokemon(),
         buildPokemon(
           id: 150,
           name: 'mewtwo',
@@ -123,7 +113,7 @@ void main() {
 
     test('skips members without usable stats', () {
       final summary = TeamSummaryHelper.buildStatSummary([
-        buildPokemon(stats: const [45, 49, 49, 65, 65, 45]),
+        buildPokemon(),
         buildPokemon(id: 999, name: 'missingno', stats: const [10, 10]),
       ]);
 

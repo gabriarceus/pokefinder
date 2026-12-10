@@ -1,11 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
-import 'package:pokefinder/src/1_presentation/pages/detail/detail_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/comparison/comparison_page.dart';
+import 'package:pokefinder/src/1_presentation/pages/detail/detail_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/favorites/favorites_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/home/home_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/pokedex_browse/pokedex_browse_page.dart';
@@ -19,9 +19,9 @@ import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 import 'package:pokefinder/src/4_repository/repositories/mock_pokemon_repository.dart';
 
+import '../fixtures/pokemon_fixture.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
-import '../fixtures/pokemon_fixture.dart';
 
 class _RequestedPokemonRepository extends MockPokemonRepository {
   @override
@@ -139,7 +139,7 @@ void main() {
       'a ?query= update reuses the mounted HomeBloc and fills the field',
       (tester) async {
         await mockNetworkImagesFor(() async {
-          final router = createAppRouter(initialLocation: AppRoutes.home);
+          final router = createAppRouter();
           addTearDown(router.dispose);
           final previousStorage = HydratedBloc.storage;
           addTearDown(() => HydratedBloc.storage = previousStorage);

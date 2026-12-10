@@ -10,7 +10,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-
 jobs:
   verify:
     name: Quality Gates & Tests
@@ -74,12 +73,7 @@ jobs:
           fi
 
       - name: Run test suite with coverage and verify threshold
-        run: |
-          if [ -f "scripts/coverage.sh" ]; then
-            bash scripts/coverage.sh 70
-          else
-            flutter test --coverage
-          fi
+        run: bash scripts/coverage.sh 70
 
       # iOS build minutes are only spent when native iOS inputs can change:
       # every push to main and PRs touching ios/ or the dependency manifests.

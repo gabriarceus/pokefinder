@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokedex_filter_bottom_sheet.dart';
 import 'package:pokefinder/src/2_application/bloc/pokedex_bloc/pokedex_bloc.dart';
@@ -104,7 +104,7 @@ void main() {
 
       when(() => bloc.state).thenReturn(
         const PokedexState().copyWith(
-          filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+          filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
           loadingTypes: {PokemonType.fire},
         ),
       );
@@ -176,7 +176,7 @@ void main() {
       (tester) async {
         when(() => bloc.state).thenReturn(
           const PokedexState().copyWith(
-            filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+            filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
           ),
         );
 
@@ -242,7 +242,7 @@ void main() {
 
         when(() => bloc.state).thenReturn(
           const PokedexState().copyWith(
-            filters: PokedexFilters(
+            filters: const PokedexFilters(
               query: 'pika',
               selectedTypes: {PokemonType.fire, PokemonType.water},
               generation: 1,

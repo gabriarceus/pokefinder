@@ -36,7 +36,7 @@ void main() {
     final bulbasaur = buildPokemon();
     stubPokemon({
       'bulbasaur': Ok(bulbasaur),
-      'mew': Err(const NetworkUnavailableFailure('offline')),
+      'mew': const Err(NetworkUnavailableFailure('offline')),
     });
 
     cubit.load(['bulbasaur', 'mew']);
@@ -54,7 +54,7 @@ void main() {
 
   test('retry reloads only the failed entry', () async {
     final bulbasaur = buildPokemon();
-    stubPokemon({'bulbasaur': Err(const NetworkUnavailableFailure('offline'))});
+    stubPokemon({'bulbasaur': const Err(NetworkUnavailableFailure('offline'))});
     cubit.load(['bulbasaur']);
     await pumpEventQueue();
 
@@ -94,7 +94,7 @@ void main() {
     cubit.load(['bulbasaur']);
     cubit.retry(0);
 
-    stale.complete(Err(const NetworkUnavailableFailure('offline')));
+    stale.complete(const Err(NetworkUnavailableFailure('offline')));
     await pumpEventQueue();
     expect(cubit.state, [const LoadInProgress<Pokemon>()]);
 
@@ -121,7 +121,7 @@ void main() {
       await pumpEventQueue();
       expect(cubit.state, [LoadSuccess(bulbasaur)]);
 
-      stale.complete(Err(const NetworkUnavailableFailure('offline')));
+      stale.complete(const Err(NetworkUnavailableFailure('offline')));
       await pumpEventQueue();
 
       expect(cubit.state, [LoadSuccess(bulbasaur)]);

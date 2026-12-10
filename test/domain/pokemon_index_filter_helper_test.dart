@@ -150,7 +150,6 @@ void main() {
         final missingResult = PokemonIndexFilterHelper.filterAndSort(
           entries: entriesWithoutTypes,
           selectedTypes: {PokemonType.fire},
-          typeIdMap: const {},
         );
         expect(missingResult, isEmpty);
 
@@ -171,7 +170,6 @@ void main() {
       final fireMatches = PokemonIndexFilterHelper.filterAndSort(
         entries: entries,
         selectedTypes: {PokemonType.fire},
-        typeIdMap: const {},
       );
       expect(fireMatches.map((e) => e.name), ['charmander', 'charizard']);
     });
@@ -265,7 +263,6 @@ void main() {
         final interleaved = PokemonIndexFilterHelper.filterAndSort(
           entries: catalog,
           formFilter: PokedexFormFilter.all,
-          sortOrder: PokedexSortOrder.idAscending,
         );
 
         // Verifies: Venusaur -> Mega Venusaur -> Charmander

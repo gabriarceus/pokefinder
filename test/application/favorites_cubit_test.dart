@@ -73,7 +73,7 @@ void main() {
 
     test('toggleFavorite adds a favorite and addFavorite replaces it', () {
       final cubit = buildCubit();
-      cubit.toggleFavorite(_summary(25, 'pikachu', types: const []));
+      cubit.toggleFavorite(_summary(25, 'pikachu'));
       expect(cubit.isFavorite(25), isTrue);
 
       // A shiny form of the same species is the same favorite, not a duplicate.
@@ -110,7 +110,7 @@ void main() {
       late _MutableClock clock;
 
       setUp(() {
-        final t1 = DateTime.utc(2026, 1, 1);
+        final t1 = DateTime.utc(2026);
         final t2 = DateTime.utc(2026, 1, 2);
         final t3 = DateTime.utc(2026, 1, 3);
 

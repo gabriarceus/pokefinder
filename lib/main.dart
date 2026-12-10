@@ -1,12 +1,12 @@
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:injectable/injectable.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/bootstrap.dart';
+import 'package:pokefinder/bootstrap/mobile_storage_initializer.dart';
 import 'package:pokefinder/src/1_presentation/presentation.dart';
 import 'package:pokefinder/src/2_application/application.dart';
-import 'package:pokefinder/bootstrap/mobile_storage_initializer.dart';
 
 void main() {
   bootstrap(then: () => const MyApp());

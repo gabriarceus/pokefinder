@@ -1,10 +1,10 @@
 import 'dart:ui';
 
+import 'package:en_logger/en_logger.dart';
 import 'package:equatable/equatable.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/3_domain/entities/language.dart';
-import 'package:en_logger/en_logger.dart';
 
 const _languageKey = 'language';
 

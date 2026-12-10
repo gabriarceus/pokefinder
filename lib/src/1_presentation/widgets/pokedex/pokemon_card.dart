@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
@@ -208,7 +208,6 @@ class PokemonCard extends StatelessWidget {
                                       MediaQuery.devicePixelRatioOf(context))
                                   .round(),
                           fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
                           loadingBuilder: (context, child, progress) {
                             if (progress == null) return child;
                             return const SizedBox.square(

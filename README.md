@@ -44,6 +44,7 @@ The detail and comparison screens offer a copy-link action that copies the deep 
 ## Tools used
 
 - **[Flutter](https://flutter.dev) + [fvm](https://fvm.app)** — UI toolkit, SDK pinned in `.fvmrc`
+- **[material_ui](https://pub.dev/packages/material_ui)** — standalone Material Design components and localization delegates
 - **[flutter_bloc](https://pub.dev/packages/flutter_bloc) / [hydrated_bloc](https://pub.dev/packages/hydrated_bloc)** — state management, with persisted language, theme, favorites, teams, and history
 - **[get_it](https://pub.dev/packages/get_it) + [injectable](https://pub.dev/packages/injectable)** — dependency injection; swaps real and mock data sources per flavor
 - **[go_router](https://pub.dev/packages/go_router)** — navigation between screens
@@ -51,7 +52,7 @@ The detail and comparison screens offer a copy-link action that copies the deep 
 - **[hive_ce](https://pub.dev/packages/hive_ce) + [path_provider](https://pub.dev/packages/path_provider)** — local cache for API responses
 - **Dart 3 `Result<T, PokemonFailure>`** — sealed `Ok`/`Err` error handling with a sealed `PokemonFailure`
 - **[just_audio](https://pub.dev/packages/just_audio) + [just_audio_media_kit](https://pub.dev/packages/just_audio_media_kit)** — plays the Pokémon cry (`.ogg` on iOS)
-- **[intl](https://pub.dev/packages/intl) + flutter_localizations** — locale-aware formatting and translations (ARB files)
+- **[intl](https://pub.dev/packages/intl)** — locale-aware formatting and translations (ARB files)
 - **[en_logger](https://pub.dev/packages/en_logger)** — prefixed logging with release-mode redaction
 - **[bloc_concurrency](https://pub.dev/packages/bloc_concurrency) + [clock](https://pub.dev/packages/clock)** — request transformers, deterministic cache expiry
 - **[package_info_plus](https://pub.dev/packages/package_info_plus) + [url_launcher](https://pub.dev/packages/url_launcher)** — About screen version info and external links
@@ -119,7 +120,7 @@ fvm flutter gen-l10n
 fvm flutter run --flavor dev
 ```
 
-Generated files (`*.g.dart`, `bootstrap.config.dart`, `lib/l10n/app_localizations*.dart`) are never hand-edited; fix the source, then re-run codegen.
+Generated files (`*.g.dart`, `bootstrap.config.dart`, `lib/l10n/app_localizations*.dart`, `lib/src/3_domain/helpers/canonical_species_data.dart`) are never hand-edited; fix the source, then re-run codegen.
 
 ## Quality checks
 
@@ -151,7 +152,7 @@ The individual commands, and test coverage:
 
 ```bash
 fvm dart format lib test scripts   # apply formatting
-fvm flutter analyze                # static analysis
+fvm flutter analyze --fatal-infos  # static analysis
 fvm flutter test                   # tests (unit, bloc, widget, integration journeys)
 bash scripts/coverage.sh           # tests with total line coverage
 bash scripts/coverage.sh 70        # ...and fail below the given percentage

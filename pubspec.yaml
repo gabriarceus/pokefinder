@@ -10,15 +10,13 @@ dependencies:
   # Framework & Localization
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
   intl: ^0.20.3
 
   # UI & Navigation
   go_router: ^18.2.0
   material_ui: ^1.13.0
 
-  # State, DI & Functional
+  # State & DI
   bloc: ^9.2.3
   bloc_concurrency: ^0.3.2
   equatable: ^3.0.0

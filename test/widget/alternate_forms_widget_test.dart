@@ -1,7 +1,7 @@
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
@@ -20,7 +20,7 @@ class _MockPokemonRepository extends Mock implements IPokemonRepository {}
 void main() {
   setUpAll(() {
     registerFallbackValue(
-      SelectPokemonFormEvent(const PokemonForm(name: 'fallback', url: '')),
+      const SelectPokemonFormEvent(PokemonForm(name: 'fallback', url: '')),
     );
   });
 
@@ -32,7 +32,7 @@ void main() {
     when(() => mockBloc.stream).thenAnswer((_) => const Stream.empty());
     repository = _MockPokemonRepository();
     when(() => repository.getFormDetails(any()))
-        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+        .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
     getIt.registerFactory<PokemonFormDetailsCubit>(
       () => PokemonFormDetailsCubit(EnLogger(), repository),
     );
@@ -155,8 +155,8 @@ void main() {
             PokeApiUrlHelper.pokemonUrl('meowth-alola'),
           ),
         ).thenAnswer(
-          (_) async => Ok(
-            const PokemonFormDetails(
+          (_) async => const Ok(
+            PokemonFormDetails(
               id: 10107,
               name: 'meowth-alola',
               type1: PokemonType.dark,
@@ -244,7 +244,7 @@ void main() {
       tester,
     ) async {
       await mockNetworkImagesFor(() async {
-        final forms = const [
+        const forms = [
           PokemonForm(name: 'meowth', url: 'url/52/'),
           PokemonForm(name: 'meowth-alola', url: 'url/10107/'),
           PokemonForm(name: 'meowth-galar', url: 'url/10161/'),
@@ -269,8 +269,8 @@ void main() {
 
         verify(
           () => mockBloc.add(
-            SelectPokemonFormEvent(
-              const PokemonForm(name: 'meowth-alola', url: 'url/10107/'),
+            const SelectPokemonFormEvent(
+              PokemonForm(name: 'meowth-alola', url: 'url/10107/'),
             ),
           ),
         ).called(1);
@@ -281,7 +281,7 @@ void main() {
       'tapping already selected form does not dispatch duplicate event',
       (tester) async {
         await mockNetworkImagesFor(() async {
-          final forms = const [
+          const forms = [
             PokemonForm(name: 'meowth', url: 'url/52/'),
             PokemonForm(name: 'meowth-alola', url: 'url/10107/'),
           ];
@@ -312,7 +312,7 @@ void main() {
       tester,
     ) async {
       await mockNetworkImagesFor(() async {
-        final forms = const [
+        const forms = [
           PokemonForm(name: 'meowth', url: 'url/52/'),
           PokemonForm(name: 'meowth-alola', url: 'url/10107/'),
         ];
@@ -338,6 +338,6 @@ void main() {
 
         verify(() => mockBloc.add(SelectPokemonFormEvent(forms[1]))).called(1);
       });
-    }, semanticsEnabled: true);
+    });
   });
 }

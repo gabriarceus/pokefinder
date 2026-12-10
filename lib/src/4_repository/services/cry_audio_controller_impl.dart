@@ -203,7 +203,7 @@ class JustAudioCryController implements CryAudioController {
       }
       if (generation != _generation) return false;
       await _player
-          .setAudioSource(AudioSource.uri(Uri.parse(url)), preload: true)
+          .setAudioSource(AudioSource.uri(Uri.parse(url)))
           .timeout(_loadTimeout);
       _logger.info('Audio source loaded successfully', prefix: _prefix);
       return generation == _generation && !_unavailable;

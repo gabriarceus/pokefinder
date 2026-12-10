@@ -33,12 +33,12 @@ void main() {
         () => repository.getFormDetails(
           PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
         ),
-      ).thenAnswer((_) async => Ok(megaX));
+      ).thenAnswer((_) async => const Ok(megaX));
       when(
         () => repository.getFormDetails(
           PokeApiUrlHelper.pokemonUrl('charizard-mega-y'),
         ),
-      ).thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+      ).thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
 
       await cubit.load(const [
         PokemonForm(
@@ -64,7 +64,7 @@ void main() {
       () => repository.getFormDetails(
         PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
       ),
-    ).thenAnswer((_) async => Ok(megaX));
+    ).thenAnswer((_) async => const Ok(megaX));
     const forms = [PokemonForm(name: 'charizard-mega-x', url: 'url/10034/')];
 
     await cubit.load(forms);
@@ -82,7 +82,7 @@ void main() {
       () => repository.getFormDetails(
         PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
       ),
-    ).thenAnswer((_) async => Ok(megaX));
+    ).thenAnswer((_) async => const Ok(megaX));
 
     await cubit.load(const [
       PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),

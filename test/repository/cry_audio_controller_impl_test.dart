@@ -194,7 +194,7 @@ void main() {
       await controller.toggle(testUrl);
 
       verify(() => player.stop()).called(1);
-      verify(() => player.setAudioSource(any(), preload: true)).called(1);
+      verify(() => player.setAudioSource(any())).called(1);
     });
 
     test('setVolume clamps volume and delegates to player', () async {

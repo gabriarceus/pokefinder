@@ -1,7 +1,7 @@
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/move_detail_bottom_sheet.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
@@ -46,7 +46,7 @@ void main() {
     (tester) async {
       const failure = NetworkUnavailableFailure();
       when(() => repository.getMoveDetail(any()))
-          .thenAnswer((_) async => Err(failure));
+          .thenAnswer((_) async => const Err(failure));
 
       await tester.pumpApp(
         home: const Scaffold(
@@ -78,8 +78,8 @@ void main() {
     tester,
   ) async {
     when(() => repository.getMoveDetail(any())).thenAnswer(
-      (_) async => Ok(
-        const MoveDetail(
+      (_) async => const Ok(
+        MoveDetail(
           id: 33,
           name: 'tackle',
           accuracy: 100,
@@ -105,7 +105,7 @@ void main() {
       locale: const Locale('it'),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(2.0)),
+            .copyWith(textScaler: const TextScaler.linear(2.0)),
         child: child!,
       ),
       home: const Scaffold(
@@ -130,8 +130,8 @@ void main() {
     tester,
   ) async {
     when(() => repository.getMoveDetail(any())).thenAnswer(
-      (_) async => Ok(
-        const MoveDetail(
+      (_) async => const Ok(
+        MoveDetail(
           id: 33,
           name: 'tackle',
           accuracy: 100,

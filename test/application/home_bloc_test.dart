@@ -4,8 +4,8 @@ import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/bloc/home_bloc/home_bloc.dart';
-import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_index_entry.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
 
@@ -67,7 +67,7 @@ void main() {
       'a failure records indexFailure while leaving search operable',
       () async {
         when(() => pokemonRepository.getPokemonIndex())
-            .thenAnswer((_) async => Err(const UnexpectedFailure('offline')));
+            .thenAnswer((_) async => const Err(UnexpectedFailure('offline')));
 
         bloc.add(LoadIndex());
         await pumpEventQueue();
@@ -100,7 +100,7 @@ void main() {
       await pumpEventQueue();
       expect(bloc.state.pokemonIndex, entries);
 
-      stale.complete(Err(const UnexpectedFailure('offline')));
+      stale.complete(const Err(UnexpectedFailure('offline')));
       await pumpEventQueue();
 
       expect(bloc.state.indexFailure, isNull);

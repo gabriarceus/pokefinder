@@ -12,9 +12,7 @@ import 'package:pokefinder/src/4_repository/interceptors/logging_interceptor.dar
 final GetIt getIt = GetIt.instance;
 
 @InjectableInit(
-  initializerName: 'init', // default
   preferRelativeImports: true, // default
-  asExtension: true, // default
 )
 Future<void> configureDependencies(String environment) async {
   await getIt.reset();

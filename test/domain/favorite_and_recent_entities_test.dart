@@ -3,7 +3,7 @@ import 'package:pokefinder/src/3_domain/domain.dart';
 
 void main() {
   group('FavoritePokemon entity', () {
-    final now = DateTime.utc(2026, 9, 13, 12, 0, 0);
+    final now = DateTime.utc(2026, 9, 13, 12);
 
     test('serializes to JSON and deserializes back faithfully', () {
       final original = FavoritePokemon(
@@ -50,7 +50,7 @@ void main() {
   });
 
   group('RecentPokemon entity', () {
-    final now = DateTime.utc(2026, 9, 13, 12, 0, 0);
+    final now = DateTime.utc(2026, 9, 13, 12);
 
     test('serializes to JSON and deserializes back faithfully', () {
       final original = RecentPokemon(
@@ -84,7 +84,7 @@ void main() {
   });
 
   group('PokemonSummary form identity', () {
-    final now = DateTime.utc(2026, 9, 13, 12, 0, 0);
+    final now = DateTime.utc(2026, 9, 13, 12);
 
     test('round-trips the form lineage through JSON', () {
       const original = PokemonSummary(
@@ -132,7 +132,7 @@ void main() {
 
       expect(entry.id, 10103);
       expect(entry.effectiveParentSpeciesId, 37);
-      expect(entry.getDisplayName(languageCode: 'en'), 'Alolan Vulpix');
+      expect(entry.getDisplayName(), 'Alolan Vulpix');
       expect(entry.getDisplayName(languageCode: 'it'), 'Vulpix di Alola');
       expect(entry.formBadgeText, 'ALOLA');
       // A round trip must not degrade the artwork back to the pixel sprite.
@@ -140,12 +140,8 @@ void main() {
     });
 
     test('distinguishes a form from its base species by id', () {
-      final base = const PokemonSummary(
-        id: 6,
-        name: 'charizard',
-        spriteUrl: '',
-      );
-      final megaX = const PokemonSummary(
+      const base = PokemonSummary(id: 6, name: 'charizard', spriteUrl: '');
+      const megaX = PokemonSummary(
         id: 10034,
         name: 'charizard-mega-x',
         spriteUrl: '',

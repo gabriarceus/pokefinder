@@ -36,7 +36,7 @@ void main() {
     apiClient = _MockApiClient();
     localStorage = _MockLocalStorage();
     logger = _MockEnLogger();
-    simulatedNow = DateTime(2026, 1, 1, 12, 0, 0);
+    simulatedNow = DateTime(2026, 1, 1, 12);
     cache = PokeApiCache(
       apiClient: apiClient,
       localStorage: localStorage,
@@ -335,9 +335,9 @@ void main() {
     });
 
     test('reads of different urls are not deduplicated', () async {
-      stubCacheEntry(null, url: _endpoint);
+      stubCacheEntry(null);
       stubCacheEntry(null, url: _otherEndpoint);
-      stubNetworkPayload(_networkPayload, url: _endpoint);
+      stubNetworkPayload(_networkPayload);
       when(() => apiClient.get<Map<String, dynamic>>(_otherEndpoint))
           .thenAnswer((_) async => {'name': 'ditto', 'source': 'network'});
 
@@ -405,7 +405,7 @@ void main() {
     });
 
     test('evicts a write that lands after the clear', () async {
-      var releaseWrite = Completer<void>();
+      final releaseWrite = Completer<void>();
       when(() => localStorage.write<Map<String, dynamic>>(any(), any()))
           .thenAnswer((_) => releaseWrite.future);
       when(() => localStorage.delete(any())).thenAnswer((_) async {});

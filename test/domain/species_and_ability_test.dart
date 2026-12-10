@@ -62,7 +62,7 @@ void main() {
           'È possibile vedere Bulbasaur mentre schiaccia un pisolino sotto il sole.',
         );
         expect(
-          species.flavorTextFor(languageCode: 'en', version: null),
+          species.flavorTextFor(languageCode: 'en'),
           'Bulbasaur can be seen napping in bright sunlight.',
         );
       },

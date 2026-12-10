@@ -1,9 +1,9 @@
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
@@ -66,7 +66,7 @@ void main() {
     reset(repository);
     when(
       () => repository.getPokemon(any()),
-    ).thenAnswer((_) async => Err(const NetworkUnavailableFailure('offline')));
+    ).thenAnswer((_) async => const Err(NetworkUnavailableFailure('offline')));
     when(() => repository.getEncounters(any()))
         .thenAnswer((_) async => const Ok(<PokemonEncounter>[]));
     cubits = TestAppCubits(
@@ -349,9 +349,8 @@ void main() {
       tester,
     ) async {
       await mockNetworkImagesFor(() async {
-        when(
-          () => repository.getPokemon(any()),
-        ).thenAnswer((_) async => Ok(buildPokemon(id: 1, name: 'bulbasaur')));
+        when(() => repository.getPokemon(any()))
+            .thenAnswer((_) async => Ok(buildPokemon()));
         when(() => repository.getEncounters(any()))
             .thenAnswer((_) async => const Ok(<PokemonEncounter>[]));
         final teamId = teamsCubit.createTeam('Team');

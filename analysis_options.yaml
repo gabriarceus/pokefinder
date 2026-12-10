@@ -15,8 +15,20 @@ analyzer:
 
 linter:
   rules:
-    # Surface discarded or floating futures and unmanaged resources.
+    # Surface discarded or floating futures, unmanaged resources, and common bugs.
     avoid_dynamic_calls: true
     cancel_subscriptions: true
     close_sinks: true
+    literal_only_boolean_expressions: true
+    no_adjacent_strings_in_list: true
+    throw_in_finally: true
     unawaited_futures: true
+
+    # Keep code clean, explicit, and const-friendly.
+    always_declare_return_types: true
+    avoid_redundant_argument_values: true
+    directives_ordering: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_final_in_for_each: true
+    prefer_final_locals: true

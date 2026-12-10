@@ -1,7 +1,7 @@
 import 'package:bloc/bloc.dart';
+import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_state.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/helpers/game_version_mappings.dart';
-import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_state.dart';
 
 export 'detail_game_version_state.dart';
 

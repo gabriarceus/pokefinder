@@ -148,7 +148,6 @@ class _EvolutionTreeView extends StatelessWidget {
     if (node.evolvesTo.length == 1) {
       return Row(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [_nodeCard(node), _branchRow(node.evolvesTo.first)],
       );
     }
@@ -156,7 +155,6 @@ class _EvolutionTreeView extends StatelessWidget {
     // Stage with multiple branches (e.g. Gloom -> Vileplume / Bellossom)
     return Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         _nodeCard(node),
         const SizedBox(width: 8),

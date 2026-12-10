@@ -1,7 +1,7 @@
 import 'package:flutter/semantics.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
@@ -90,7 +90,11 @@ void main() {
 
         await pumpCard(
           tester,
-          SizedBox(width: 160, height: 180, child: PokemonCard(entry: entry)),
+          const SizedBox(
+            width: 160,
+            height: 180,
+            child: PokemonCard(entry: entry),
+          ),
           onPokemon: (value) => navigatedTo = value,
         );
         await tester.settleBounded();

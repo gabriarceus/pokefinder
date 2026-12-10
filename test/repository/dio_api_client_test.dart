@@ -186,7 +186,6 @@ void main() {
         when(() => dio.get<dynamic>(any())).thenThrow(
           DioException(
             requestOptions: requestOptions,
-            type: DioExceptionType.unknown,
             error: const FormatException('malformed data'),
           ),
         );
@@ -202,7 +201,6 @@ void main() {
       when(() => dio.get<dynamic>(any())).thenThrow(
         DioException(
           requestOptions: requestOptions,
-          type: DioExceptionType.unknown,
           error: const SocketException('connection reset'),
         ),
       );

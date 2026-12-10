@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:en_logger/en_logger.dart';
-import 'package:hydrated_bloc/hydrated_bloc.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/main.dart';
@@ -21,6 +21,10 @@ void main() {
     testWidgets('renders StartupErrorApp when storage initialization throws', (
       tester,
     ) async {
+      final previousDebugPrint = debugPrint;
+      debugPrint = (_, {wrapWidth}) {};
+      addTearDown(() => debugPrint = previousDebugPrint);
+
       Widget? renderedApp;
 
       await bootstrap(
@@ -48,6 +52,10 @@ void main() {
     });
 
     testWidgets('retry re-attempts bootstrap execution', (tester) async {
+      final previousDebugPrint = debugPrint;
+      debugPrint = (_, {wrapWidth}) {};
+      addTearDown(() => debugPrint = previousDebugPrint);
+
       Widget? renderedApp;
       var attempts = 0;
 

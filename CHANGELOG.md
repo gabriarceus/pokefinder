@@ -6,30 +6,30 @@ All notable changes to this project will be documented in this file, following t
 
 ### Added
 
-- Hardened recovery and resilience: corrupt API cache recovery, nullable PokeAPI payload parsing, typed network and storage failures, stale-response guards, and safe audio playback and persisted-state parsing.
 - A 24-hour Pokémon catalog memo with shared concurrent loads, plus dependency-injection disposal for the network, storage and app cubit singletons.
+- Hardened recovery and resilience: corrupt API cache recovery, nullable PokeAPI payload parsing, typed network and storage failures, stale-response guards, and safe audio playback and persisted-state parsing.
 - Strict static analysis, a locale-independent coverage gate that ignores generated files, and a macOS iOS build check in CI.
 
 ### Changed
 
-- Simplified repository, cache, audio, DTO, domain, presentation and test layers: consolidated raw PokeAPI models, split form classification from display-name formatting, replaced Cartesian evolution ARB keys with composable modifiers, standardized Material 3 bottom sheets, 4-digit dex numbers and `context.t()`, and shared widget-test helpers.
-- Detail, evolution, Pokédex, teams, comparison, settings and router screens now handle forms, localized search, deep links, SnackBars, and small or scaled layouts more reliably.
-- Shared grid, empty-state, card and surface components keep screens consistent.
 - Android release signing fails fast across single- and multi-flavor `prodRelease` Gradle tasks, and iOS dev and prod builds expose distinct names with English and Italian localizations.
-- Upgraded the Flutter SDK to 3.50.2 (Dart 3.14.2), bumped the Dart SDK constraint to `^3.14.0`, and updated project dependencies (`material_ui`, `go_router`, `hive_ce`, `bloc`, `flutter_bloc`, `bloc_concurrency`, `hydrated_bloc`, `build_runner`, and `injectable_generator`).
+- Detail, evolution, Pokédex, teams, comparison, settings and router screens now handle forms, localized search, deep links, SnackBars, and small or scaled layouts more reliably.
 - Replaced `dartz` (`Either`/`Unit`) with a native Dart 3 sealed `Result<T, F>` (`Ok`/`Err`), narrowed widget rebuild scopes with `BlocSelector`, added `cacheWidth` to network images, offloaded large Dio and Hive JSON decoding to background isolates (`Isolate.run`), and switched `HiveLocalStorage` to a `LazyBox` with O(1) cache size reporting.
+- Shared grid, empty-state, card and surface components keep screens consistent.
+- Simplified repository, cache, audio, DTO, domain, presentation and test layers: consolidated raw PokeAPI models, split form classification from display-name formatting, replaced Cartesian evolution ARB keys with composable modifiers, standardized Material 3 bottom sheets, 4-digit dex numbers and `context.t()`, and shared widget-test helpers.
+- Upgraded the Flutter SDK to 3.50.2 (Dart 3.14.2), bumped the Dart SDK constraint to `^3.14.0`, and updated project dependencies (`material_ui`, `go_router`, `hive_ce`, `bloc`, `flutter_bloc`, `bloc_concurrency`, `hydrated_bloc`, `build_runner`, and `injectable_generator`).
 
 ### Fixed
 
-- Restored screen-reader tap activation across interactive cards, cry playback, type chips, sprite gallery tiles and recent-history cards.
-- Replaced static Mega whitelists with `kGen6MegaSpecies` so all PokeAPI Mega forms (including *Legends: Z-A*) appear with accurate Gen 6 vs Gen 9+ generation attribution, and preserved qualifiers on multi-form G-Max and battle variants.
-- Wired the active UI locale into Pokédex Browse filtering, fixed offline catalog retry backoff and Hive lock serialization, fixed `coverage.sh` dropping hand-written `*g.dart` files, and eliminated the `SIGPIPE` race in the CI iOS detection step.
-- Malformed persisted favorites, history, preferences and teams no longer wipe valid records; playback and cache failures no longer wedge loading or hide network errors.
 - Localized form and evolution names, Italian copy, slug translators and log redaction.
+- Malformed persisted favorites, history, preferences and teams no longer wipe valid records; playback and cache failures no longer wedge loading or hide network errors.
+- Replaced static Mega whitelists with `kGen6MegaSpecies` so all PokeAPI Mega forms (including *Legends: Z-A*) appear with accurate Gen 6 vs Gen 9+ generation attribution, and preserved qualifiers on multi-form G-Max and battle variants.
+- Restored screen-reader tap activation across interactive cards, cry playback, type chips, sprite gallery tiles and recent-history cards.
+- Wired the active UI locale into Pokédex Browse filtering, fixed offline catalog retry backoff and Hive lock serialization, fixed `coverage.sh` dropping hand-written `*g.dart` files, and eliminated the `SIGPIPE` race in the CI iOS detection step.
 
 ### Removed
 
-- `flutter_spinkit`, `dartz`, the obsolete `appLocalizationsDelegates` helper, redundant domain/application/widget wrappers and barrels, brittle configuration meta-tests, and stale configuration.
+- `flutter_spinkit`, `dartz`, `flutter_localizations`, the obsolete `appLocalizationsDelegates` helper, redundant domain/application/widget wrappers and barrels, brittle configuration meta-tests, and stale configuration.
 
 ## [1.0.0-rc2] - 2026-11-14
 
@@ -41,10 +41,10 @@ All notable changes to this project will be documented in this file, following t
 
 ### Changed
 
+- Enabled Android Built-in Kotlin and upgraded project dependencies (`package_info_plus`, `url_launcher`, `go_router`, `equatable`, `injectable`, `en_logger`, and codegen tooling).
 - Replaced four duplicate load cubits with one generic load cubit and one shared inline error card; shared headings, empty states and link and comparison actions.
 - Simplified application and repository architecture, shared data models and UI components; improved caching, localization, theming and navigation.
 - Upgraded the Flutter SDK to 3.50.0 (migrating Material imports and localization delegates to `material_ui`), Gradle to 9.9.1, Android Gradle Plugin to 9.5.1, and Kotlin to 2.4.21.
-- Enabled Android Built-in Kotlin and upgraded project dependencies (`package_info_plus`, `url_launcher`, `go_router`, `equatable`, `injectable`, `en_logger`, and codegen tooling).
 
 ### Fixed
 

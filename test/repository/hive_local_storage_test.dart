@@ -16,7 +16,7 @@ void main() {
   setUp(() async {
     tempDir = Directory.systemTemp.createTempSync('hive_local_storage_test_');
     Hive.init(tempDir.path);
-    simulatedTime = DateTime(2026, 1, 1, 12, 0, 0);
+    simulatedTime = DateTime(2026, 1, 1, 12);
     storage = HiveLocalStorage.withMaxEntries(
       clock: Clock(() => simulatedTime),
       maxEntries: 3,

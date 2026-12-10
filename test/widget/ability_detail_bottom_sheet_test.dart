@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/ability_detail_bottom_sheet.dart';
@@ -172,7 +172,7 @@ void main() {
         locale: const Locale('it'),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(2.0)),
+              .copyWith(textScaler: const TextScaler.linear(2.0)),
           child: child!,
         ),
         home: Scaffold(

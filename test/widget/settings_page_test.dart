@@ -1,7 +1,7 @@
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/pages/settings/settings_page.dart';
 import 'package:pokefinder/src/2_application/application.dart';
@@ -231,7 +231,7 @@ void main() {
       tester,
     ) async {
       when(() => repository.clearCache())
-          .thenAnswer((_) async => Err(const StorageFailure('disk full')));
+          .thenAnswer((_) async => const Err(StorageFailure('disk full')));
       await pumpSettings(tester);
       await tester.pumpAndSettle();
 

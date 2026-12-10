@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:en_logger/en_logger.dart';
@@ -7,11 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/3_domain/entities/damage_class.dart';
-import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/entities/evolution_chain.dart';
 import 'package:pokefinder/src/3_domain/entities/move_detail.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/api_client.dart';
@@ -483,7 +483,7 @@ void main() {
 
   group('getPokemon failures', () {
     test('a transport error is mapped to its PokemonFailure', () async {
-      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
+      when(() => cache.get<Map<String, dynamic>>(any()))
           .thenThrow(ApiException(message: 'unauthorized', statusCode: 401));
 
       final result = await repository.getPokemon('venusaur');
@@ -506,9 +506,7 @@ void main() {
         final result = await repository.getPokemon('   ');
 
         expect(leftOf(result), isA<BadRequestFailure>());
-        verifyNever(
-          () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-        );
+        verifyNever(() => cache.get<Map<String, dynamic>>(any()));
       },
     );
   });
@@ -542,8 +540,7 @@ void main() {
     /// Runs [getPokemon] with the cache throwing [error] and returns the
     /// resulting failure.
     Future<PokemonFailure> failureFor(Object error) {
-      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
-          .thenThrow(error);
+      when(() => cache.get<Map<String, dynamic>>(any())).thenThrow(error);
       return repository.getPokemon('venusaur').then(leftOf<Pokemon>);
     }
 
@@ -637,7 +634,7 @@ void main() {
 
     test('a file system exception becomes StorageFailure', () async {
       expect(
-        await failureFor(FileSystemException('disk full', '/tmp/cache')),
+        await failureFor(const FileSystemException('disk full', '/tmp/cache')),
         isA<StorageFailure>(),
       );
     });
@@ -828,7 +825,7 @@ void main() {
     });
 
     test('a 404 becomes PokemonNotFoundFailure', () async {
-      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
+      when(() => cache.get<Map<String, dynamic>>(any()))
           .thenThrow(ApiException(message: 'missing', statusCode: 404));
 
       expect(
@@ -838,7 +835,7 @@ void main() {
     });
 
     test('a corrupt payload becomes InvalidResponseFailure', () async {
-      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
+      when(() => cache.get<Map<String, dynamic>>(any()))
           .thenThrow(const FormatException('malformed ability'));
 
       expect(
@@ -1017,13 +1014,8 @@ void main() {
         final url = PokeApiUrlHelper.pokemonIndexUrl();
         final pending =
             Completer<({Map<String, dynamic> data, bool isStale})>();
-        when(
-          () => cache.get<Map<String, dynamic>>(
-            url,
-            forceRefresh: false,
-            evictable: false,
-          ),
-        ).thenAnswer((_) => pending.future);
+        when(() => cache.get<Map<String, dynamic>>(url, evictable: false))
+            .thenAnswer((_) => pending.future);
         final oldRequest = repository.getPokemonIndex();
         when(() => cache.clear()).thenAnswer((_) async {});
         await repository.clearCache();
@@ -1157,7 +1149,6 @@ void main() {
         verify(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).called(2);
@@ -1166,7 +1157,6 @@ void main() {
         verify(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).called(1);
@@ -1176,7 +1166,7 @@ void main() {
     test(
       'reloads the in-memory index after the 24 hour catalog lifetime',
       () async {
-        var now = DateTime.utc(2026, 1, 1);
+        var now = DateTime.utc(2026);
         final timed = PokemonRepositoryImpl(
           cache,
           EnLogger(),
@@ -1186,7 +1176,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).thenAnswer((_) async {
@@ -1214,7 +1203,7 @@ void main() {
     );
 
     test('serves the memoized catalog when an expired refresh fails', () async {
-      var now = DateTime.utc(2026, 1, 1);
+      var now = DateTime.utc(2026);
       final timed = PokemonRepositoryImpl(
         cache,
         EnLogger(),
@@ -1225,7 +1214,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).thenAnswer((_) async {
@@ -1261,7 +1249,7 @@ void main() {
     test(
       'backs off when an expired catalog refresh returns a stale cached copy',
       () async {
-        var now = DateTime.utc(2026, 1, 1);
+        var now = DateTime.utc(2026);
         final timed = PokemonRepositoryImpl(
           cache,
           EnLogger(),
@@ -1272,7 +1260,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).thenAnswer((_) async {
@@ -1313,7 +1300,6 @@ void main() {
       when(
         () => cache.get<Map<String, dynamic>>(
           PokeApiUrlHelper.pokemonIndexUrl(),
-          forceRefresh: false,
           evictable: false,
         ),
       ).thenAnswer((_) => completer.future);
@@ -1333,7 +1319,6 @@ void main() {
       verify(
         () => cache.get<Map<String, dynamic>>(
           PokeApiUrlHelper.pokemonIndexUrl(),
-          forceRefresh: false,
           evictable: false,
         ),
       ).called(1);
@@ -1348,13 +1333,11 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonUrl('venusaur'),
-            forceRefresh: false,
           ),
         ).thenAnswer((_) => pokemonCompleter.future);
         when(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).thenAnswer((_) async {
@@ -1377,7 +1360,6 @@ void main() {
       when(
         () => cache.get<Map<String, dynamic>>(
           PokeApiUrlHelper.pokemonUrl('venusaur'),
-          forceRefresh: false,
         ),
       ).thenAnswer((_) => pokemonPayload.future);
       final indexPayload =
@@ -1385,7 +1367,6 @@ void main() {
       when(
         () => cache.get<Map<String, dynamic>>(
           PokeApiUrlHelper.pokemonIndexUrl(),
-          forceRefresh: false,
           evictable: false,
         ),
       ).thenAnswer((_) => indexPayload.future);
@@ -1398,7 +1379,6 @@ void main() {
       verify(
         () => cache.get<Map<String, dynamic>>(
           PokeApiUrlHelper.pokemonIndexUrl(),
-          forceRefresh: false,
           evictable: false,
         ),
       ).called(1);
@@ -1415,7 +1395,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             any(),
-            forceRefresh: false,
             evictable: any(named: 'evictable'),
           ),
         ).thenThrow(Exception('Unexpected crash'));
@@ -1453,10 +1432,7 @@ void main() {
 
       expect(rightOf(result), {4, 5});
       verify(
-        () => cache.get<Map<String, dynamic>>(
-          PokeApiUrlHelper.typeUrl('fire'),
-          forceRefresh: false,
-        ),
+        () => cache.get<Map<String, dynamic>>(PokeApiUrlHelper.typeUrl('fire')),
       ).called(1);
     });
 
@@ -1466,7 +1442,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             any(),
-            forceRefresh: false,
             evictable: any(named: 'evictable'),
           ),
         ).thenThrow(Exception('Unexpected crash'));
@@ -1655,7 +1630,6 @@ void main() {
         when(
           () => cache.get<Map<String, dynamic>>(
             PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: false,
             evictable: false,
           ),
         ).thenThrow(const SocketException('offline'));

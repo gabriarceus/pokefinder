@@ -105,7 +105,7 @@ void main() {
           forceRefresh: any(named: 'forceRefresh'),
         ),
       ).thenAnswer(
-        (_) async => Err(const NetworkUnavailableFailure('No internet')),
+        (_) async => const Err(NetworkUnavailableFailure('No internet')),
       );
 
       bloc.add(const PokedexFetchIndexEvent());
@@ -117,16 +117,16 @@ void main() {
 
     test('failure during pull-to-refresh preserves existing entries', () async {
       when(
-        () => repository.getPokemonIndex(forceRefresh: false),
+        () => repository.getPokemonIndex(),
       ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
 
-      bloc.add(const PokedexFetchIndexEvent(forceRefresh: false));
+      bloc.add(const PokedexFetchIndexEvent());
       await pumpEventQueue();
       expect(bloc.state.allEntries.length, 4);
 
       // Now simulate refresh failure
       when(() => repository.getPokemonIndex(forceRefresh: true)).thenAnswer(
-        (_) async => Err(const NetworkUnavailableFailure('No internet')),
+        (_) async => const Err(NetworkUnavailableFailure('No internet')),
       );
 
       bloc.add(const PokedexFetchIndexEvent(forceRefresh: true));
@@ -170,7 +170,7 @@ void main() {
     'a refresh served from the offline copy marks the state stale',
     () async {
       when(
-        () => repository.getPokemonIndex(forceRefresh: false),
+        () => repository.getPokemonIndex(),
       ).thenAnswer((_) async => Ok((entries: sampleEntries, isStale: false)));
       when(() => repository.getPokemonIndex(forceRefresh: true))
           .thenAnswer((_) async => Ok((entries: sampleEntries, isStale: true)));
@@ -256,7 +256,7 @@ void main() {
     test('propagates failure when getPokemonIdsForType fails: the type is deselected '
         'and the failure surfaces on typeFilterFailure', () async {
       when(() => repository.getPokemonIdsForType(PokemonType.fire)).thenAnswer(
-        (_) async => Err(const NetworkUnavailableFailure('Network error')),
+        (_) async => const Err(NetworkUnavailableFailure('Network error')),
       );
 
       bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
@@ -289,7 +289,7 @@ void main() {
         // No Fire Pokémon contains "s" in the sample.
         expect(bloc.state.filteredEntries, isEmpty);
 
-        completer.complete(Err(const NetworkUnavailableFailure('No internet')));
+        completer.complete(const Err(NetworkUnavailableFailure('No internet')));
         await pumpEventQueue();
 
         expect(bloc.state.filters.selectedTypes, isEmpty);
@@ -315,7 +315,7 @@ void main() {
         expect(bloc.state.filters.selectedTypes, isEmpty);
         expect(bloc.state.loadingTypes, isEmpty);
 
-        completer.complete(Err(const NetworkUnavailableFailure('No internet')));
+        completer.complete(const Err(NetworkUnavailableFailure('No internet')));
         await pumpEventQueue();
 
         expect(bloc.state.filters.selectedTypes, isEmpty);
@@ -444,7 +444,7 @@ void main() {
       bloc.add(const PokedexClearFiltersEvent());
       await pumpEventQueue();
       expect(bloc.state.loadingTypes, isEmpty);
-      pending.complete(Err(const NetworkUnavailableFailure()));
+      pending.complete(const Err(NetworkUnavailableFailure()));
       await pumpEventQueue();
       expect(bloc.state.typeFilterFailure, isNull);
       expect(bloc.state.filters.selectedTypes, isEmpty);
@@ -462,12 +462,12 @@ void main() {
       await pumpEventQueue();
       bloc.add(const PokedexTypeFilterToggledEvent(PokemonType.fire));
       await pumpEventQueue();
-      first.complete(Err(const NetworkUnavailableFailure()));
+      first.complete(const Err(NetworkUnavailableFailure()));
       await pumpEventQueue();
       expect(bloc.state.loadingTypes, {PokemonType.fire});
       expect(bloc.state.filters.selectedTypes, {PokemonType.fire});
       expect(bloc.state.typeFilterFailure, isNull);
-      second.complete(Ok({4}));
+      second.complete(const Ok({4}));
       await pumpEventQueue();
       expect(bloc.state.loadingTypes, isEmpty);
       expect(bloc.state.filters.selectedTypes, {PokemonType.fire});

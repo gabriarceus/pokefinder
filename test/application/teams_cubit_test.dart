@@ -97,7 +97,7 @@ void main() {
     });
 
     test('createTeam resolves id collisions deterministically', () {
-      final fixed = DateTime.utc(2026, 1, 1);
+      final fixed = DateTime.utc(2026);
       final cubit = buildCubit(clock: Clock.fixed(fixed));
       final first = cubit.createTeam('First');
       final second = cubit.createTeam('Second');

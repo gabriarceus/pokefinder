@@ -11,7 +11,7 @@ void main() {
     test('copyWith(formFailure: null) zeroes a non-null formFailure', () {
       final state = PokemonDetailSuccess(
         pokemon: _fakePokemon,
-        formFailure: BadRequestFailure(),
+        formFailure: const BadRequestFailure(),
       );
       expect(state.copyWith(formFailure: null).formFailure, isNull);
     });
@@ -21,7 +21,7 @@ void main() {
       () {
         final state = PokemonDetailSuccess(
           pokemon: _fakePokemon,
-          encountersFailure: UnexpectedFailure('oops'),
+          encountersFailure: const UnexpectedFailure('oops'),
         );
         expect(
           state.copyWith(encountersFailure: null).encountersFailure,
@@ -31,7 +31,7 @@ void main() {
     );
 
     test('copyWith() without failure args preserves existing failures', () {
-      final failure = BadRequestFailure();
+      const failure = BadRequestFailure();
       final state = PokemonDetailSuccess(
         pokemon: _fakePokemon,
         formFailure: failure,

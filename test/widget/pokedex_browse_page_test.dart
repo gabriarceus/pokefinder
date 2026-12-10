@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:en_logger/en_logger.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/comparison/comparison_page.dart';
@@ -60,7 +60,7 @@ void main() {
     bloc = _MockPokedexBloc();
     final repository = _MockPokemonRepository();
     when(() => repository.getPokemon(any()))
-        .thenAnswer((_) async => Err(const UnexpectedFailure('offline')));
+        .thenAnswer((_) async => const Err(UnexpectedFailure('offline')));
     HydratedBloc.storage = InMemoryHydratedStorage();
     cubits = TestAppCubits(
       comparison: ComparisonCubit(_MockEnLogger(), repository),
@@ -148,7 +148,7 @@ void main() {
             status: PokedexStatus.success,
             allEntries: sampleEntries,
             filteredEntries: sampleEntries,
-            filters: PokedexFilters(query: 'bulba'),
+            filters: const PokedexFilters(query: 'bulba'),
           ),
         );
 
@@ -167,7 +167,7 @@ void main() {
           const PokedexState().copyWith(
             status: PokedexStatus.success,
             allEntries: sampleEntries,
-            filters: PokedexFilters(query: 'xyznonexistent'),
+            filters: const PokedexFilters(query: 'xyznonexistent'),
           ),
         );
 
@@ -196,7 +196,7 @@ void main() {
           const PokedexState().copyWith(
             status: PokedexStatus.success,
             allEntries: sampleEntries,
-            filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+            filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
             loadingTypes: {PokemonType.fire},
           ),
         );
@@ -217,7 +217,7 @@ void main() {
       final initialState = const PokedexState().copyWith(
         status: PokedexStatus.success,
         allEntries: sampleEntries,
-        filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+        filters: const PokedexFilters(selectedTypes: {PokemonType.fire}),
         loadingTypes: {PokemonType.fire},
       );
       when(() => bloc.state).thenReturn(initialState);
@@ -439,7 +439,7 @@ void main() {
               status: PokedexStatus.success,
               allEntries: interleavedEntries,
               filteredEntries: interleavedEntries,
-              filters: PokedexFilters(formFilter: PokedexFormFilter.all),
+              filters: const PokedexFilters(formFilter: PokedexFormFilter.all),
             ),
           );
 

@@ -33,11 +33,13 @@ void main() {
       );
 
       await tester.pumpApp(
-        home: Scaffold(body: RecentHistoryShelf(onSelectQuery: _ignoreQuery)),
+        home: const Scaffold(
+          body: RecentHistoryShelf(onSelectQuery: _ignoreQuery),
+        ),
         cubits: cubits,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(2.0)),
+              .copyWith(textScaler: const TextScaler.linear(2.0)),
           child: child!,
         ),
       );
@@ -86,8 +88,9 @@ void main() {
         routes: [
           GoRoute(
             path: '/',
-            builder: (_, _) =>
-                Scaffold(body: RecentHistoryShelf(onSelectQuery: _ignoreQuery)),
+            builder: (_, _) => const Scaffold(
+              body: RecentHistoryShelf(onSelectQuery: _ignoreQuery),
+            ),
           ),
           GoRoute(
             path: '/pokemon/:name',

@@ -1,6 +1,6 @@
 import 'package:flutter/semantics.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/sprite_gallery_widget.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_sprites.dart';

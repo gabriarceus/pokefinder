@@ -11,7 +11,8 @@ description: >
 # PokeFinder project conventions
 
 Apply the precedence and verification rules in `docs/ai/context.md`. All paths below are
-relative to the repository root. Keep project decisions here and change history in `CHANGELOG.md`.
+relative to the repository root. Keep project decisions here and change history in `CHANGELOG.md`
+(sorted alphabetically within each subsection).
 
 ## Where new code goes
 
@@ -76,6 +77,9 @@ Dio → `PokeApiCache` → `PokemonRepositoryImpl` → bloc. Fallible calls retu
   offline index is served without memoizing it, so the next call retries the network, and
   `PokedexState.isStale` shows the offline banner.
 - The index is cached with `evictable: false`: `HiveLocalStorage` never evicts it.
+  `HiveLocalStorage` uses `LazyBox<String>` so cached JSON stays on disk (reporting size in O(1)
+  from the box file), and both Dio (`BackgroundTransformer`) and `HiveLocalStorage` offload JSON
+  decoding above 32 KB via `decodeJsonInBackground` (`lib/src/4_repository/helpers/json_isolate_codec.dart`).
 - Forms come from the index grouped by `effectiveParentSpeciesId`; the Pokémon resource's
   `forms` array is not the full species catalogue. Trust PokeAPI for form entries;
   `kGen6MegaSpecies` in `mega_evolution_data.dart` distinguishes Gen 6 Megas from later-generation Megas.
@@ -118,7 +122,8 @@ To add an endpoint:
   Align the left and right edges of elements stacked in a column.
 - Material 3 controls provide 48 dp targets by default; avoid redundant minimum-size overrides.
   Measure the tappable widget, not its inner tooltip. Label meaningful images and icon buttons
-  for accessibility.
+  for accessibility. Prefer `BlocSelector` to narrow rebuild scopes, and pass `cacheWidth`
+  (scaled by `MediaQuery.devicePixelRatioOf(context)`) to `Image.network`.
 - Build routes with `AppRoutes` (`lib/src/1_presentation/router/app_routes.dart`)
   and use `context.push` / `context.pop`.
   Close dialogs and sheets with `context.pop()` or `Navigator.pop`. Unfocus text fields before

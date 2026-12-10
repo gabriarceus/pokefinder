@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
+import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/detail_page.dart';
@@ -310,9 +310,9 @@ void main() {
       final semantics = tester.ensureSemantics();
       try {
         await tester.pumpApp(
-          home: MediaQuery(
-            data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-            child: const Scaffold(body: TypeChip(type: PokemonType.fighting)),
+          home: const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: Scaffold(body: TypeChip(type: PokemonType.fighting)),
           ),
         );
         await tester.pumpAndSettle();
