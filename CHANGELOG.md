@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file, following t
 - Detail, evolution, Pokédex, teams, comparison, settings and router screens now handle forms, localized search, deep links, SnackBars, and small or scaled layouts more reliably.
 - Shared grid, empty-state, card and surface components keep screens consistent.
 - Android release signing fails fast across single- and multi-flavor `prodRelease` Gradle tasks, and iOS dev and prod builds expose distinct names with English and Italian localizations.
+- Upgraded the Flutter SDK to 3.50.2 (Dart 3.14.2) and updated project dependencies (`material_ui`, `go_router`, `hive_ce`, `bloc`, `flutter_bloc`, `bloc_concurrency`, `hydrated_bloc`, `build_runner`, and `injectable_generator`).
 
 ### Fixed
 

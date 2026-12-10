@@ -12,32 +12,32 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  intl: ^0.20.0
+  intl: ^0.20.3
 
   # UI & Navigation
-  go_router: ^18.1.4
-  material_ui: ^1.11.0
+  go_router: ^18.2.0
+  material_ui: ^1.13.0
 
   # State, DI & Functional
-  bloc: ^9.0.1
-  bloc_concurrency: ^0.3.0
+  bloc: ^9.2.3
+  bloc_concurrency: ^0.3.2
   dartz: ^0.10.1
   equatable: ^3.0.0
-  flutter_bloc: ^9.1.1
-  get_it: ^9.2.1
-  hydrated_bloc: ^11.0.0
+  flutter_bloc: ^9.1.3
+  get_it: ^9.3.0
+  hydrated_bloc: ^11.0.2
   injectable: ^3.0.0
 
   # Networking, Storage & Serialization
-  dio: ^5.9.2
-  hive_ce: ^2.23.3
+  dio: ^5.11.1
+  hive_ce: ^2.25.0
   json_annotation: ^4.12.0
-  path_provider: ^2.1.5
+  path_provider: ^2.1.6
 
   # Audio, Platform & Utilities
-  clock: ^1.1.2
+  clock: ^1.1.3
   en_logger: ^2.1.0
-  just_audio: ^0.10.4
+  just_audio: ^0.10.6
   just_audio_media_kit: ^2.1.0
   # Native audio libraries required by just_audio_media_kit on iOS.
   # Not imported from Dart: do not drop it as an unused dependency.
@@ -51,17 +51,17 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  mocktail: ^1.0.4
-  network_image_mock: ^2.0.1
+  mocktail: ^1.0.5
+  network_image_mock: ^2.1.1
 
   # Code Generation
-  build_runner: ^2.16.1
-  injectable_generator: ^3.1.3
+  build_runner: ^2.16.2
+  injectable_generator: ^3.1.4
   json_serializable: ^6.15.2
 
   # Tooling & Build Scripts
   path: ^1.9.1
-  yaml: ^3.0.0
+  yaml: ^3.1.4
 
 flutter:
   uses-material-design: true
