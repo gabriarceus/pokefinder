@@ -1,12 +1,13 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_color_scheme.dart';
-import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_color_scheme.dart';
+import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
+import 'package:pokefinder/src/3_domain/helpers/pokeapi_url_helper.dart';
 
 /// Bottom sheet that lets the user toggle shiny sprites and pick an
 /// alternate Pokémon form.
@@ -60,29 +61,15 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
         return SafeArea(
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 48,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).dividerColor.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
                   Text(
                     context.t().formSelectorTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: Theme.of(context).textTheme.titleLarge?.color,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -103,14 +90,7 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                   ),
                   const Divider(),
                   const SizedBox(height: 8),
-                  Text(
-                    context.t().formSelectorForms,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).textTheme.titleMedium?.color,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  SectionTitle(context.t().formSelectorForms),
                   if (formFailure != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12.0),

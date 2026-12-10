@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -44,6 +45,10 @@ void main() {
 
     final semantics = tester.getSemantics(find.byType(CryPlayButton));
     expect(semantics.flagsCollection.isEnabled, Tristate.isFalse);
+    expect(
+      semantics.getSemanticsData().hasAction(SemanticsAction.tap),
+      isFalse,
+    );
 
     await tester.tap(find.byType(CryPlayButton));
     await tester.pump();
@@ -58,6 +63,9 @@ void main() {
     await pumpButton(tester, cryUrl: 'cry.ogg');
     await tester.pumpAndSettle();
 
+    final semantics = tester.getSemantics(find.byType(CryPlayButton));
+    expect(semantics.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+
     await tester.tap(find.byType(CryPlayButton));
     await tester.pump();
 
@@ -65,7 +73,7 @@ void main() {
       () => controller.setVolume(1.0),
       () => controller.toggle('cry.ogg'),
     ]);
-  });
+  }, semanticsEnabled: true);
 
   group('cryButtonModeFor', () {
     const url = 'cry-a';

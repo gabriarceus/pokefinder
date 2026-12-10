@@ -12,7 +12,7 @@ import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_info_tab.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/sprite_box_image.dart';
+import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 import 'package:pokefinder/src/4_repository/services/cry_audio_controller_impl.dart';

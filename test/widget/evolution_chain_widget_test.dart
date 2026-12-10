@@ -119,8 +119,6 @@ void main() {
               child: EvolutionChainWidget(
                 evolutionChainUrl: chainUrl,
                 currentSpeciesName: currentPokemon,
-                typeColor: Colors.green,
-                textColor: Colors.black,
               ),
             ),
           ),
@@ -252,8 +250,6 @@ void main() {
                 child: EvolutionChainWidget(
                   evolutionChainUrl: value,
                   currentSpeciesName: 'bulbasaur',
-                  typeColor: Colors.green,
-                  textColor: Colors.black,
                 ),
               ),
             ),

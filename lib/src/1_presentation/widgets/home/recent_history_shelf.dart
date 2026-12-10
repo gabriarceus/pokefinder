@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
-import 'package:pokefinder/l10n/translation_helper.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/2_application/bloc/recent_history_cubit/recent_history_cubit.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -24,15 +24,12 @@ class RecentHistoryShelf extends StatelessWidget {
 
     if (!hasPokemon && !hasSearches) return const SizedBox.shrink();
 
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final theme = Theme.of(context);
-    // Measure a label-sized glyph so nonlinear text scaling still counts.
     final textScale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
       1.0,
       3.0,
     );
-    // Let the cards and their shelf grow with the text instead of clipping.
-    final shelfHeight = 150.0 + 60.0 * (textScale - 1);
     final cardWidth = 100.0 + 40.0 * (textScale - 1);
 
     return Column(
@@ -99,16 +96,17 @@ class RecentHistoryShelf extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(
-            height: shelfHeight,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: historyState.recentPokemon.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final item = historyState.recentPokemon[index];
-                return _RecentPokemonCard(item: item, width: cardWidth);
-              },
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  for (final item in historyState.recentPokemon)
+                    _RecentPokemonCard(item: item, width: cardWidth),
+                ],
+              ),
             ),
           ),
         ],
@@ -135,84 +133,101 @@ class _RecentPokemonCard extends StatelessWidget {
       color: theme.colorScheme.primary,
     );
 
-    return Semantics(
-      button: true,
-      label: displayName,
+    void openDetail() {
+      FocusManager.instance.primaryFocus?.unfocus();
+      context.push(AppRoutes.pokemon(pokemon.name));
+    }
+
+    return SizedBox(
+      width: width,
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            context.push(AppRoutes.pokemon(pokemon.name));
-          },
-          child: Ink(
-            width: width,
-            padding: const EdgeInsets.fromLTRB(8, 0, 0, 8),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        entry.dexNumberDisplay,
+        child: Stack(
+          children: [
+            Semantics(
+              button: true,
+              label: '${entry.dexNumberDisplay}, $displayName',
+              excludeSemantics: true,
+              onTap: openDetail,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: openDetail,
+                child: Ink(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Reserves the 48 dp height of the positioned close
+                      // button so the dex number aligns with it and the sprite
+                      // clears its touch target completely.
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 40),
+                            child: Text(
+                              entry.dexNumberDisplay,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: 56,
+                        child: pokemon.spriteUrl.isNotEmpty
+                            ? Image.network(
+                                pokemon.spriteUrl,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => placeholder,
+                                excludeFromSemantics: true,
+                              )
+                            : placeholder,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        displayName,
                         maxLines: 1,
-                        softWrap: false,
+                        textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
-                    IconButton(
-                      iconSize: 16,
-                      tooltip:
-                          '${AppLocalizations.of(context).removeFromHistory}: $displayName',
-                      icon: Icon(Icons.close, color: theme.colorScheme.outline),
-                      onPressed: () => context
-                          .read<RecentHistoryCubit>()
-                          .removeRecentPokemon(pokemon.id),
-                    ),
-                  ],
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: pokemon.spriteUrl.isNotEmpty
-                        ? Image.network(
-                            pokemon.spriteUrl,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => placeholder,
-                            excludeFromSemantics: true,
-                          )
-                        : placeholder,
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Text(
-                    displayName,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                iconSize: 16,
+                tooltip: '${context.t().removeFromHistory}: $displayName',
+                icon: Icon(Icons.close, color: theme.colorScheme.outline),
+                onPressed: () => context
+                    .read<RecentHistoryCubit>()
+                    .removeRecentPokemon(pokemon.id),
+              ),
+            ),
+          ],
         ),
       ),
     );

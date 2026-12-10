@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/surface_card.dart';
-import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
+import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Screen presenting app version, PokeAPI attribution, legal disclaimers, and open source licenses.
@@ -86,7 +86,7 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final theme = Theme.of(context);
 
     return Scaffold(

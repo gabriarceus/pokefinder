@@ -175,7 +175,7 @@ void main() {
       // Verify navigation to Detail page
       expect(find.byType(PokemonDetailPage), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
-      expect(find.text('#025'), findsOneWidget);
+      expect(find.text('#0025'), findsOneWidget);
       expect(
         getIt<RecentHistoryCubit>().state.recentSearches,
         contains('pikachu'),
@@ -802,7 +802,7 @@ void main() {
 
       expect(find.byType(PokemonDetailPage), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
-      expect(find.text('#025'), findsOneWidget);
+      expect(find.text('#0025'), findsOneWidget);
     });
   });
 }

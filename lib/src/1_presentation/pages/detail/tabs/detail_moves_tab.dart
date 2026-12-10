@@ -5,6 +5,7 @@ import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart'
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_tab_scroll_view.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/entities/learn_method.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
@@ -59,9 +60,7 @@ class _DetailMovesTabContent extends StatelessWidget {
       slivers: [
         SliverList.list(
           children: [
-            DetailGameVersionSelector(
-              typeColor: Theme.of(context).colorScheme.primary,
-            ),
+            const DetailGameVersionSelector(),
             const SizedBox(height: 16),
             TextField(
               decoration: InputDecoration(

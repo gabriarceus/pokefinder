@@ -13,6 +13,18 @@ void main() {
       const PokemonIndexEntry(id: 26, name: 'raichu', detailUrl: ''),
     ];
 
+    List<String> names(
+      Iterable<PokemonIndexEntry> list,
+      String query, {
+      int limit = 5,
+      String languageCode = 'en',
+    }) => filterIndexSuggestions(
+      list,
+      query,
+      limit: limit,
+      languageCode: languageCode,
+    ).map((e) => e.name).toList();
+
     test('returns empty list when query length is below minLength', () {
       expect(filterIndexSuggestions(entries, ''), isEmpty);
       expect(filterIndexSuggestions(entries, 'c'), isEmpty);
@@ -20,13 +32,12 @@ void main() {
     });
 
     test('matches Pokémon by name substring case-insensitively', () {
-      final results = filterIndexSuggestions(entries, 'CHAR');
-      expect(results, ['charmander', 'charmeleon', 'charizard']);
+      expect(names(entries, 'CHAR'), ['charmander', 'charmeleon', 'charizard']);
     });
 
     test('matches Pokémon by numeric ID and formatted ID prefix', () {
-      expect(filterIndexSuggestions(entries, '25'), ['pikachu']);
-      expect(filterIndexSuggestions(entries, '#004'), ['charmander']);
+      expect(names(entries, '25'), ['pikachu']);
+      expect(names(entries, '#004'), ['charmander']);
     });
 
     test('caps returned suggestions at limit', () {
@@ -64,14 +75,9 @@ void main() {
         ),
       ];
 
-      final megaMatches = filterIndexSuggestions(catalog, 'mega');
-      expect(megaMatches, ['charizard-mega-x']);
-
-      final alolaMatches = filterIndexSuggestions(catalog, 'alola');
-      expect(alolaMatches, ['vulpix-alola']);
-
-      final charizardMatches = filterIndexSuggestions(catalog, 'charizard');
-      expect(charizardMatches, ['charizard', 'charizard-mega-x']);
+      expect(names(catalog, 'mega'), ['charizard-mega-x']);
+      expect(names(catalog, 'alola'), ['vulpix-alola']);
+      expect(names(catalog, 'charizard'), ['charizard', 'charizard-mega-x']);
     });
 
     test('suggests newer Mega entries from an enriched catalog', () {
@@ -80,11 +86,8 @@ void main() {
         PokemonIndexEntry(id: 10999, name: 'staraptor-mega', detailUrl: ''),
       ]);
 
-      expect(filterIndexSuggestions(catalog, 'staraptor'), [
-        'staraptor',
-        'staraptor-mega',
-      ]);
-      expect(filterIndexSuggestions(catalog, 'mega'), ['staraptor-mega']);
+      expect(names(catalog, 'staraptor'), ['staraptor', 'staraptor-mega']);
+      expect(names(catalog, 'mega'), ['staraptor-mega']);
     });
 
     test('matches localized Italian form terms', () {
@@ -115,16 +118,10 @@ void main() {
         ),
       ];
 
-      expect(filterIndexSuggestions(catalog, 'archeo', languageCode: 'it'), [
-        'kyogre-primal',
-      ]);
-      expect(filterIndexSuggestions(catalog, 'gigamax', languageCode: 'it'), [
-        'gengar-gmax',
-      ]);
-      expect(filterIndexSuggestions(catalog, 'lavaggio', languageCode: 'it'), [
-        'rotom-wash',
-      ]);
-      expect(filterIndexSuggestions(catalog, 'lavaggio'), isEmpty);
+      expect(names(catalog, 'archeo', languageCode: 'it'), ['kyogre-primal']);
+      expect(names(catalog, 'gigamax', languageCode: 'it'), ['gengar-gmax']);
+      expect(names(catalog, 'lavaggio', languageCode: 'it'), ['rotom-wash']);
+      expect(names(catalog, 'lavaggio'), isEmpty);
     });
 
     test(
@@ -137,17 +134,9 @@ void main() {
           const PokemonIndexEntry(id: 95, name: 'onix', detailUrl: ''),
         ];
 
-        // "ca" matches "caterpie", not "bulbasaur" or "onix"
-        final caResults = filterIndexSuggestions(catalog, 'ca');
-        expect(caResults, ['caterpie']);
-
-        // "on" matches "onix", not "bulbasaur" or "charmander"
-        final onResults = filterIndexSuggestions(catalog, 'on');
-        expect(onResults, ['onix']);
-
-        // "an" matches "charmander" (contains "an"), but not "bulbasaur" or "caterpie"
-        final anResults = filterIndexSuggestions(catalog, 'an');
-        expect(anResults, ['charmander']);
+        expect(names(catalog, 'ca'), ['caterpie']);
+        expect(names(catalog, 'on'), ['onix']);
+        expect(names(catalog, 'an'), ['charmander']);
       },
     );
   });

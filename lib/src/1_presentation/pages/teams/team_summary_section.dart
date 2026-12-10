@@ -1,12 +1,15 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/compact_stat_row.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/stat_bar_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -34,18 +37,9 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
   @override
   void didUpdateWidget(covariant TeamSummarySection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_sameMemberOrder(oldWidget.members, widget.members)) {
+    if (!listEquals(oldWidget.members, widget.members)) {
       _cubit.load(_names);
     }
-  }
-
-  static bool _sameMemberOrder(List<TeamMember> a, List<TeamMember> b) {
-    if (identical(a, b)) return true;
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
   }
 
   @override

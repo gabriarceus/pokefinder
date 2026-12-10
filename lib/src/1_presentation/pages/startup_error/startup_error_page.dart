@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/helpers/localization_delegates.dart';
 import 'package:pokefinder/src/1_presentation/theme/app_palette.dart';
 
@@ -32,7 +33,7 @@ class StartupErrorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.t();
 
     return Scaffold(
       body: SafeArea(

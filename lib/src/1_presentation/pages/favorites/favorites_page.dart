@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_grid_delegate.dart';
@@ -15,7 +15,7 @@ class FavoritesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final favoritesState = context.watch<FavoritesCubit>().state;
     final sortedList = favoritesState.sortedFavorites;
 

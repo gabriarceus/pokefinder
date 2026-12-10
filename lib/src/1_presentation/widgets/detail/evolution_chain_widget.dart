@@ -1,33 +1,30 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:pokefinder/l10n/translation_helper.dart';
-import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/helpers/evolution_trigger_formatter.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/surface_card.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/failure_retry_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
-/// Widget rendering an interactive, branching evolution tree for the current Pokémon.
+/// Widget rendering an interactive, branching evolution tree for the current
+/// Pokémon.
 class EvolutionChainWidget extends StatelessWidget {
   const EvolutionChainWidget({
     super.key,
     required this.evolutionChainUrl,
     required this.currentSpeciesName,
-    required this.typeColor,
-    required this.textColor,
   });
 
   final String? evolutionChainUrl;
   final String currentSpeciesName;
-  final Color typeColor;
-  final Color textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -35,9 +32,12 @@ class EvolutionChainWidget extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final textColor = Theme.of(context).colorScheme.onSurface;
+
     return BlocProvider(
       key: ValueKey(evolutionChainUrl),
-      create: (context) => createEvolutionCubit(evolutionChainUrl!),
+      create: (_) =>
+          createLoadCubit((repo) => repo.getEvolutionChain(evolutionChainUrl!)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -67,8 +67,6 @@ class EvolutionChainWidget extends StatelessWidget {
               LoadSuccess(:final value) => _EvolutionTreeView(
                 rootNode: value.root,
                 currentSpeciesName: currentSpeciesName,
-                typeColor: typeColor,
-                textColor: textColor,
               ),
             },
           ),
@@ -82,14 +80,24 @@ class _EvolutionTreeView extends StatelessWidget {
   const _EvolutionTreeView({
     required this.rootNode,
     required this.currentSpeciesName,
-    required this.typeColor,
-    required this.textColor,
   });
 
   final EvolutionNode rootNode;
   final String currentSpeciesName;
-  final Color typeColor;
-  final Color textColor;
+
+  Widget _nodeCard(EvolutionNode node) => _PokemonNodeCard(
+    node: node,
+    isCurrent:
+        node.speciesName.toLowerCase() == currentSpeciesName.toLowerCase(),
+  );
+
+  Widget _branchRow(EvolutionNode branch) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _TriggerArrow(trigger: branch.triggers.firstOrNull),
+      _buildChainRow(branch),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -100,14 +108,7 @@ class _EvolutionTreeView extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _PokemonNodeCard(
-            node: rootNode,
-            isCurrent:
-                rootNode.speciesName.toLowerCase() ==
-                currentSpeciesName.toLowerCase(),
-            typeColor: typeColor,
-            textColor: textColor,
-          ),
+          _nodeCard(rootNode),
           const SizedBox(height: 12),
           for (final branch in rootNode.evolvesTo)
             Padding(
@@ -120,16 +121,7 @@ class _EvolutionTreeView extends StatelessWidget {
                   ),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _TriggerArrow(
-                          trigger: branch.triggers.firstOrNull,
-                          typeColor: typeColor,
-                        ),
-                        _buildChainRow(context, branch),
-                      ],
-                    ),
+                    child: _branchRow(branch),
                   ),
                 ),
               ),
@@ -143,42 +135,21 @@ class _EvolutionTreeView extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8.0),
-        child: _buildChainRow(context, rootNode),
+        child: _buildChainRow(rootNode),
       ),
     );
   }
 
-  Widget _buildChainRow(BuildContext context, EvolutionNode node) {
+  Widget _buildChainRow(EvolutionNode node) {
     if (node.isFinalStage) {
-      return _PokemonNodeCard(
-        node: node,
-        isCurrent:
-            node.speciesName.toLowerCase() == currentSpeciesName.toLowerCase(),
-        typeColor: typeColor,
-        textColor: textColor,
-      );
+      return _nodeCard(node);
     }
 
     if (node.evolvesTo.length == 1) {
-      final nextNode = node.evolvesTo.first;
       return Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _PokemonNodeCard(
-            node: node,
-            isCurrent:
-                node.speciesName.toLowerCase() ==
-                currentSpeciesName.toLowerCase(),
-            typeColor: typeColor,
-            textColor: textColor,
-          ),
-          _TriggerArrow(
-            trigger: nextNode.triggers.firstOrNull,
-            typeColor: typeColor,
-          ),
-          _buildChainRow(context, nextNode),
-        ],
+        children: [_nodeCard(node), _branchRow(node.evolvesTo.first)],
       );
     }
 
@@ -187,32 +158,17 @@ class _EvolutionTreeView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        _PokemonNodeCard(
-          node: node,
-          isCurrent:
-              node.speciesName.toLowerCase() ==
-              currentSpeciesName.toLowerCase(),
-          typeColor: typeColor,
-          textColor: textColor,
-        ),
+        _nodeCard(node),
         const SizedBox(width: 8),
         Column(
           mainAxisSize: MainAxisSize.min,
-          children: node.evolvesTo.map((branch) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4.0),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _TriggerArrow(
-                    trigger: branch.triggers.firstOrNull,
-                    typeColor: typeColor,
-                  ),
-                  _buildChainRow(context, branch),
-                ],
+          children: [
+            for (final branch in node.evolvesTo)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                child: _branchRow(branch),
               ),
-            );
-          }).toList(),
+          ],
         ),
       ],
     );
@@ -220,20 +176,16 @@ class _EvolutionTreeView extends StatelessWidget {
 }
 
 class _PokemonNodeCard extends StatelessWidget {
-  const _PokemonNodeCard({
-    required this.node,
-    required this.isCurrent,
-    required this.typeColor,
-    required this.textColor,
-  });
+  const _PokemonNodeCard({required this.node, required this.isCurrent});
 
   final EvolutionNode node;
   final bool isCurrent;
-  final Color typeColor;
-  final Color textColor;
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final accentColor = colorScheme.primary;
+    final textColor = colorScheme.onSurface;
     final displayName = context.translatePokemonName(
       name: node.speciesName,
       id: node.speciesId,
@@ -265,13 +217,11 @@ class _PokemonNodeCard extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: isCurrent
-                ? typeColor.withValues(alpha: 0.15)
-                : Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                ? accentColor.withValues(alpha: 0.15)
+                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isCurrent ? typeColor : Colors.transparent,
+              color: isCurrent ? accentColor : Colors.transparent,
               width: isCurrent ? 2 : 1,
             ),
           ),
@@ -299,7 +249,7 @@ class _PokemonNodeCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
-                  color: isCurrent ? typeColor : textColor,
+                  color: isCurrent ? accentColor : textColor,
                 ),
               ),
             ],
@@ -311,13 +261,13 @@ class _PokemonNodeCard extends StatelessWidget {
 }
 
 class _TriggerArrow extends StatelessWidget {
-  const _TriggerArrow({required this.trigger, required this.typeColor});
+  const _TriggerArrow({required this.trigger});
 
   final EvolutionTriggerDetail? trigger;
-  final Color typeColor;
 
   @override
   Widget build(BuildContext context) {
+    final accentColor = Theme.of(context).colorScheme.primary;
     final label = trigger != null
         ? EvolutionTriggerFormatter.format(trigger!, l10n: context.t())
         : '';
@@ -331,14 +281,14 @@ class _TriggerArrow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: typeColor.withValues(alpha: 0.12),
+                color: accentColor.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: typeColor,
+                  color: accentColor,
                 ),
               ),
             ),
@@ -347,7 +297,7 @@ class _TriggerArrow extends StatelessWidget {
           Icon(
             Icons.arrow_forward_rounded,
             size: 20,
-            color: typeColor.withValues(alpha: 0.7),
+            color: accentColor.withValues(alpha: 0.7),
           ),
         ],
       ),

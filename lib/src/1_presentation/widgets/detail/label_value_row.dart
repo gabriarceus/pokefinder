@@ -1,38 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 /// A row with a muted [label] on the left and a bold [value] on the right.
-///
-/// With [onTap], the value is drawn as a link.
 class LabelValueRow extends StatelessWidget {
-  const LabelValueRow({
-    super.key,
-    required this.label,
-    required this.value,
-    this.textColor,
-    this.onTap,
-  });
+  const LabelValueRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;
 
-  /// Defaults to the theme's `onSurface`.
-  final Color? textColor;
-  final VoidCallback? onTap;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = textColor ?? theme.colorScheme.onSurface;
-    final valueStyle = theme.textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.bold,
-      color: onTap != null ? theme.colorScheme.primary : color,
-      decoration: onTap != null ? TextDecoration.underline : null,
-    );
-    final valueText = Text(
-      value,
-      textAlign: TextAlign.right,
-      style: valueStyle,
-    );
+    final color = theme.colorScheme.onSurface;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -49,9 +27,14 @@ class LabelValueRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Flexible(
-            child: onTap != null
-                ? InkWell(onTap: onTap, child: valueText)
-                : valueText,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
           ),
         ],
       ),

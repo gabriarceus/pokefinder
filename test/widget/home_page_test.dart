@@ -100,7 +100,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'PI');
       await tester.pumpAndSettle();
 
-      expect(visibleSuggestions(), ['pikachu', 'pidgey']);
+      expect(visibleSuggestions(), ['Pikachu', 'Pidgey']);
     });
 
     testWidgets('caps the suggestion list at five entries', (tester) async {
@@ -119,7 +119,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'pi');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('pidgey'));
+      await tester.tap(find.text('Pidgey'));
       await tester.pumpAndSettle();
 
       expect(controller.text, 'pidgey');
@@ -134,7 +134,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'pi');
       await tester.pumpAndSettle();
 
-      final suggestionFinder = find.widgetWithText(InkWell, 'pikachu');
+      final suggestionFinder = find.widgetWithText(InkWell, 'Pikachu');
       expect(suggestionFinder, findsOneWidget);
       final size = tester.getSize(suggestionFinder);
       expect(size.height, greaterThanOrEqualTo(48.0));
@@ -170,7 +170,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '   pi');
       await tester.pumpAndSettle();
 
-      expect(visibleSuggestions(), ['pikachu', 'pidgey']);
+      expect(visibleSuggestions(), ['Pikachu', 'Pidgey']);
     });
 
     testWidgets('renders inline error text when errorText is provided', (
@@ -409,13 +409,13 @@ void main() {
           await tester.enterText(find.byType(TextField), 'pi');
           await tester.pumpAndSettle();
 
-          expect(find.text('pikachu'), findsOneWidget);
+          expect(find.text('Pikachu'), findsOneWidget);
           expect(
-            tester.getSize(find.widgetWithText(InkWell, 'pikachu')).height,
+            tester.getSize(find.widgetWithText(InkWell, 'Pikachu')).height,
             greaterThanOrEqualTo(48.0),
           );
 
-          await tester.tap(find.text('pikachu'), warnIfMissed: false);
+          await tester.tap(find.text('Pikachu'), warnIfMissed: false);
           await settle(tester);
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
@@ -436,7 +436,7 @@ void main() {
           await tester.enterText(find.byType(TextField), 'pi');
           await tester.pumpAndSettle();
 
-          expect(find.text('pikachu'), findsOneWidget);
+          expect(find.text('Pikachu'), findsOneWidget);
 
           // Navigate down to highlight the first suggestion
           await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

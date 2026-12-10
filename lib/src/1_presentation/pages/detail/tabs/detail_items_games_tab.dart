@@ -8,6 +8,7 @@ import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
 import 'package:pokefinder/src/1_presentation/widgets/failure_retry_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_cubit.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
@@ -35,12 +36,7 @@ class DetailItemsGamesTab extends StatelessWidget {
       storageKey: 'detail_items_games',
       slivers: [
         SliverList.list(
-          children: [
-            DetailGameVersionSelector(
-              typeColor: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-          ],
+          children: const [DetailGameVersionSelector(), SizedBox(height: 16)],
         ),
         // Only the version-dependent sections rebuild when the selection
         // changes; the game version badges stay untouched.

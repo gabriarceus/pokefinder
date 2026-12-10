@@ -8,18 +8,19 @@ import 'package:pokefinder/src/1_presentation/helpers/comparison_toggle.dart';
 import 'package:pokefinder/src/1_presentation/helpers/pokemon_link_copy.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/add_to_team_sheet.dart';
 import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/contrasting_text_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_color_scheme.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 import '_app_bar.dart';
-import '_loading.dart';
 import 'failure.dart';
-import 'tabs/tabs.dart';
+import 'tabs/detail_info_tab.dart';
+import 'tabs/detail_items_games_tab.dart';
+import 'tabs/detail_moves_tab.dart';
+import 'tabs/detail_stats_tab.dart';
 import 'widgets/detail_header.dart';
 import 'widgets/form_selection_bottom_sheet.dart';
-
-export '_bloc.dart';
 
 /// Height of the tab bar: a 72 dp icon-and-text tab plus the rounded top of
 /// the content card.
@@ -123,7 +124,7 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
       child: BlocBuilder<PokemonDetailBloc, PokemonDetailState>(
         builder: (context, state) => switch (state) {
           PokemonDetailInitial() ||
-          PokemonDetailLoading() => const DetailLoading(),
+          PokemonDetailLoading() => const _DetailLoading(),
           PokemonDetailFailure() => DetailFailure(
             state: state,
             pokemonName: widget.pokemonName,
@@ -158,9 +159,7 @@ class _DetailSuccessView extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      showDragHandle: true,
       builder: (sheetContext) {
         return BlocProvider.value(
           value: bloc,
@@ -187,8 +186,9 @@ class _DetailSuccessView extends StatelessWidget {
     final typeColor = TypeColorScheme.getColorFromType(pokemon.type1);
     final textColor = contrastingTextColor(typeColor);
     final accentColor = typeColor.readableOn(Theme.of(context).brightness);
-    final mediaQuery = MediaQuery.of(context);
-    final headerHeight = (mediaQuery.size.height * 0.3).clamp(120.0, 220.0);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final headerHeight = (screenHeight * 0.3).clamp(120.0, 220.0);
 
     return BlocProvider<DetailGameVersionCubit>(
       create: (_) =>
@@ -234,7 +234,7 @@ class _DetailSuccessView extends StatelessWidget {
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           16,
-                          mediaQuery.padding.top + kToolbarHeight,
+                          topPadding + kToolbarHeight,
                           16,
                           _kTabBarHeight + 8,
                         ),
@@ -372,5 +372,25 @@ class _KeepAliveState extends State<_KeepAlive>
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
+  }
+}
+
+/// Loading page of the detail screen, with a back button.
+class _DetailLoading extends StatelessWidget {
+  const _DetailLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Center(child: CircularProgressIndicator()),
+          const SizedBox(height: 16),
+          Text(context.t().loading),
+        ],
+      ),
+    );
   }
 }

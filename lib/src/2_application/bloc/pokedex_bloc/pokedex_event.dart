@@ -93,3 +93,13 @@ final class PokedexSelectRandomPokemonEvent extends PokedexEvent {
 final class PokedexRandomNavigationDoneEvent extends PokedexEvent {
   const PokedexRandomNavigationDoneEvent();
 }
+
+/// Updates the active UI language code used for localized search matching.
+final class PokedexLocaleChangedEvent extends PokedexEvent {
+  const PokedexLocaleChangedEvent(this.languageCode);
+
+  final String languageCode;
+
+  @override
+  List<Object?> get props => [languageCode];
+}

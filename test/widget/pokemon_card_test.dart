@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -164,6 +165,20 @@ void main() {
           expect(semanticsWidget.properties.label, '#0025, Pikachu, Electric');
           expect(semanticsWidget.properties.button, isTrue);
           expect(semanticsWidget.excludeSemantics, isTrue);
+          expect(semanticsWidget.properties.onTap, isNotNull);
+
+          final handle = tester.ensureSemantics();
+          try {
+            final node = tester.getSemantics(
+              find.bySemanticsLabel('#0025, Pikachu, Electric'),
+            );
+            expect(
+              node.getSemanticsData().hasAction(SemanticsAction.tap),
+              isTrue,
+            );
+          } finally {
+            handle.dispose();
+          }
         });
       },
     );

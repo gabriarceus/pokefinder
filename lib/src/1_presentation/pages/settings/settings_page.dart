@@ -3,6 +3,7 @@ import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/widgets/dialogs/confirmation_dialog.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
 import 'package:pokefinder/src/2_application/bloc/preferences_cubit/preferences_cubit.dart';
@@ -33,7 +34,13 @@ class _SettingsPageState extends State<SettingsPage> {
     BuildContext context,
     AppLocalizations t,
   ) async {
-    final confirmed = await showClearCacheConfirmationDialog(context);
+    final confirmed = await showConfirmationDialog(
+      context: context,
+      title: t.clearCache,
+      content: t.clearCacheConfirmation,
+      confirmLabel: t.clear,
+      cancelLabel: t.cancel,
+    );
 
     if (confirmed == true && context.mounted) {
       final cleared = await context.read<PreferencesCubit>().clearCache();
@@ -68,7 +75,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final theme = Theme.of(context);
 
     final prefState = context.watch<PreferencesCubit>().state;

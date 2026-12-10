@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
+import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/widgets/failure_retry_card.dart';
+import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/load_cubit/load_state.dart';
 import 'package:pokefinder/src/3_domain/entities/move_detail.dart';
@@ -28,9 +30,7 @@ class MoveDetailBottomSheet extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      showDragHandle: true,
       builder: (context) => MoveDetailBottomSheet(
         moveName: moveName,
         capitalizedName: capitalizedName,
@@ -41,11 +41,11 @@ class MoveDetailBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => createMoveDetailCubit(moveName),
+      create: (_) => createLoadCubit((repo) => repo.getMoveDetail(moveName)),
       child: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(24.0),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,8 +103,13 @@ class _MoveDetailContent extends StatelessWidget {
       moveDetail.damageClass,
     );
 
-    final effectText =
-        moveDetail.flavorTexts[locale] ?? moveDetail.flavorTexts['en'] ?? '-';
+    final localizedText = moveDetail.flavorTexts[locale]?.trim();
+    final englishText = moveDetail.flavorTexts['en']?.trim();
+    final effectText = (localizedText != null && localizedText.isNotEmpty)
+        ? localizedText
+        : (englishText != null && englishText.isNotEmpty)
+        ? englishText
+        : '-';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,16 +137,20 @@ class _MoveDetailContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        Text(
-          t.moveDetailEffect,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          TextNormalizer.cleanPokeApiText(effectText),
-          style: Theme.of(context).textTheme.bodyMedium,
+        SectionTitle(t.moveDetailEffect),
+        SurfaceCard(
+          alpha: 0.4,
+          borderRadius: 12,
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              TextNormalizer.cleanPokeApiText(effectText),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
+          ),
         ),
       ],
     );

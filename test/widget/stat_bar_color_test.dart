@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/stat_bar_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/stat_bar_color.dart';
 
 void main() {
   group('statBarColor', () {

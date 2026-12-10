@@ -3,10 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/helpers/comparison_toggle.dart';
 import 'package:pokefinder/src/1_presentation/pages/teams/add_to_team_sheet.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_chip.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/bloc/comparison_cubit/comparison_cubit.dart';
 import 'package:pokefinder/src/2_application/bloc/favorites_cubit/favorites_cubit.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_form_category.dart';
@@ -41,7 +42,7 @@ class PokemonCard extends StatelessWidget {
   }
 
   void _showActions(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.t();
     final isComparing = context.read<ComparisonCubit>().isSelected(entry.id);
     showModalBottomSheet<void>(
       context: context,
@@ -75,7 +76,7 @@ class PokemonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.t();
     final displayName = context.translatePokemonIndexEntry(entry);
     final idDisplay = entry.dexNumberDisplay;
     final genNumber = entry.generation > 0
@@ -116,6 +117,11 @@ class PokemonCard extends StatelessWidget {
       ),
     };
 
+    void openDetail() {
+      FocusManager.instance.primaryFocus?.unfocus();
+      context.push(AppRoutes.pokemon(entry.name));
+    }
+
     return Material(
       color: Colors.transparent,
       child: Stack(
@@ -124,13 +130,11 @@ class PokemonCard extends StatelessWidget {
             button: true,
             label: fullLabel,
             hint: l10n.cardActionsHint,
+            onTap: openDetail,
             onLongPress: () => _showActions(context),
             excludeSemantics: true,
             child: InkWell(
-              onTap: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-                context.push(AppRoutes.pokemon(entry.name));
-              },
+              onTap: openDetail,
               onLongPress: () => _showActions(context),
               borderRadius: BorderRadius.circular(16),
               child: Ink(
@@ -260,7 +264,7 @@ class _FavoriteToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.t();
     final isFavorite = context.select<FavoritesCubit, bool>(
       (cubit) => cubit.isFavorite(entry.id),
     );

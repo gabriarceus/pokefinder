@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/empty_state_view.dart';
@@ -37,6 +37,17 @@ class PokedexBrowsePage extends StatefulWidget {
 class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  String? _lastLanguageCode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final languageCode = Localizations.localeOf(context).languageCode;
+    if (_lastLanguageCode != languageCode) {
+      _lastLanguageCode = languageCode;
+      context.read<PokedexBloc>().add(PokedexLocaleChangedEvent(languageCode));
+    }
+  }
 
   @override
   void dispose() {
@@ -67,7 +78,7 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
 
     return MultiBlocListener(
       listeners: [
@@ -279,7 +290,7 @@ class _CatalogView extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            AppLocalizations.of(context).offlineIndexNotice,
+                            context.t().offlineIndexNotice,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: colorScheme.onTertiaryContainer,

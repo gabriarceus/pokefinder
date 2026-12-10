@@ -557,5 +557,37 @@ void main() {
         expect(find.text('Team is full (6 max)'), findsOneWidget);
       });
     });
+
+    testWidgets(
+      'deleting a team opened directly without a back stack routes to /teams',
+      (tester) async {
+        final teamId = teamsCubit.createTeam('Solo');
+        final router = GoRouter(
+          initialLocation: '/teams/$teamId',
+          routes: [
+            GoRoute(
+              path: '/teams',
+              builder: (_, _) => const Scaffold(body: Text('Teams Root')),
+            ),
+            GoRoute(
+              path: '/teams/:teamId',
+              builder: (_, state) =>
+                  TeamDetailPage(teamId: state.pathParameters['teamId']!),
+            ),
+          ],
+        );
+
+        await tester.pumpApp(router: router, cubits: cubits);
+        await settle(tester);
+
+        await tester.tap(find.byTooltip('Delete team'));
+        await settle(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete team'));
+        await settle(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Teams Root'), findsOneWidget);
+      },
+    );
   });
 }

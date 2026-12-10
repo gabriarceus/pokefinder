@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 
 /// Width at or below which the secondary actions move into an overflow menu.
 ///
@@ -48,7 +48,7 @@ class DetailAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final isDarkForeground =
         foregroundColor.computeLuminance() < backgroundColor.computeLuminance();
     final isCompact = MediaQuery.sizeOf(context).width <= _kCompactActionsWidth;

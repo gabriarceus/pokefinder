@@ -22,13 +22,12 @@ void main() {
   Future<void> pumpTestWidget(
     WidgetTester tester, {
     required DetailGameVersionCubit cubit,
-    Color typeColor = Colors.red,
   }) {
     return tester.pumpApp(
       home: Scaffold(
         body: BlocProvider<DetailGameVersionCubit>.value(
           value: cubit,
-          child: DetailGameVersionSelector(typeColor: typeColor),
+          child: const DetailGameVersionSelector(),
         ),
       ),
     );

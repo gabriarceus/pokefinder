@@ -1,19 +1,22 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/extensions/pokemon_failure_ext.dart';
-import 'package:pokefinder/src/1_presentation/presentation.dart';
-import 'package:pokefinder/src/1_presentation/widgets/home/home_widgets.dart';
+import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
+import 'package:pokefinder/src/1_presentation/widgets/home/poke_text_field.dart';
+import 'package:pokefinder/src/1_presentation/widgets/home/pokeball_widget.dart';
+import 'package:pokefinder/src/1_presentation/widgets/home/recent_history_shelf.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 
-import '_app_bar.dart';
 import '_drawer.dart';
-
-export '_bloc.dart';
 
 /// Maximum width of the search column.
 const _kContentMaxWidth = 400.0;
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.initialQuery = ''});
+
+  final String initialQuery;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -27,6 +30,14 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _controller.text = context.read<HomeBloc>().state.userInput;
+  }
+
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialQuery != oldWidget.initialQuery) {
+      context.read<HomeBloc>().add(SearchInputChanged(widget.initialQuery));
+    }
   }
 
   @override
@@ -54,7 +65,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final hasHistory = context.select<RecentHistoryCubit, bool>((cubit) {
       final history = cubit.state;
       return history.isHistoryEnabled &&
@@ -63,7 +74,7 @@ class _HomePageState extends State<HomePage> {
     });
 
     return Scaffold(
-      appBar: const HomeAppBar(),
+      appBar: AppBar(title: const Text('PokéFinder')),
       drawer: const HomeDrawer(),
       body: MultiBlocListener(
         listeners: [

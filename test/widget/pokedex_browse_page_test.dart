@@ -533,5 +533,25 @@ void main() {
         expect(find.byType(ComparisonPage), findsOneWidget);
       });
     });
+
+    testWidgets('dispatches active locale to PokedexBloc on mount', (
+      tester,
+    ) async {
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(status: PokedexStatus.loading),
+      );
+
+      await tester.pumpApp(
+        locale: const Locale('it'),
+        home: BlocProvider<PokedexBloc>.value(
+          value: bloc,
+          child: const PokedexBrowsePage(),
+        ),
+        cubits: cubits,
+      );
+      await tester.pump();
+
+      verify(() => bloc.add(const PokedexLocaleChangedEvent('it'))).called(1);
+    });
   });
 }

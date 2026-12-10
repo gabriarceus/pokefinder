@@ -620,6 +620,45 @@ void main() {
           ]);
         },
       );
+
+      test(
+        'matches localized Italian form queries when locale is updated',
+        () async {
+          const rotomWash = PokemonIndexEntry(
+            id: 10008,
+            name: 'rotom-wash',
+            detailUrl: '',
+            parentSpeciesId: 479,
+            parentSpeciesName: 'rotom',
+            formCategory: PokemonFormCategory.battleMode,
+          );
+          when(
+            () => repository.getPokemonIndex(
+              forceRefresh: any(named: 'forceRefresh'),
+            ),
+          ).thenAnswer(
+            (_) async =>
+                Right((entries: [...mixedEntries, rotomWash], isStale: false)),
+          );
+
+          bloc.add(const PokedexFetchIndexEvent());
+          await pumpEventQueue();
+
+          bloc.add(const PokedexSearchQueryChangedEvent('lavaggio'));
+          await pumpEventQueue();
+          expect(bloc.state.filteredEntries, isEmpty);
+
+          bloc.add(const PokedexLocaleChangedEvent('it'));
+          await pumpEventQueue();
+          expect(bloc.state.filteredEntries.map((e) => e.name), ['rotom-wash']);
+
+          bloc.add(const PokedexSearchQueryChangedEvent('regionale'));
+          await pumpEventQueue();
+          expect(bloc.state.filteredEntries.map((e) => e.name), [
+            'vulpix-alola',
+          ]);
+        },
+      );
     });
   });
 }

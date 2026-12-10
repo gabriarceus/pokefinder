@@ -6,12 +6,11 @@ import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/deta
 
 /// Compact dropdown that selects the game version shown by the detail tabs.
 class DetailGameVersionSelector extends StatelessWidget {
-  const DetailGameVersionSelector({super.key, required this.typeColor});
-
-  final Color typeColor;
+  const DetailGameVersionSelector({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final accentColor = Theme.of(context).colorScheme.primary;
     return BlocBuilder<DetailGameVersionCubit, DetailGameVersionState>(
       builder: (context, state) {
         if (state.availableVersions.isEmpty) {
@@ -34,11 +33,15 @@ class DetailGameVersionSelector extends StatelessWidget {
                 context,
               ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: typeColor.withValues(alpha: 0.25)),
+              border: Border.all(color: accentColor.withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
-                Icon(Icons.sports_esports_outlined, size: 16, color: typeColor),
+                Icon(
+                  Icons.sports_esports_outlined,
+                  size: 16,
+                  color: accentColor,
+                ),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
@@ -71,7 +74,7 @@ class DetailGameVersionSelector extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           icon: Icon(
                             Icons.arrow_drop_down_rounded,
-                            color: typeColor,
+                            color: accentColor,
                           ),
                           style: textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.bold,

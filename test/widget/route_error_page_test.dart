@@ -9,17 +9,16 @@ void main() {
     testWidgets('renders title, error message, and home action button', (
       tester,
     ) async {
-      await tester.pumpApp(
-        home: const RouteErrorPage(
-          errorMessage: 'Invalid Pokémon route parameter.',
-        ),
-      );
+      await tester.pumpApp(home: const RouteErrorPage());
 
       expect(
         find.text('Page Not Found'),
         findsNWidgets(2),
       ); // AppBar and headline
-      expect(find.text('Invalid Pokémon route parameter.'), findsOneWidget);
+      expect(
+        find.text('The requested Pokémon or page could not be found.'),
+        findsOneWidget,
+      );
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.text('Go to Home'), findsOneWidget);
     });
@@ -51,10 +50,7 @@ void main() {
             path: '/',
             builder: (_, _) => const Scaffold(body: Text('Home')),
           ),
-          GoRoute(
-            path: '/error',
-            builder: (_, _) => const RouteErrorPage(errorMessage: 'Not found'),
-          ),
+          GoRoute(path: '/error', builder: (_, _) => const RouteErrorPage()),
         ],
       );
 
@@ -84,10 +80,7 @@ void main() {
             path: '/',
             builder: (_, _) => const Scaffold(body: Text('Home')),
           ),
-          GoRoute(
-            path: '/error',
-            builder: (_, _) => const RouteErrorPage(errorMessage: 'Not found'),
-          ),
+          GoRoute(path: '/error', builder: (_, _) => const RouteErrorPage()),
         ],
       );
 

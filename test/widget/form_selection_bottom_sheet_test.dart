@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/form_selection_bottom_sheet.dart';
 import 'package:pokefinder/src/1_presentation/theme/readable_color.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_color_scheme.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_color_scheme.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_bloc/detail_bloc.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 

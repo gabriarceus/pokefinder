@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pokefinder/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 
 /// Navigation drawer of the home page.
@@ -9,7 +9,7 @@ class HomeDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final t = context.t();
     final theme = Theme.of(context);
     final destinations = [
       (Icons.catching_pokemon, t.browsePokedex, AppRoutes.pokedex),

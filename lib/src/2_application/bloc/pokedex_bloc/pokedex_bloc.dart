@@ -73,6 +73,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
     on<PokedexRandomNavigationDoneEvent>(
       (event, emit) => emit(state.copyWith(randomPokemonToNavigate: null)),
     );
+    on<PokedexLocaleChangedEvent>(_onLocaleChanged);
   }
 
   final IPokemonRepository _pokemonRepository;
@@ -81,6 +82,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
   final Random _random = Random();
   final Map<PokemonType, Object> _typeRequests = {};
   int _searchGeneration = 0;
+  String _languageCode = 'en';
 
   /// Emits [filters] with the entries they select.
   void _applyFilters(Emitter<PokedexState> emit, PokedexFilters filters) {
@@ -115,6 +117,25 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
       sortOrder: filters.sortOrder,
       formFilter: filters.formFilter,
       includeCosmeticForms: filters.includeCosmeticForms,
+      languageCode: _languageCode,
+    );
+  }
+
+  void _onLocaleChanged(
+    PokedexLocaleChangedEvent event,
+    Emitter<PokedexState> emit,
+  ) {
+    if (event.languageCode == _languageCode) return;
+    _languageCode = event.languageCode;
+    if (state.allEntries.isEmpty || state.filters.query.trim().isEmpty) return;
+    emit(
+      state.copyWith(
+        filteredEntries: _filter(
+          state.allEntries,
+          state.filters,
+          state.typeIdMap,
+        ),
+      ),
     );
   }
 

@@ -127,4 +127,36 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('falls back to English when localized flavor text is empty', (
+    tester,
+  ) async {
+    when(() => repository.getMoveDetail(any())).thenAnswer(
+      (_) async => right(
+        const MoveDetail(
+          id: 33,
+          name: 'tackle',
+          accuracy: 100,
+          power: 40,
+          pp: 35,
+          type: PokemonType.normal,
+          damageClass: DamageClass.physical,
+          flavorTexts: {'it': '   ', 'en': 'A physical attack.'},
+        ),
+      ),
+    );
+
+    await tester.pumpApp(
+      locale: const Locale('it'),
+      home: const Scaffold(
+        body: MoveDetailBottomSheet(
+          moveName: 'tackle',
+          capitalizedName: 'Azione',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('A physical attack.'), findsOneWidget);
+  });
 }

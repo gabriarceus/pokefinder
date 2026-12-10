@@ -53,8 +53,6 @@ void main() {
           value: mockBloc,
           child: AlternateFormsWidget(
             pokemon: pokemon,
-            typeColor: Colors.blue,
-            textColor: Colors.black,
             selectedFormName: selectedFormName,
           ),
         ),
@@ -100,7 +98,8 @@ void main() {
 
       expect(find.byType(AlternateFormsWidget), findsOneWidget);
       expect(find.text('Alternate Forms'), findsNothing);
-      expect(find.byType(ListView), findsNothing);
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(find.byType(InkWell), findsNothing);
     });
 
     testWidgets(

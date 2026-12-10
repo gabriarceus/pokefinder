@@ -44,7 +44,11 @@ class TeamDetailPage extends StatelessWidget {
     );
     if (confirmed == true && context.mounted) {
       context.read<TeamsCubit>().deleteTeam(teamId);
-      if (context.mounted) context.pop();
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.teams);
+      }
     }
   }
 

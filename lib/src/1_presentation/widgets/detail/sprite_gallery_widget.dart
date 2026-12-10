@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/surface_card.dart';
 import 'package:pokefinder/src/1_presentation/widgets/section_title.dart';
+import 'package:pokefinder/src/1_presentation/widgets/surface_card.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 /// Returns the localized label for a sprite [kind].
@@ -145,16 +145,18 @@ class _SpriteGalleryTile extends StatelessWidget {
       context,
     ).colorScheme.onSurface.withValues(alpha: 0.4);
 
+    final canPreview = url != null && url.isNotEmpty;
+    void openPreview() => _showPreview(context, label);
+
     return Semantics(
-      button: true,
+      button: canPreview,
       image: true,
       excludeSemantics: true,
       label: label,
       hint: variant.isShiny ? context.t().formSelectorShiny : null,
+      onTap: canPreview ? openPreview : null,
       child: InkWell(
-        onTap: url == null || url.isEmpty
-            ? null
-            : () => _showPreview(context, label),
+        onTap: canPreview ? openPreview : null,
         borderRadius: BorderRadius.circular(16),
         child: Container(
           width: _kTileWidth,

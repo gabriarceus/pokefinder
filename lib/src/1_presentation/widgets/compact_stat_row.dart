@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/stat_bar_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/stat_bar_color.dart';
 import 'package:pokefinder/src/3_domain/helpers/measurement_formatter.dart';
 import 'package:pokefinder/src/3_domain/helpers/stat_calculator.dart';
 
@@ -28,18 +28,16 @@ class CompactStatRow extends StatelessWidget {
     required this.kind,
     required this.value,
     required this.locale,
-    this.textColor,
   });
 
   final StatKind kind;
   final int value;
   final String locale;
-  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final baseColor = textColor ?? Theme.of(context).colorScheme.onSurface;
+    final baseColor = Theme.of(context).colorScheme.onSurface;
     final minVal = StatCalculator.calculateMinStat(kind, value);
     final maxVal = StatCalculator.calculateMaxStat(kind, value);
     final formattedValue = MeasurementFormatter.formatInteger(

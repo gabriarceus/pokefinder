@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/contrasting_text_color.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_color_scheme.dart';
+import 'package:pokefinder/src/1_presentation/widgets/contrasting_text_color.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_color_scheme.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 
 /// A chip showing the localized name of a Pokémon [type] in its type color.

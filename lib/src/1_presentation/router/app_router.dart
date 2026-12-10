@@ -1,5 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokefinder/src/1_presentation/di/presentation_bloc_factory.dart';
 import 'package:pokefinder/src/1_presentation/pages/about/about_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/comparison/comparison_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/detail_page.dart';
@@ -44,7 +46,10 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
         path: '/',
         builder: (BuildContext context, GoRouterState state) {
           final query = state.uri.queryParameters['query'] ?? '';
-          return HomePageProvider(userInput: query, child: const HomePage());
+          return BlocProvider(
+            create: (_) => createHomeBloc(query),
+            child: HomePage(initialQuery: query),
+          );
         },
         routes: <RouteBase>[
           GoRoute(
@@ -56,8 +61,9 @@ GoRouter createAppRouter({String initialLocation = '/'}) {
                 return const RouteErrorPage();
               }
               final searchQuery = state.uri.queryParameters['search'];
-              return PokemonDetailBlocProvider(
-                pokemonName: validated,
+              return BlocProvider(
+                key: ValueKey(validated),
+                create: (_) => createPokemonDetailBloc(validated),
                 child: PokemonDetailPage(
                   pokemonName: validated,
                   searchQuery: searchQuery,

@@ -8,7 +8,7 @@ import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_tab_scroll_view.dart';
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/type_chip.dart';
+import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
@@ -168,7 +168,7 @@ void main() {
       try {
         await pumpDetailApp(tester);
 
-        expect(find.bySemanticsLabel('Bulbasaur, #001'), findsOneWidget);
+        expect(find.bySemanticsLabel('Bulbasaur, #0001'), findsOneWidget);
 
         expect(
           find.bySemanticsLabel('Bulbasaur, Default Form'),

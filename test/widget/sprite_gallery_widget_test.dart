@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network_image_mock/network_image_mock.dart';
@@ -139,6 +140,19 @@ void main() {
           child: SpriteGalleryWidget(pokemon: pokemon),
         );
         await tester.pumpAndSettle();
+
+        final handle = tester.ensureSemantics();
+        try {
+          final node = tester.getSemantics(
+            find.bySemanticsLabel('Official artwork'),
+          );
+          expect(
+            node.getSemanticsData().hasAction(SemanticsAction.tap),
+            isTrue,
+          );
+        } finally {
+          handle.dispose();
+        }
 
         await tester.tap(find.text('Official artwork'));
         await tester.pumpAndSettle();

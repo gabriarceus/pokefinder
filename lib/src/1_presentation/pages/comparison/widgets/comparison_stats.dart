@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/detail_widgets.dart';
+import 'package:pokefinder/src/1_presentation/widgets/compact_stat_row.dart';
+import 'package:pokefinder/src/1_presentation/widgets/stat_bar_color.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
 /// Stats of a single Pokémon, with its total.

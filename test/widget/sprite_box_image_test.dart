@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokefinder/src/1_presentation/widgets/detail/sprite_box_image.dart';
+import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
 
 import '../helpers/pump_app.dart';
 
