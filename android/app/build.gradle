@@ -28,28 +28,38 @@ def releaseStorePassword = keystoreProperties.getProperty("storePassword") ?: Sy
 def releaseKeyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
 def releaseKeyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
 
-def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
-    .every { it != null && !it.trim().isEmpty() } && file(releaseStoreFile).exists()
+def trimmedReleaseStoreFile = releaseStoreFile?.trim()
+def hasReleaseSigning = [trimmedReleaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+    .every { it != null && !it.trim().isEmpty() } && file(trimmedReleaseStoreFile).isFile()
 
-// prodRelease must fail at configuration time without release signing. devRelease
+// prodRelease must fail before executing without release signing. devRelease
 // keeps the debug-signing fallback for local and CI builds.
-def prodReleaseSigningTasks = [
-    "assembleprodrelease",
-    "bundleprodrelease",
-    "installprodrelease",
-    "packageprodrelease",
-]
-def prodReleaseRequested = gradle.startParameter.taskNames.any { name ->
-    def task = name.tokenize(":").last().toLowerCase()
-    prodReleaseSigningTasks.contains(task) || ["assemble", "bundle", "build"].contains(task)
-}
-
-if (prodReleaseRequested && !hasReleaseSigning) {
-    throw new GradleException(
-        "prodRelease requires full release signing: set storeFile (an existing file), " +
-        "storePassword, keyAlias and keyPassword in android/key.properties, or export " +
-        "KEYSTORE_PATH, STORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD."
-    )
+def appProjectPath = project.path
+gradle.taskGraph.whenReady { taskGraph ->
+    if (hasReleaseSigning) {
+        return
+    }
+    def prodReleaseRequested = taskGraph.allTasks.any { task ->
+        if (!task.path.startsWith("${appProjectPath}:")) {
+            return false
+        }
+        def name = task.name.toLowerCase(Locale.ROOT)
+        !name.contains("unittest") && !name.contains("androidtest") &&
+            name.contains("prodrelease") && (
+                name.startsWith("assemble") ||
+                name.startsWith("bundle") ||
+                name.startsWith("package") ||
+                name.startsWith("install") ||
+                name.startsWith("validatesigning")
+            )
+    }
+    if (prodReleaseRequested) {
+        throw new GradleException(
+            "prodRelease requires full release signing: set storeFile (an existing file), " +
+            "storePassword, keyAlias and keyPassword in android/key.properties, or export " +
+            "KEYSTORE_PATH, STORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD."
+        )
+    }
 }
 
 def flutterVersionCode = localProperties.getProperty("flutter.versionCode")
@@ -89,7 +99,7 @@ android {
     signingConfigs {
         release {
             if (hasReleaseSigning) {
-                storeFile file(releaseStoreFile)
+                storeFile file(trimmedReleaseStoreFile)
                 storePassword releaseStorePassword
                 keyAlias releaseKeyAlias
                 keyPassword releaseKeyPassword

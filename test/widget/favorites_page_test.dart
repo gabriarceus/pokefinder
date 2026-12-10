@@ -1,38 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/favorites/favorites_page.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
-import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
 void main() {
   late TestAppCubits cubits;
 
   setUp(() {
-    HydratedBloc.storage = InMemoryHydratedStorage();
     cubits = TestAppCubits();
   });
 
   tearDown(() => cubits.close());
-
-  /// Lets the mocked image requests complete, then settles the animations.
-  ///
-  /// `pumpAndSettle` alone never returns while a `CircularProgressIndicator`
-  /// is on screen waiting for an image, so the real async has to run first.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
 
   /// Pumps the favorites page, or [router] when given.
   Future<void> pumpFavorites(WidgetTester tester, {GoRouter? router}) {
@@ -49,7 +32,7 @@ void main() {
     ) async {
       await mockNetworkImagesFor(() async {
         await pumpFavorites(tester);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Favorites'), findsOneWidget);
         expect(find.text('No Favorites Yet'), findsOneWidget);
@@ -87,10 +70,10 @@ void main() {
         );
 
         await pumpFavorites(tester, router: router);
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.text('Browse Pokédex'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(navigatedToPokedex, isTrue);
       });
@@ -118,7 +101,7 @@ void main() {
         );
 
         await pumpFavorites(tester);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonCard), findsNWidgets(2));
         expect(find.text('Pikachu'), findsOneWidget);
@@ -147,11 +130,11 @@ void main() {
         );
 
         await pumpFavorites(tester);
-        await settle(tester);
+        await tester.settleBounded();
 
         // Open sort menu
         await tester.tap(find.byIcon(Icons.sort_rounded));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Name: A - Z'), findsOneWidget);
         expect(find.text('Name: Z - A'), findsOneWidget);
@@ -161,7 +144,7 @@ void main() {
 
         // Tap Name: A - Z
         await tester.tap(find.text('Name: A - Z'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(
           cubits.favorites.state.sortOrder,
@@ -184,13 +167,13 @@ void main() {
           );
 
           await pumpFavorites(tester);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonCard), findsOneWidget);
 
           // Tap favorite icon on the card to unfavorite
           await tester.tap(find.byIcon(Icons.favorite));
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonCard), findsNothing);
           expect(find.text('No Favorites Yet'), findsOneWidget);

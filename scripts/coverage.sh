@@ -27,12 +27,15 @@ else
 fi
 
 # Generated files are not hand-written code and must not move the ratio.
-generated='(\.g\.dart$|app_localizations[^/]*\.dart$|bootstrap\.config\.dart$|canonical_species_data\.dart$)'
-
 # Keep four decimals so the threshold compares the raw percentage, not the
 # rounded value shown to the user.
-total=$(awk -F: -v generated="$generated" '
-  /^SF:/ { skip = ($2 ~ generated) }
+total=$(awk -F: '
+  /^SF:/ {
+    path = substr($0, 4)
+    sub(/\r$/, "", path)
+    gsub(/\\/, "/", path)
+    skip = (path ~ /\.g\.dart$/ || path ~ /(^|\/)app_localizations[^\/]*\.dart$/ || path ~ /(^|\/)bootstrap\.config\.dart$/ || path ~ /(^|\/)canonical_species_data\.dart$/)
+  }
   /^LF:/ { if (!skip) lines += $2 }
   /^LH:/ { if (!skip) hit   += $2 }
   END    { if (lines) printf "%.4f", hit * 100 / lines; else print "0" }

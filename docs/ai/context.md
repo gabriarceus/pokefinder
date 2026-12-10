@@ -25,7 +25,7 @@ personal defaults; neither overrides the user's explicit request or host permiss
 - `1_presentation/`: pages, shared widgets, extensions, `theme/app_palette.dart`,
   `router/app_router.dart`, `router/app_routes.dart` and `di/presentation_bloc_factory.dart`.
 - `2_application/`: blocs and cubits under `bloc/`, plus application helpers.
-- `3_domain/`: entities, value objects, pure helpers, `PokemonFailure` and
+- `3_domain/`: entities, pure helpers, `PokemonFailure` and
   `IPokemonRepository`. No Flutter imports. Blocs and cubits call the repository directly;
   there is no use case layer.
 - `4_repository/`: `ApiClient` and `LocalStorage` abstractions and implementations,

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_items_games_tab.dart';
 import 'package:pokefinder/src/2_application/bloc/detail_game_version_cubit/detail_game_version_cubit.dart';
@@ -17,25 +16,13 @@ void main() {
     final versions = DetailGameVersionCubit()
       ..initialize(pokemon, encounters: encounters);
     addTearDown(versions.close);
-    return tester.pumpApp(
-      home: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverOverlapAbsorber(
-              handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-              sliver: const SliverToBoxAdapter(child: SizedBox(height: 100)),
-            ),
-          ],
-          body: BlocProvider<DetailGameVersionCubit>.value(
-            value: versions,
-            child: DetailItemsGamesTab(
-              pokemon: pokemon,
-              encounters: encounters,
-              isLoadingEncounters: false,
-              encountersFailure: null,
-            ),
-          ),
-        ),
+    return tester.pumpDetailTab(
+      gameVersionCubit: versions,
+      child: DetailItemsGamesTab(
+        pokemon: pokemon,
+        encounters: encounters,
+        isLoadingEncounters: false,
+        encountersFailure: null,
       ),
     );
   }

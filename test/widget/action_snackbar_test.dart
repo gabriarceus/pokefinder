@@ -49,17 +49,6 @@ class _CardHostState extends State<_CardHost> {
   }
 }
 
-/// Lets the mocked image requests complete, then settles the animations.
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 3; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    await tester.pump();
-  }
-  await tester.pumpAndSettle();
-}
-
 GoRouter _buildRouter() {
   return GoRouter(
     initialLocation: '/',
@@ -91,22 +80,22 @@ void main() {
         addTearDown(cubits.close);
 
         await tester.pumpApp(router: router, cubits: cubits);
-        await _settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await _settle(tester);
+        await tester.settleBounded();
         await tester.tap(find.text('Add to comparison'));
-        await _settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Added to comparison'), findsOneWidget);
         expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
 
         await tester.tap(find.text('unmount card'));
-        await _settle(tester);
+        await tester.settleBounded();
         expect(find.byType(PokemonCard), findsNothing);
 
         await tester.tap(find.widgetWithText(SnackBarAction, 'View'));
-        await _settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Comparison route'), findsOneWidget);
       });
@@ -124,24 +113,24 @@ void main() {
         cubits.teams.createTeam('Team');
 
         await tester.pumpApp(router: router, cubits: cubits);
-        await _settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await _settle(tester);
+        await tester.settleBounded();
         await tester.tap(find.text('Add to team'));
-        await _settle(tester);
+        await tester.settleBounded();
         await tester.tap(find.text('Team'));
-        await _settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Added to Team'), findsOneWidget);
         expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
 
         await tester.tap(find.text('unmount card'));
-        await _settle(tester);
+        await tester.settleBounded();
         expect(find.byType(PokemonCard), findsNothing);
 
         await tester.tap(find.widgetWithText(SnackBarAction, 'View'));
-        await _settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Team route'), findsOneWidget);
       });

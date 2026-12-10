@@ -79,20 +79,6 @@ void main() {
 
   tearDown(() => cubits.close());
 
-  /// Lets the mocked image requests complete, then settles the animations.
-  ///
-  /// `pumpAndSettle` alone never returns while a `CircularProgressIndicator`
-  /// is on screen waiting for an image, so the real async has to run first.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
-
   /// Pumps [child] (the teams list by default), or [router] when given.
   Future<void> pumpTeams(
     WidgetTester tester, {
@@ -511,19 +497,19 @@ void main() {
       await mockNetworkImagesFor(() async {
         final teamId = teamsCubit.createTeam('Team');
         await pumpCard(tester);
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Add to team'), findsOneWidget);
 
         await tester.tap(find.text('Add to team'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Choose a team'), findsOneWidget);
         await tester.tap(find.text('Team'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(teamsCubit.state.teamById(teamId)!.members.length, equals(1));
         expect(find.text('Added to Team'), findsOneWidget);
@@ -540,15 +526,15 @@ void main() {
           );
         }
         await pumpCard(tester);
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.text('Add to team'));
-        await settle(tester);
+        await tester.settleBounded();
         await tester.tap(find.text('Full'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(
           teamsCubit.state.teamById(teamId)!.members.length,
@@ -578,12 +564,12 @@ void main() {
         );
 
         await tester.pumpApp(router: router, cubits: cubits);
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.byTooltip('Delete team'));
-        await settle(tester);
+        await tester.settleBounded();
         await tester.tap(find.widgetWithText(FilledButton, 'Delete team'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(tester.takeException(), isNull);
         expect(find.text('Teams Root'), findsOneWidget);

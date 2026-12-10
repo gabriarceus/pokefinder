@@ -2,13 +2,11 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
-import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
 const _pikachu = PokemonIndexEntry(
@@ -24,24 +22,12 @@ void main() {
   late ComparisonCubit comparisonCubit;
 
   setUp(() {
-    HydratedBloc.storage = InMemoryHydratedStorage();
     cubits = TestAppCubits();
     favoritesCubit = cubits.favorites;
     comparisonCubit = cubits.comparison;
   });
 
   tearDown(() => cubits.close());
-
-  /// Lets the mocked image requests complete, then settles the animations.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
 
   /// [onPokemon] is called with the raw route param when the card is tapped.
   Future<void> pumpCard(
@@ -80,7 +66,7 @@ void main() {
             child: PokemonCard(entry: _pikachu),
           ),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('#0025'), findsOneWidget);
         expect(find.text('Pikachu'), findsOneWidget);
@@ -106,10 +92,10 @@ void main() {
           SizedBox(width: 160, height: 180, child: PokemonCard(entry: entry)),
           onPokemon: (value) => navigatedTo = value,
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(navigatedTo, equals('bulbasaur'));
       });
@@ -133,7 +119,7 @@ void main() {
             child: PokemonCard(entry: entry),
           ),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         final cardSize = tester.getSize(find.byType(PokemonCard));
         expect(cardSize.width, greaterThanOrEqualTo(48.0));
@@ -153,7 +139,7 @@ void main() {
               child: PokemonCard(entry: _pikachu),
             ),
           );
-          await settle(tester);
+          await tester.settleBounded();
 
           final semanticsFinder = find.descendant(
             of: find.byType(PokemonCard),
@@ -207,7 +193,7 @@ void main() {
               child: PokemonCard(entry: megaCharizard),
             ),
           );
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.text('#0006'), findsOneWidget);
           expect(find.text('Mega Charizard X'), findsOneWidget);
@@ -237,7 +223,7 @@ void main() {
               child: PokemonCard(entry: baseCharizard),
             ),
           );
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.text('#0006'), findsOneWidget);
           expect(find.text('Charizard'), findsOneWidget);
@@ -280,7 +266,7 @@ void main() {
             ),
             locale: const Locale('it'),
           );
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.text('#0037'), findsOneWidget);
           expect(find.text('Vulpix'), findsOneWidget);
@@ -313,20 +299,20 @@ void main() {
             child: PokemonCard(entry: _pikachu),
           ),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byIcon(Icons.favorite_border), findsOneWidget);
         expect(favoritesCubit.isFavorite(25), isFalse);
 
         await tester.tap(find.byIcon(Icons.favorite_border));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(favoritesCubit.isFavorite(25), isTrue);
         expect(find.byIcon(Icons.favorite), findsOneWidget);
 
         // Tapping again removes it.
         await tester.tap(find.byIcon(Icons.favorite));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(favoritesCubit.isFavorite(25), isFalse);
         expect(find.byIcon(Icons.favorite_border), findsOneWidget);
@@ -346,7 +332,7 @@ void main() {
               child: PokemonCard(entry: _pikachu),
             ),
           );
-          await settle(tester);
+          await tester.settleBounded();
 
           // A5: the icon-only button announces its state through its tooltip.
           expect(find.byTooltip('Add to favorites'), findsOneWidget);
@@ -362,7 +348,7 @@ void main() {
 
           // Favorite state (Remove from favorites)
           favoritesCubit.addFavorite(_pikachu.summary);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byIcon(Icons.favorite), findsOneWidget);
 
@@ -388,22 +374,22 @@ void main() {
             child: PokemonCard(entry: _pikachu),
           ),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Add to comparison'), findsOneWidget);
         expect(find.text('Add to team'), findsOneWidget);
 
         await tester.tap(find.text('Add to comparison'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(comparisonCubit.isSelected(25), isTrue);
 
         // Selected entries are offered for removal instead.
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Remove from comparison'), findsOneWidget);
       });

@@ -118,20 +118,6 @@ void main() {
     return ComparisonCubit(logger, repository);
   }
 
-  /// Lets the mocked image requests complete, then settles the animations.
-  ///
-  /// `pumpAndSettle` alone never returns while a `CircularProgressIndicator`
-  /// is on screen waiting for an image, so the real async has to run first.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
-
   /// Pumps [child] in a scaffold, with [comparisonCubit] as the app's
   /// comparison cubit.
   Future<void> pumpHarness(
@@ -176,7 +162,7 @@ void main() {
         comparisonCubit: cubit,
         child: const ComparisonPage(),
       );
-      await settle(tester);
+      await tester.settleBounded();
 
       expect(find.text('No Pokémon to compare'), findsOneWidget);
       expect(
@@ -197,7 +183,7 @@ void main() {
         child: const ComparisonPage(),
         locale: const Locale('it'),
       );
-      await settle(tester);
+      await tester.settleBounded();
 
       expect(find.text('Nessun Pokémon da confrontare'), findsOneWidget);
       expect(find.text('Esplora Pokédex'), findsOneWidget);
@@ -216,7 +202,7 @@ void main() {
           comparisonCubit: cubit,
           child: const ComparisonPage(),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Compare'), findsOneWidget);
         expect(find.text('Bulbasaur'), findsOneWidget);
@@ -260,7 +246,7 @@ void main() {
           comparisonCubit: cubit,
           child: const ComparisonPage(),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('#0003'), findsOneWidget);
         expect(find.text('#10033'), findsNothing);
@@ -280,7 +266,7 @@ void main() {
           physicalSize: const Size(320, 844),
           textScaleFactor: 2.0,
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(tester.takeException(), isNull);
         expect(tester.getSize(find.text('#0001')).height, lessThan(60));
@@ -304,7 +290,7 @@ void main() {
           comparisonCubit: cubit,
           child: const ComparisonPage(),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         // Both sides remain visible with a single shared stat table.
         expect(find.text('Bulbasaur'), findsOneWidget);
@@ -335,7 +321,7 @@ void main() {
         comparisonCubit: cubit,
         child: const ComparisonPage(),
       );
-      await settle(tester);
+      await tester.settleBounded();
 
       expect(find.text('Bulbasaur'), findsOneWidget);
       // An empty URL never reaches `Image.network`; the box shows the
@@ -364,7 +350,7 @@ void main() {
         comparisonCubit: cubit,
         child: const ComparisonPage(),
       );
-      await settle(tester);
+      await tester.settleBounded();
 
       final image = tester.widget<Image>(
         find.descendant(
@@ -391,7 +377,7 @@ void main() {
           comparisonCubit: cubit,
           child: const ComparisonPage(),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Add a second Pokémon to compare'), findsOneWidget);
         // A single loaded Pokémon renders its own stat rows plus a total.
@@ -414,17 +400,17 @@ void main() {
           comparisonCubit: cubit,
           child: const ComparisonPage(),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.byTooltip('Remove from comparison').first);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Pikachu'), findsOneWidget);
         expect(find.text('Bulbasaur'), findsNothing);
         expect(find.text('Add a second Pokémon to compare'), findsOneWidget);
 
         await tester.tap(find.byTooltip('Clear comparison'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('No Pokémon to compare'), findsOneWidget);
         expect(cubit.state.entries, isEmpty);
@@ -446,7 +432,7 @@ void main() {
             comparisonCubit: cubit,
             child: const ComparisonPage(),
           );
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.text('Pokémon not found.'), findsOneWidget);
           expect(find.text('Retry'), findsOneWidget);
@@ -454,7 +440,7 @@ void main() {
           expect(find.text('Base Stats'), findsOneWidget);
 
           await tester.tap(find.text('Retry'));
-          await settle(tester);
+          await tester.settleBounded();
 
           verify(() => repository.getPokemon(any())).called(3);
           expect(find.text('Pokémon not found.'), findsOneWidget);
@@ -485,7 +471,7 @@ void main() {
         expect(find.text('Bulbasaur'), findsOneWidget);
 
         pending.complete(right(buildPokemon()));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.text('Base Stats'), findsOneWidget);
@@ -509,15 +495,15 @@ void main() {
             child: PokemonCard(entry: _bulbasaurEntry),
           ),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Add to comparison'), findsOneWidget);
 
         await tester.tap(find.text('Add to comparison'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(cubit.isSelected(1), isTrue);
         expect(find.text('Added to comparison'), findsOneWidget);
@@ -540,15 +526,15 @@ void main() {
             child: PokemonCard(entry: _bulbasaurEntry),
           ),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.text('Remove from comparison'), findsOneWidget);
 
         await tester.tap(find.text('Remove from comparison'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(cubit.isSelected(1), isFalse);
       });
@@ -569,13 +555,13 @@ void main() {
             child: PokemonCard(entry: _charmanderEntry),
           ),
         );
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.longPress(find.byType(PokemonCard));
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.text('Add to comparison'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(cubit.state.entries.length, equals(2));
         expect(cubit.isSelected(4), isFalse);

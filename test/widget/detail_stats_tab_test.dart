@@ -10,19 +10,7 @@ void main() {
     final pokemon = buildPokemon(
       stats: [for (var i = 0; i < statCount; i++) 45 + i],
     );
-    return tester.pumpApp(
-      home: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverOverlapAbsorber(
-              handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-              sliver: const SliverToBoxAdapter(child: SizedBox(height: 100)),
-            ),
-          ],
-          body: DetailStatsTab(pokemon: pokemon),
-        ),
-      ),
-    );
+    return tester.pumpDetailTab(child: DetailStatsTab(pokemon: pokemon));
   }
 
   testWidgets('keeps the missing-stats fallback inside the scrollable tab', (

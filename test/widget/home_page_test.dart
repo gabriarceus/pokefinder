@@ -260,26 +260,6 @@ void main() {
       });
     }
 
-    /// Lets the mocked image requests complete, then drives frames until the
-    /// tree is quiet.
-    ///
-    /// `pumpAndSettle` cannot be used on the detail screen: it keeps an
-    /// indeterminate `CircularProgressIndicator` mounted, so a frame is always
-    /// scheduled and `pumpAndSettle` never returns. This pumps a bounded
-    /// number of frames instead.
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 3; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-      }
-      for (var i = 0; i < 40; i++) {
-        if (!tester.binding.hasScheduledFrame) break;
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
     testWidgets('search button is disabled when input is empty', (
       tester,
     ) async {
@@ -309,7 +289,7 @@ void main() {
 
         await tester.enterText(find.byType(TextField), 'pikachu');
         await tester.testTextInput.receiveAction(TextInputAction.search);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonDetailPage), findsOneWidget);
         final detail = tester.widget<PokemonDetailPage>(
@@ -329,7 +309,7 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Search'), warnIfMissed: false);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonDetailPage), findsOneWidget);
         final detail = tester.widget<PokemonDetailPage>(
@@ -390,7 +370,7 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Search'), warnIfMissed: false);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonDetailPage), findsOneWidget);
         expect(
@@ -416,7 +396,7 @@ void main() {
           );
 
           await tester.tap(find.text('Pikachu'), warnIfMissed: false);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
           final detail = tester.widget<PokemonDetailPage>(
@@ -444,7 +424,7 @@ void main() {
 
           // Submit the field via search action
           await tester.testTextInput.receiveAction(TextInputAction.search);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
           final detail = tester.widget<PokemonDetailPage>(
@@ -463,7 +443,7 @@ void main() {
 
           await tester.enterText(find.byType(TextField), 'pikachu');
           await tester.testTextInput.receiveAction(TextInputAction.search);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
 
@@ -471,7 +451,7 @@ void main() {
           final backButton = find.byType(BackButton);
           expect(backButton, findsOneWidget);
           await tester.tap(backButton);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(HomePage), findsOneWidget);
           final editableText = tester.widget<EditableText>(

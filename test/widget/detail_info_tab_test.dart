@@ -90,26 +90,13 @@ void main() {
       addTearDown(versions.close);
 
       await mockNetworkImagesFor(() async {
-        await tester.pumpApp(
-          home: Scaffold(
-            body: NestedScrollView(
-              headerSliverBuilder: (context, _) => [
-                SliverOverlapAbsorber(
-                  handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                    context,
-                  ),
-                  sliver: const SliverToBoxAdapter(child: SizedBox()),
-                ),
-              ],
-              body: BlocProvider<DetailGameVersionCubit>.value(
-                value: versions,
-                child: DetailInfoTab(
-                  pokemon: pokemon,
-                  audioController: audio,
-                  onFormTap: () {},
-                ),
-              ),
-            ),
+        await tester.pumpDetailTab(
+          headerHeight: 0,
+          gameVersionCubit: versions,
+          child: DetailInfoTab(
+            pokemon: pokemon,
+            audioController: audio,
+            onFormTap: () {},
           ),
         );
         await tester.pump(const Duration(milliseconds: 200));
@@ -161,24 +148,13 @@ void main() {
     final versions = DetailGameVersionCubit()..initialize(first);
     addTearDown(versions.close);
 
-    Future<void> pump(Pokemon pokemon) => tester.pumpApp(
-      home: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverOverlapAbsorber(
-              handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-              sliver: const SliverToBoxAdapter(child: SizedBox()),
-            ),
-          ],
-          body: BlocProvider<DetailGameVersionCubit>.value(
-            value: versions,
-            child: DetailInfoTab(
-              pokemon: pokemon,
-              audioController: audio,
-              onFormTap: () {},
-            ),
-          ),
-        ),
+    Future<void> pump(Pokemon pokemon) => tester.pumpDetailTab(
+      headerHeight: 0,
+      gameVersionCubit: versions,
+      child: DetailInfoTab(
+        pokemon: pokemon,
+        audioController: audio,
+        onFormTap: () {},
       ),
     );
 

@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart' hide test;
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
@@ -48,26 +49,6 @@ void main() {
     getIt.registerSingleton<IPokemonRepository>(MockPokemonRepository());
   });
 
-  /// Lets the mocked image requests complete, then drives frames until the
-  /// tree is quiet.
-  ///
-  /// `pumpAndSettle` cannot be used on the detail screen: it keeps an
-  /// indeterminate `CircularProgressIndicator` mounted, so a frame is always
-  /// scheduled and `pumpAndSettle` never returns. This pumps a bounded
-  /// number of frames instead.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
-    for (var i = 0; i < 40; i++) {
-      if (!tester.binding.hasScheduledFrame) break;
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
-
   Future<void> pumpRouterApp(
     WidgetTester tester,
     String initialLocation, {
@@ -100,6 +81,8 @@ void main() {
           await getIt.unregister<IPokemonRepository>();
           getIt.registerSingleton<IPokemonRepository>(repository);
         });
+        final previousStorage = HydratedBloc.storage;
+        addTearDown(() => HydratedBloc.storage = previousStorage);
         final cubits = TestAppCubits();
         addTearDown(cubits.close);
         final router = createAppRouter(
@@ -109,7 +92,7 @@ void main() {
 
         await mockNetworkImagesFor(() async {
           await tester.pumpApp(router: router, cubits: cubits);
-          await settle(tester);
+          await tester.settleBounded();
           final previousBloc = tester
               .element(find.byType(PokemonDetailPage))
               .read<PokemonDetailBloc>();
@@ -121,7 +104,7 @@ void main() {
           await tester.pump();
 
           router.go(AppRoutes.pokemon('pikachu'));
-          await settle(tester);
+          await tester.settleBounded();
 
           final currentBloc = tester
               .element(find.byType(PokemonDetailPage))
@@ -158,6 +141,8 @@ void main() {
         await mockNetworkImagesFor(() async {
           final router = createAppRouter(initialLocation: AppRoutes.home);
           addTearDown(router.dispose);
+          final previousStorage = HydratedBloc.storage;
+          addTearDown(() => HydratedBloc.storage = previousStorage);
           final cubits = TestAppCubits();
           addTearDown(cubits.close);
 
@@ -196,7 +181,7 @@ void main() {
       ) async {
         await mockNetworkImagesFor(() async {
           await pumpRouterApp(tester, link);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
           final detail = tester.widget<PokemonDetailPage>(
@@ -222,7 +207,7 @@ void main() {
     ) async {
       await mockNetworkImagesFor(() async {
         await pumpRouterApp(tester, AppRoutes.pokemon('pikachu'));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokemonDetailPage), findsOneWidget);
         final detailWidget = tester.widget<PokemonDetailPage>(
@@ -237,7 +222,7 @@ void main() {
       (tester) async {
         await mockNetworkImagesFor(() async {
           await pumpRouterApp(tester, AppRoutes.pokemon('25'));
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
           final detailWidget = tester.widget<PokemonDetailPage>(
@@ -327,7 +312,7 @@ void main() {
 
           // Submit search
           await tester.tap(find.text('Search'), warnIfMissed: false);
-          await settle(tester);
+          await tester.settleBounded();
 
           expect(find.byType(PokemonDetailPage), findsOneWidget);
 
@@ -348,7 +333,7 @@ void main() {
     testWidgets('navigating to /favorites loads FavoritesPage', (tester) async {
       await mockNetworkImagesFor(() async {
         await pumpRouterApp(tester, AppRoutes.favorites);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(FavoritesPage), findsOneWidget);
       });
@@ -359,7 +344,7 @@ void main() {
     ) async {
       await mockNetworkImagesFor(() async {
         await pumpRouterApp(tester, AppRoutes.pokedex);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(PokedexBrowsePage), findsOneWidget);
       });
@@ -369,7 +354,7 @@ void main() {
       await mockNetworkImagesFor(() async {
         getIt<ComparisonCubit>().clear();
         await pumpRouterApp(tester, AppRoutes.compare);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(ComparisonPage), findsOneWidget);
       });
@@ -378,7 +363,7 @@ void main() {
     testWidgets('navigating to /settings loads SettingsPage', (tester) async {
       await mockNetworkImagesFor(() async {
         await pumpRouterApp(tester, AppRoutes.settings);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(SettingsPage), findsOneWidget);
       });
@@ -387,7 +372,7 @@ void main() {
     testWidgets('navigating to /teams loads TeamsListPage', (tester) async {
       await mockNetworkImagesFor(() async {
         await pumpRouterApp(tester, AppRoutes.teams);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(TeamsListPage), findsOneWidget);
       });
@@ -399,7 +384,7 @@ void main() {
       await mockNetworkImagesFor(() async {
         final teamId = getIt<TeamsCubit>().createTeam('Router Team');
         await pumpRouterApp(tester, AppRoutes.team(teamId));
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(TeamDetailPage), findsOneWidget);
         expect(find.text('Router Team'), findsOneWidget);

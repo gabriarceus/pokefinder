@@ -36,28 +36,10 @@ void main() {
     required DetailGameVersionCubit gameVersionCubit,
     Pokemon? pokemon,
   }) {
-    return tester.pumpApp(
-      home: Scaffold(
-        body: SizedBox(
-          width: 400,
-          height: 800,
-          // The tab body lives inside the page's NestedScrollView.
-          child: NestedScrollView(
-            headerSliverBuilder: (context, _) => [
-              SliverOverlapAbsorber(
-                handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                  context,
-                ),
-                sliver: const SliverToBoxAdapter(child: SizedBox(height: 100)),
-              ),
-            ],
-            body: BlocProvider<DetailGameVersionCubit>.value(
-              value: gameVersionCubit,
-              child: DetailMovesTab(pokemon: pokemon ?? samplePokemon),
-            ),
-          ),
-        ),
-      ),
+    return tester.pumpDetailTab(
+      viewportSize: const Size(400, 800),
+      gameVersionCubit: gameVersionCubit,
+      child: DetailMovesTab(pokemon: pokemon ?? samplePokemon),
     );
   }
 

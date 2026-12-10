@@ -30,6 +30,7 @@ import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
 
 import '../fixtures/pokemon_fixture.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
+import '../helpers/pump_app.dart';
 
 class _MockPokemonRepository extends Mock implements IPokemonRepository {}
 
@@ -108,23 +109,6 @@ void main() {
     ).thenAnswer((_) async => const Right(1024));
   });
 
-  /// Drives frames until the tree is quiet.
-  ///
-  /// `pumpAndSettle` cannot be used once the detail screen is on the stack: it
-  /// keeps an indeterminate `CircularProgressIndicator` mounted, so a frame is
-  /// always scheduled and `pumpAndSettle` never returns. This pumps a bounded
-  /// number of frames instead; the mocked repository and image futures resolve
-  /// through microtasks, so no real-time sleep is needed.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      if (!tester.binding.hasScheduledFrame) {
-        await tester.pump();
-        if (!tester.binding.hasScheduledFrame) break;
-      }
-    }
-  }
-
   Future<void> pumpAppWithRouter(
     WidgetTester tester, {
     String initialLocation = '/',
@@ -139,7 +123,7 @@ void main() {
     await mockNetworkImagesFor(() async {
       final router = createAppRouter(initialLocation: initialLocation);
       await tester.pumpWidget(MyApp(router: router));
-      await settle(tester);
+      await tester.settleBounded();
     });
   }
 
@@ -163,13 +147,13 @@ void main() {
       // Enter search query
       final textFieldFinder = find.byType(TextField);
       await tester.enterText(textFieldFinder, 'pikachu');
-      await settle(tester);
+      await tester.settleBounded();
 
       // Submit from the keyboard, as a user would: the autocomplete overlay
       // otherwise covers the Search button and would swallow its tap.
       await mockNetworkImagesFor(() async {
         await tester.testTextInput.receiveAction(TextInputAction.search);
-        await settle(tester);
+        await tester.settleBounded();
       });
 
       // Verify navigation to Detail page
@@ -195,12 +179,12 @@ void main() {
 
         // Enter unknown Pokémon in search and submit
         await tester.enterText(find.byType(TextField), 'missingno');
-        await settle(tester);
+        await tester.settleBounded();
 
         final searchButtonFinder = find.widgetWithText(FilledButton, 'Search');
         await mockNetworkImagesFor(() async {
           await tester.tap(searchButtonFinder);
-          await settle(tester);
+          await tester.settleBounded();
         });
 
         // Verify not found failure page is rendered
@@ -215,7 +199,7 @@ void main() {
         );
         expect(editSearchBtn, findsOneWidget);
         await tester.tap(editSearchBtn);
-        await settle(tester);
+        await tester.settleBounded();
 
         // Verifies return to HomePage with query preserved in text controller
         expect(find.byType(HomePage), findsOneWidget);
@@ -247,7 +231,7 @@ void main() {
       expect(retryBtn, findsOneWidget);
       await mockNetworkImagesFor(() async {
         await tester.tap(retryBtn);
-        await settle(tester);
+        await tester.settleBounded();
       });
 
       // Verifies successful recovery on retry
@@ -345,7 +329,7 @@ void main() {
         final returnHomeBtn = find.widgetWithText(FilledButton, 'Go to Home');
         expect(returnHomeBtn, findsOneWidget);
         await tester.tap(returnHomeBtn);
-        await settle(tester);
+        await tester.settleBounded();
 
         expect(find.byType(HomePage), findsOneWidget);
       },
@@ -402,7 +386,7 @@ void main() {
       expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
       await mockNetworkImagesFor(() async {
         await tester.tap(retry);
-        await settle(tester);
+        await tester.settleBounded();
       });
       expect(attempts, 2);
       expect(
@@ -457,7 +441,7 @@ void main() {
 
       // Leave the detail screen while the action snackbar is still visible.
       await tester.tap(find.byType(BackButton));
-      await settle(tester);
+      await tester.settleBounded();
       expect(find.byType(PokemonDetailPage), findsNothing);
 
       await tester.tap(retry);
@@ -503,7 +487,7 @@ void main() {
       );
       expect(formsButton, findsOneWidget);
       await tester.tap(formsButton);
-      await settle(tester);
+      await tester.settleBounded();
 
       expect(find.byType(FormSelectionBottomSheet), findsOneWidget);
 
@@ -515,7 +499,7 @@ void main() {
       expect(megaTile, findsOneWidget);
       await mockNetworkImagesFor(() async {
         await tester.tap(megaTile);
-        await settle(tester);
+        await tester.settleBounded();
       });
 
       // Detail header now reflects the selected form name
@@ -567,14 +551,14 @@ void main() {
       );
       expect(formsButton, findsOneWidget);
       await tester.tap(formsButton);
-      await settle(tester);
+      await tester.settleBounded();
 
       final megaTile = find.descendant(
         of: find.byType(FormSelectionBottomSheet),
         matching: find.widgetWithText(InkWell, 'Mega Venusaur'),
       );
       await tester.tap(megaTile);
-      await settle(tester);
+      await tester.settleBounded();
 
       // Verifies failure notice and dismiss action are displayed in bottom sheet
       final dismissFinder = find.text('Cancel');
@@ -583,7 +567,7 @@ void main() {
 
       // Triggers dismiss action and verifies failure notice is dismissed
       await tester.tap(dismissFinder);
-      await settle(tester);
+      await tester.settleBounded();
       expect(find.text('Cancel'), findsNothing);
     });
   });
@@ -620,13 +604,13 @@ void main() {
       final movesTab = find.text('Moves');
       expect(movesTab, findsOneWidget);
       await tester.tap(movesTab);
-      await settle(tester);
+      await tester.settleBounded();
 
       // Tap Tackle move
       final tackleCard = find.widgetWithText(ListTile, 'Tackle');
       expect(tackleCard, findsOneWidget);
       await tester.tap(tackleCard);
-      await settle(tester);
+      await tester.settleBounded();
 
       expect(find.byType(MoveDetailBottomSheet), findsOneWidget);
       expect(find.text('Power'), findsOneWidget);
@@ -668,10 +652,10 @@ void main() {
         );
 
         await tester.tap(find.text('Moves'));
-        await settle(tester);
+        await tester.settleBounded();
 
         await tester.tap(find.widgetWithText(ListTile, 'Tackle'));
-        await settle(tester);
+        await tester.settleBounded();
 
         // Verify failure state in sheet
         expect(
@@ -683,7 +667,7 @@ void main() {
         final retryBtn = find.widgetWithText(TextButton, 'Retry');
         expect(retryBtn, findsOneWidget);
         await tester.tap(retryBtn);
-        await settle(tester);
+        await tester.settleBounded();
 
         // Verifies recovery
         expect(find.text('Power'), findsOneWidget);
@@ -708,7 +692,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(find.text('Italiano'));
-      await settle(tester);
+      await tester.settleBounded();
 
       // Verifies settings page is now in Italian
       expect(find.text('Impostazioni'), findsOneWidget);
@@ -730,7 +714,7 @@ void main() {
           initialLocation: AppRoutes.settings,
         );
         await tester.pumpWidget(MyApp(router: freshRouter));
-        await settle(tester);
+        await tester.settleBounded();
       });
 
       // Verifies language choice persisted into the fresh app instance
@@ -759,7 +743,7 @@ void main() {
       await tester.ensureVisible(clearButton);
       await tester.pump();
       await tester.tap(clearButton);
-      await settle(tester);
+      await tester.settleBounded();
 
       expect(
         find.text(
@@ -774,7 +758,7 @@ void main() {
           matching: find.widgetWithText(FilledButton, 'Clear'),
         ),
       );
-      await settle(tester);
+      await tester.settleBounded();
 
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.text('Cache cleared successfully'), findsOneWidget);

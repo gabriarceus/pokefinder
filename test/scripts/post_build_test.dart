@@ -49,12 +49,10 @@ void main() {
     });
 
     Future<ProcessResult> runScript(Directory dir) {
-      return Process.run(
-        _dartExecutable(),
-        ['--packages=$packageConfig', scriptPath],
-        workingDirectory: dir.path,
-        runInShell: true,
-      );
+      return Process.run(_dartExecutable(), [
+        '--packages=$packageConfig',
+        scriptPath,
+      ], workingDirectory: dir.path);
     }
 
     Future<void> git(List<String> args) async {
