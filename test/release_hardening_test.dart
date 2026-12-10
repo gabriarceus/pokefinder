@@ -48,9 +48,9 @@ void main() {
       interceptor.onRequest(options, _MockRequestInterceptorHandler());
 
       final logged =
-          verify(
-                () => logger.debug(captureAny(), prefix: 'HTTP'),
-              ).captured.single
+          verify(() => logger.debug(captureAny(), prefix: 'HTTP'))
+                  .captured
+                  .single
               as String;
       expect(logged, startsWith('  Headers: '));
       expect(logged, contains('... [truncated '));
@@ -157,9 +157,8 @@ void main() {
     });
 
     test('Android allows https queries for url_launcher', () {
-      final content = File(
-        'android/app/src/main/AndroidManifest.xml',
-      ).readAsStringSync();
+      final content = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync();
       expect(
         RegExp(
           r'<intent>\s*<action\s+android:name="android\.intent\.action\.VIEW"\s*/>'
@@ -170,12 +169,10 @@ void main() {
     });
 
     test('Android declares the pokefinder deep-link scheme', () {
-      final content = File(
-        'android/app/src/main/AndroidManifest.xml',
-      ).readAsStringSync();
-      final filters = RegExp(
-        r'<intent-filter>([\s\S]*?)</intent-filter>',
-      ).allMatches(content);
+      final content = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync();
+      final filters = RegExp(r'<intent-filter>([\s\S]*?)</intent-filter>')
+          .allMatches(content);
       final hasDeepLinkFilter = filters.any((match) {
         final body = match.group(1)!;
         return body.contains('android.intent.action.VIEW') &&

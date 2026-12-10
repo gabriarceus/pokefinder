@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +7,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockEnLogger extends Mock implements EnLogger {}
@@ -69,9 +69,8 @@ void main() {
     test(
       'refreshCacheSize updates cacheSizeBytes from the repository',
       () async {
-        when(
-          () => repository.getCacheSize(),
-        ).thenAnswer((_) async => const Right(2048));
+        when(() => repository.getCacheSize())
+            .thenAnswer((_) async => const Ok(2048));
 
         final cubit = buildCubit();
         await cubit.refreshCacheSize();
@@ -82,9 +81,8 @@ void main() {
     );
 
     test('refreshCacheSize keeps the previous value on failure', () async {
-      when(
-        () => repository.getCacheSize(),
-      ).thenAnswer((_) async => left(const StorageFailure('disk full')));
+      when(() => repository.getCacheSize())
+          .thenAnswer((_) async => Err(const StorageFailure('disk full')));
 
       final cubit = buildCubit();
       await cubit.refreshCacheSize();
@@ -95,12 +93,10 @@ void main() {
     test(
       'clearCache invokes the repository and refreshes cache size',
       () async {
-        when(
-          () => repository.clearCache(),
-        ).thenAnswer((_) async => const Right(unit));
-        when(
-          () => repository.getCacheSize(),
-        ).thenAnswer((_) async => const Right(0));
+        when(() => repository.clearCache())
+            .thenAnswer((_) async => const Ok(null));
+        when(() => repository.getCacheSize())
+            .thenAnswer((_) async => const Ok(0));
 
         final cubit = buildCubit();
         final cleared = await cubit.clearCache();
@@ -114,12 +110,10 @@ void main() {
     );
 
     test('clearCache keeps the previous size when clearing fails', () async {
-      when(
-        () => repository.getCacheSize(),
-      ).thenAnswer((_) async => const Right(2048));
-      when(
-        () => repository.clearCache(),
-      ).thenAnswer((_) async => left(const StorageFailure('read only')));
+      when(() => repository.getCacheSize())
+          .thenAnswer((_) async => const Ok(2048));
+      when(() => repository.clearCache())
+          .thenAnswer((_) async => Err(const StorageFailure('read only')));
 
       final cubit = buildCubit();
       await cubit.refreshCacheSize();
@@ -134,50 +128,47 @@ void main() {
     });
 
     test('a slow refresh cannot overwrite the size after a clear', () async {
-      final staleRefresh = Completer<Either<PokemonFailure, int>>();
+      final staleRefresh = Completer<Result<int, PokemonFailure>>();
       var sizeCalls = 0;
       when(() => repository.getCacheSize()).thenAnswer((_) {
         sizeCalls++;
-        return sizeCalls == 1
-            ? staleRefresh.future
-            : Future.value(const Right(0));
+        return sizeCalls == 1 ? staleRefresh.future : Future.value(const Ok(0));
       });
-      when(
-        () => repository.clearCache(),
-      ).thenAnswer((_) async => const Right(unit));
+      when(() => repository.clearCache())
+          .thenAnswer((_) async => const Ok(null));
 
       final cubit = buildCubit();
       final refresh = cubit.refreshCacheSize();
       await cubit.clearCache();
       expect(cubit.state.cacheSizeBytes, 0);
 
-      staleRefresh.complete(const Right(2048));
+      staleRefresh.complete(const Ok(2048));
       await refresh;
 
       expect(cubit.state.cacheSizeBytes, 0);
     });
 
     test('a refresh after close neither throws nor emits', () async {
-      final pending = Completer<Either<PokemonFailure, int>>();
+      final pending = Completer<Result<int, PokemonFailure>>();
       when(() => repository.getCacheSize()).thenAnswer((_) => pending.future);
 
       final cubit = buildCubit();
       final refresh = cubit.refreshCacheSize();
       await cubit.close();
 
-      pending.complete(const Right(2048));
+      pending.complete(const Ok(2048));
       await refresh;
     });
 
     test('clear after close returns false', () async {
-      final pending = Completer<Either<PokemonFailure, Unit>>();
+      final pending = Completer<Result<void, PokemonFailure>>();
       when(() => repository.clearCache()).thenAnswer((_) => pending.future);
 
       final cubit = buildCubit();
       final clear = cubit.clearCache();
       await cubit.close();
 
-      pending.complete(const Right(unit));
+      pending.complete(const Ok(null));
       expect(await clear, isFalse);
     });
 

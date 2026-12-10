@@ -86,9 +86,8 @@ class CryPlayButton extends StatelessWidget {
               child: SurfaceCard(
                 borderRadius: 24,
                 margin: EdgeInsets.zero,
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.12),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.12),
                 child: InkWell(
                   onTap: isDisabled ? null : onTapCry,
                   borderRadius: BorderRadius.circular(24),

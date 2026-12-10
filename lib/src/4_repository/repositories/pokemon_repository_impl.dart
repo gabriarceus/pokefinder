@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:injectable/injectable.dart';
@@ -15,8 +14,8 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   PokemonRepositoryImpl(
     this._cache,
     this._logger, {
-    Clock clock = const Clock(),
-  }) : _clock = clock;
+    this._clock = const Clock(),
+  });
 
   static const _prefix = 'PokemonRepositoryImpl';
 
@@ -36,19 +35,19 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   /// catalog is the only place that knows every form of a species.
   ({List<PokemonIndexEntry> entries, DateTime loadedAt})? _catalog;
   DateTime? _catalogRetryAfter;
-  Future<Either<PokemonFailure, PokemonIndex>>? _inFlightIndex;
+  Future<Result<PokemonIndex, PokemonFailure>>? _inFlightIndex;
   int _catalogEpoch = 0;
 
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) {
+  Future<Result<Pokemon, PokemonFailure>> getPokemon(String nameOrId) {
     final canonical = parsePokemonRouteParam(nameOrId);
     if (canonical == null) {
-      return Future.value(left(const BadRequestFailure()));
+      return Future.value(const Err(BadRequestFailure()));
     }
     return _getPokemon(canonical);
   }
 
-  Future<Either<PokemonFailure, Pokemon>> _getPokemon(String canonical) async {
+  Future<Result<Pokemon, PokemonFailure>> _getPokemon(String canonical) async {
     // Load the catalog concurrently on cold opens so form grouping adds no
     // sequential round-trip when the Pokémon request is also hitting the network.
     final catalogFuture = _loadCatalog();
@@ -58,17 +57,17 @@ class PokemonRepositoryImpl implements IPokemonRepository {
       );
       final catalog = await catalogFuture;
       final raw = RawPokemon.fromJson(response.data);
-      return right(
+      return Ok(
         mapRawPokemon(raw, isStale: response.isStale, catalog: catalog),
       );
     } catch (error) {
       unawaited(catalogFuture);
-      return left(_toFailure(error));
+      return Err(_toFailure(error));
     }
   }
 
   @override
-  Future<Either<PokemonFailure, PokemonFormDetails>> getFormDetails(
+  Future<Result<PokemonFormDetails, PokemonFailure>> getFormDetails(
     String url,
   ) => _fetch<RawJson, PokemonFormDetails>(
     url,
@@ -76,7 +75,7 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   );
 
   @override
-  Future<Either<PokemonFailure, List<PokemonEncounter>>> getEncounters(
+  Future<Result<List<PokemonEncounter>, PokemonFailure>> getEncounters(
     String url,
   ) => _fetch<List<dynamic>, List<PokemonEncounter>>(
     url,
@@ -84,18 +83,18 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   );
 
   @override
-  Future<Either<PokemonFailure, PokemonIndex>> getPokemonIndex({
+  Future<Result<PokemonIndex, PokemonFailure>> getPokemonIndex({
     bool forceRefresh = false,
   }) {
     final memoized = _catalog;
     final now = _clock.now();
     if (!forceRefresh && memoized != null) {
       if (now.difference(memoized.loadedAt) < _kCatalogMaxAge) {
-        return Future.value(right((entries: memoized.entries, isStale: false)));
+        return Future.value(Ok((entries: memoized.entries, isStale: false)));
       }
       final retryAfter = _catalogRetryAfter;
       if (retryAfter != null && now.isBefore(retryAfter)) {
-        return Future.value(right((entries: memoized.entries, isStale: true)));
+        return Future.value(Ok((entries: memoized.entries, isStale: true)));
       }
     }
 
@@ -115,7 +114,7 @@ class PokemonRepositoryImpl implements IPokemonRepository {
     return load;
   }
 
-  Future<Either<PokemonFailure, PokemonIndex>> _fetchCatalog({
+  Future<Result<PokemonIndex, PokemonFailure>> _fetchCatalog({
     required bool forceRefresh,
   }) async {
     final memoized = _catalog;
@@ -126,41 +125,51 @@ class PokemonRepositoryImpl implements IPokemonRepository {
       forceRefresh: forceRefresh,
       evictable: false,
     );
-    return result.fold(
-      (failure) {
-        if (memoized == null || epoch != _catalogEpoch) return left(failure);
+    return switch (result) {
+      Err(:final failure) => () {
+        if (memoized == null || epoch != _catalogEpoch) {
+          return Err<PokemonIndex, PokemonFailure>(failure);
+        }
         _catalogRetryAfter = _clock.now().add(_kCatalogRetryDelay);
-        return right((entries: memoized.entries, isStale: true));
-      },
-      (index) {
-        if (epoch != _catalogEpoch) return right(index);
-        if (!index.isStale) {
-          _catalog = (entries: index.entries, loadedAt: _clock.now());
+        return Ok<PokemonIndex, PokemonFailure>((
+          entries: memoized.entries,
+          isStale: true,
+        ));
+      }(),
+      Ok(:final value) => () {
+        if (epoch != _catalogEpoch) {
+          return Ok<PokemonIndex, PokemonFailure>(value);
+        }
+        if (!value.isStale) {
+          _catalog = (entries: value.entries, loadedAt: _clock.now());
           _catalogRetryAfter = null;
         } else if (memoized != null) {
           // Offline refresh of an already-memoized catalog: throttle retries
           // instead of re-parsing the full index on every tap.
           _catalogRetryAfter = _clock.now().add(_kCatalogRetryDelay);
         }
-        return right(index);
-      },
-    );
+        return Ok<PokemonIndex, PokemonFailure>(value);
+      }(),
+    };
   }
 
   /// The catalog entries, or null when unavailable. Never throws.
   Future<List<PokemonIndexEntry>?> _loadCatalog() async {
     final result = await getPokemonIndex();
-    return result.fold((failure) {
-      _logger.warning(
-        'Pokédex index unavailable, forms fall back to the resource list: $failure',
-        prefix: _prefix,
-      );
-      return null;
-    }, (index) => index.entries);
+    switch (result) {
+      case Err(:final failure):
+        _logger.warning(
+          'Pokédex index unavailable, forms fall back to the resource list: $failure',
+          prefix: _prefix,
+        );
+        return null;
+      case Ok(:final value):
+        return value.entries;
+    }
   }
 
   @override
-  Future<Either<PokemonFailure, Set<int>>> getPokemonIdsForType(
+  Future<Result<Set<int>, PokemonFailure>> getPokemonIdsForType(
     PokemonType type,
   ) => _fetch<RawJson, Set<int>>(
     PokeApiUrlHelper.typeUrl(type.apiName),
@@ -168,14 +177,14 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   );
 
   @override
-  Future<Either<PokemonFailure, MoveDetail>> getMoveDetail(String name) =>
+  Future<Result<MoveDetail, PokemonFailure>> getMoveDetail(String name) =>
       _fetch<RawJson, MoveDetail>(
         PokeApiUrlHelper.moveUrl(name),
         (json, _) => mapRawMoveDetail(json),
       );
 
   @override
-  Future<Either<PokemonFailure, PokemonSpecies>> getPokemonSpecies(
+  Future<Result<PokemonSpecies, PokemonFailure>> getPokemonSpecies(
     String url,
   ) => _fetch<RawJson, PokemonSpecies>(
     url,
@@ -183,7 +192,7 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   );
 
   @override
-  Future<Either<PokemonFailure, EvolutionChain>> getEvolutionChain(
+  Future<Result<EvolutionChain, PokemonFailure>> getEvolutionChain(
     String url,
   ) => _fetch<RawJson, EvolutionChain>(
     url,
@@ -191,7 +200,7 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   );
 
   @override
-  Future<Either<PokemonFailure, AbilityDetail>> getAbilityDetail(String name) {
+  Future<Result<AbilityDetail, PokemonFailure>> getAbilityDetail(String name) {
     final url = name.startsWith('http')
         ? name
         : PokeApiUrlHelper.abilityUrl(name);
@@ -202,16 +211,16 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   }
 
   @override
-  Future<Either<PokemonFailure, Unit>> clearCache() async {
+  Future<Result<void, PokemonFailure>> clearCache() async {
     _catalog = null;
     _catalogRetryAfter = null;
     _inFlightIndex = null;
     _catalogEpoch++;
     try {
       await _cache.clear();
-      return right(unit);
+      return const Ok(null);
     } catch (error) {
-      return left(_toFailure(error));
+      return Err(_toFailure(error));
     } finally {
       _catalog = null;
       _catalogRetryAfter = null;
@@ -220,15 +229,15 @@ class PokemonRepositoryImpl implements IPokemonRepository {
   }
 
   @override
-  Future<Either<PokemonFailure, int>> getCacheSize() async {
+  Future<Result<int, PokemonFailure>> getCacheSize() async {
     try {
-      return right(await _cache.size());
+      return Ok(await _cache.size());
     } catch (error) {
-      return left(_toFailure(error));
+      return Err(_toFailure(error));
     }
   }
 
-  Future<Either<PokemonFailure, T>> _fetch<J, T>(
+  Future<Result<T, PokemonFailure>> _fetch<J, T>(
     String url,
     T Function(J json, bool isStale) toEntity, {
     bool forceRefresh = false,
@@ -240,9 +249,9 @@ class PokemonRepositoryImpl implements IPokemonRepository {
         forceRefresh: forceRefresh,
         evictable: evictable,
       );
-      return right(toEntity(response.data, response.isStale));
+      return Ok(toEntity(response.data, response.isStale));
     } catch (error) {
-      return left(_toFailure(error));
+      return Err(_toFailure(error));
     }
   }
 

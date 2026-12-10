@@ -68,10 +68,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i336.LanguageCubit(gh<_i463.EnLogger>()),
       dispose: (i) => i.close(),
     );
-    gh.lazySingleton<_i13.ApiClient>(
-      () => _i876.DioApiClient(dio: gh<_i361.Dio>()),
-      dispose: (i) => i.dispose(),
-    );
     gh.lazySingleton<_i341.IPokemonRepository>(
       () => _i740.MockPokemonRepository(),
       registerFor: {_dev},
@@ -95,6 +91,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i477.LocalStorage>(
       () => _i222.HiveLocalStorage(clock: gh<_i454.Clock>()),
+      dispose: (i) => i.dispose(),
+    );
+    gh.lazySingleton<_i13.ApiClient>(
+      () => _i876.DioApiClient(dio: gh<_i361.Dio>()),
       dispose: (i) => i.dispose(),
     );
     gh.lazySingleton<_i308.PokeApiCache>(

@@ -29,9 +29,8 @@ class SurfaceCard extends StatelessWidget {
       margin: margin,
       color:
           color ??
-          Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: alpha),
+          Theme.of(context).colorScheme.surfaceContainerHighest
+              .withValues(alpha: alpha),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius),
       ),

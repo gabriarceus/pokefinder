@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/move_detail_bottom_sheet.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/pump_app.dart';
 
 class _MockPokemonRepository extends Mock implements IPokemonRepository {}
@@ -45,9 +45,8 @@ void main() {
     'MoveDetailBottomSheet renders error message and retry button on failure',
     (tester) async {
       const failure = NetworkUnavailableFailure();
-      when(
-        () => repository.getMoveDetail(any()),
-      ).thenAnswer((_) async => left(failure));
+      when(() => repository.getMoveDetail(any()))
+          .thenAnswer((_) async => Err(failure));
 
       await tester.pumpApp(
         home: const Scaffold(
@@ -79,7 +78,7 @@ void main() {
     tester,
   ) async {
     when(() => repository.getMoveDetail(any())).thenAnswer(
-      (_) async => right(
+      (_) async => Ok(
         const MoveDetail(
           id: 33,
           name: 'tackle',
@@ -105,9 +104,8 @@ void main() {
     await tester.pumpApp(
       locale: const Locale('it'),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(2.0)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(2.0)),
         child: child!,
       ),
       home: const Scaffold(
@@ -132,7 +130,7 @@ void main() {
     tester,
   ) async {
     when(() => repository.getMoveDetail(any())).thenAnswer(
-      (_) async => right(
+      (_) async => Ok(
         const MoveDetail(
           id: 33,
           name: 'tackle',

@@ -6,6 +6,7 @@ import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header.dart';
 import 'package:pokefinder/src/1_presentation/pages/matchups/matchup_page.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/pump_app.dart';
 
 Widget _header({
@@ -36,9 +37,8 @@ GoRouter _routerWithHeader(Widget header, {double? textScale}) {
           final body = Scaffold(body: header);
           if (textScale == null) return body;
           return MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
             child: body,
           );
         },

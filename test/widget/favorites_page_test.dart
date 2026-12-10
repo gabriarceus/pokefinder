@@ -6,6 +6,7 @@ import 'package:pokefinder/src/1_presentation/pages/favorites/favorites_page.dar
 import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/pump_app.dart';
 
 void main() {

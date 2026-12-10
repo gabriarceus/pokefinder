@@ -143,18 +143,18 @@ class _HomePageState extends State<HomePage> {
                                       : _submitSearch,
                                   child: Text(t.searchButton),
                                 ),
-                                const SizedBox(height: 12),
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    _focusNode.unfocus();
-                                    context.push(AppRoutes.pokedex);
-                                  },
-                                  icon: const Icon(Icons.catching_pokemon),
-                                  label: Text(t.browsePokedex),
-                                ),
                               ],
                             );
                           },
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            _focusNode.unfocus();
+                            context.push(AppRoutes.pokedex);
+                          },
+                          icon: const Icon(Icons.catching_pokemon),
+                          label: Text(t.browsePokedex),
                         ),
                         RecentHistoryShelf(
                           onSelectQuery: (query) {

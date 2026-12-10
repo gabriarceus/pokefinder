@@ -55,9 +55,8 @@ void main() {
 
       interceptor.onResponse(response, responseHandler);
 
-      verify(
-        () => logger.info(any(that: contains('200 GET')), prefix: 'HTTP'),
-      ).called(1);
+      verify(() => logger.info(any(that: contains('200 GET')), prefix: 'HTTP'))
+          .called(1);
       verify(() => responseHandler.next(response)).called(1);
     });
 
@@ -79,9 +78,8 @@ void main() {
 
       interceptor.onError(err, errorHandler);
 
-      verify(
-        () => logger.error(any(that: contains('404 GET')), prefix: 'HTTP'),
-      ).called(1);
+      verify(() => logger.error(any(that: contains('404 GET')), prefix: 'HTTP'))
+          .called(1);
       verify(() => errorHandler.next(err)).called(1);
     });
 
@@ -98,9 +96,8 @@ void main() {
         _MockResponseInterceptorHandler(),
       );
 
-      verify(
-        () => logger.debug('  Response: $shortPayload', prefix: 'HTTP'),
-      ).called(1);
+      verify(() => logger.debug('  Response: $shortPayload', prefix: 'HTTP'))
+          .called(1);
       verify(
         () => logger.debug(
           any(that: contains('... [truncated 500 chars]')),

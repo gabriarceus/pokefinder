@@ -88,13 +88,16 @@ class ComparisonCubit extends Cubit<ComparisonState> {
     final result = await _repository.getPokemon(entry.name);
     if (isClosed || _requests[entry.id] != request) return;
     _requests.remove(entry.id);
-    result.fold((failure) {
-      _logger.error(
-        'Failed to load ${entry.name} for comparison: $failure',
-        prefix: _prefix,
-      );
-      _setDetail(entry.id, LoadFailure(failure));
-    }, (pokemon) => _setDetail(entry.id, LoadSuccess(pokemon)));
+    switch (result) {
+      case Err(:final failure):
+        _logger.error(
+          'Failed to load ${entry.name} for comparison: $failure',
+          prefix: _prefix,
+        );
+        _setDetail(entry.id, LoadFailure(failure));
+      case Ok(value: final pokemon):
+        _setDetail(entry.id, LoadSuccess(pokemon));
+    }
   }
 
   /// Removes the entry with [id], if present.

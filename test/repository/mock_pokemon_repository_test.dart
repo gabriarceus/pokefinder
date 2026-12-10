@@ -13,10 +13,13 @@ void main() {
     test('validates the requested name or id', () async {
       final result = await repository.getPokemon('   ');
 
-      expect(result.isLeft(), isTrue);
       expect(
-        result.fold((failure) => failure, (_) => null),
-        isA<BadRequestFailure>(),
+        result,
+        isA<Err<Pokemon, PokemonFailure>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<BadRequestFailure>(),
+        ),
       );
     });
 
@@ -24,8 +27,8 @@ void main() {
       final pikachu = await repository.getPokemon('pikachu');
       final numeric = await repository.getPokemon('25');
 
-      final byName = pikachu.getOrElse(() => throw StateError('missing'));
-      final byId = numeric.getOrElse(() => throw StateError('missing'));
+      final byName = (pikachu as Ok<Pokemon, PokemonFailure>).value;
+      final byId = (numeric as Ok<Pokemon, PokemonFailure>).value;
       expect(byName.id, 25);
       expect(byName.name, 'pikachu');
       expect(byName.type1, PokemonType.electric);
@@ -39,16 +42,19 @@ void main() {
     test('reports an unknown Pokemon as not found', () async {
       final result = await repository.getPokemon('missingno');
 
-      expect(result.isLeft(), isTrue);
       expect(
-        result.fold((failure) => failure, (_) => null),
-        isA<PokemonNotFoundFailure>(),
+        result,
+        isA<Err<Object?, PokemonFailure>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<PokemonNotFoundFailure>(),
+        ),
       );
     });
 
     test('exposes an alternate form with its own types and URL', () async {
       final result = await repository.getPokemon('venusaur-mega');
-      final venusaur = result.getOrElse(() => throw StateError('missing'));
+      final venusaur = (result as Ok<Pokemon, PokemonFailure>).value;
 
       expect(venusaur.id, 10033);
       expect(venusaur.speciesName, 'venusaur');
@@ -66,7 +72,7 @@ void main() {
       final result = await repository.getFormDetails(
         'https://pokeapi.co/api/v2/pokemon/venusaur-mega/',
       );
-      final details = result.getOrElse(() => throw StateError('missing'));
+      final details = (result as Ok<PokemonFormDetails, PokemonFailure>).value;
 
       expect(details.id, 10033);
       expect(details.name, 'venusaur-mega');
@@ -83,7 +89,7 @@ void main() {
         'thick-fat',
       ]) {
         final result = await repository.getAbilityDetail(ability);
-        expect(result.isRight(), isTrue, reason: ability);
+        expect(result.isOk, isTrue, reason: ability);
       }
     });
 
@@ -94,11 +100,11 @@ void main() {
       );
 
       expect(
-        byName.getOrElse(() => throw StateError('missing')).name,
+        (byName as Ok<AbilityDetail, PokemonFailure>).value.name,
         'chlorophyll',
       );
       expect(
-        byUrl.getOrElse(() => throw StateError('missing')).name,
+        (byUrl as Ok<AbilityDetail, PokemonFailure>).value.name,
         'overgrow',
       );
     });
@@ -106,16 +112,19 @@ void main() {
     test('reports an unknown ability as not found', () async {
       final result = await repository.getAbilityDetail('unknown-ability');
 
-      expect(result.isLeft(), isTrue);
       expect(
-        result.fold((failure) => failure, (_) => null),
-        isA<PokemonNotFoundFailure>(),
+        result,
+        isA<Err<Object?, PokemonFailure>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<PokemonNotFoundFailure>(),
+        ),
       );
     });
 
     test('enriches the index with types and alternate-form lineage', () async {
       final result = await repository.getPokemonIndex();
-      final index = result.getOrElse(() => throw StateError('missing index'));
+      final index = (result as Ok<PokemonIndex, PokemonFailure>).value;
       final venusaur = index.entries.firstWhere(
         (entry) => entry.name == 'venusaur',
       );
@@ -133,7 +142,7 @@ void main() {
       final result = await repository.getPokemonIdsForType(PokemonType.grass);
 
       expect(
-        result.getOrElse(() => <int>{}),
+        (result as Ok<Set<int>, PokemonFailure>).value,
         containsAll(<int>{1, 2, 3, 10033}),
       );
     });
@@ -143,10 +152,13 @@ void main() {
         'https://pokeapi.co/api/v2/pokemon/missingno/',
       );
 
-      expect(result.isLeft(), isTrue);
       expect(
-        result.fold((failure) => failure, (_) => null),
-        isA<PokemonNotFoundFailure>(),
+        result,
+        isA<Err<Object?, PokemonFailure>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<PokemonNotFoundFailure>(),
+        ),
       );
     });
 
@@ -156,8 +168,8 @@ void main() {
       await repository.clearCache();
       final after = await repository.getCacheSize();
 
-      expect(before.getOrElse(() => -1), greaterThan(0));
-      expect(after.getOrElse(() => -1), 0);
+      expect((before as Ok<int, PokemonFailure>).value, greaterThan(0));
+      expect((after as Ok<int, PokemonFailure>).value, 0);
     });
   });
 }

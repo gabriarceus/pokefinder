@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,9 +31,8 @@ void main() {
     mockBloc = _MockPokemonBloc();
     when(() => mockBloc.stream).thenAnswer((_) => const Stream.empty());
     repository = _MockPokemonRepository();
-    when(
-      () => repository.getFormDetails(any()),
-    ).thenAnswer((_) async => left(const NetworkUnavailableFailure()));
+    when(() => repository.getFormDetails(any()))
+        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
     getIt.registerFactory<PokemonFormDetailsCubit>(
       () => PokemonFormDetailsCubit(EnLogger(), repository),
     );
@@ -77,12 +75,10 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Alolan Meowth'));
           await tester.tap(find.text('Meowth'));
-          verify(
-            () => mockBloc.add(SelectPokemonFormEvent(forms[1])),
-          ).called(1);
-          verify(
-            () => mockBloc.add(SelectPokemonFormEvent(forms[0])),
-          ).called(1);
+          verify(() => mockBloc.add(SelectPokemonFormEvent(forms[1])))
+              .called(1);
+          verify(() => mockBloc.add(SelectPokemonFormEvent(forms[0])))
+              .called(1);
         });
       },
     );
@@ -130,9 +126,8 @@ void main() {
             ],
           );
 
-          when(
-            () => mockBloc.state,
-          ).thenReturn(PokemonDetailSuccess(pokemon: pokemon));
+          when(() => mockBloc.state)
+              .thenReturn(PokemonDetailSuccess(pokemon: pokemon));
 
           await pumpWidgetUnderTest(tester, pokemon: pokemon);
           await tester.pumpAndSettle();
@@ -160,7 +155,7 @@ void main() {
             PokeApiUrlHelper.pokemonUrl('meowth-alola'),
           ),
         ).thenAnswer(
-          (_) async => right(
+          (_) async => Ok(
             const PokemonFormDetails(
               id: 10107,
               name: 'meowth-alola',
@@ -179,9 +174,8 @@ void main() {
             PokemonForm(name: 'meowth-alola', url: 'url/10107/'),
           ],
         );
-        when(
-          () => mockBloc.state,
-        ).thenReturn(PokemonDetailSuccess(pokemon: pokemon));
+        when(() => mockBloc.state)
+            .thenReturn(PokemonDetailSuccess(pokemon: pokemon));
 
         await pumpWidgetUnderTest(tester, pokemon: pokemon);
         await tester.pumpAndSettle();
@@ -201,13 +195,13 @@ void main() {
             PokeApiUrlHelper.pokemonUrl('meowth-alola'),
           ),
         ).thenAnswer(
-          (_) async => right(details('meowth-alola', 10107, PokemonType.dark)),
+          (_) async => Ok(details('meowth-alola', 10107, PokemonType.dark)),
         );
         when(
           () =>
               repository.getFormDetails(PokeApiUrlHelper.pokemonUrl('meowth')),
         ).thenAnswer(
-          (_) async => right(details('meowth', 52, PokemonType.normal)),
+          (_) async => Ok(details('meowth', 52, PokemonType.normal)),
         );
         final base = buildPokemon(
           name: 'meowth',
@@ -231,15 +225,13 @@ void main() {
             ),
           ],
         );
-        when(
-          () => mockBloc.state,
-        ).thenReturn(PokemonDetailSuccess(pokemon: base));
+        when(() => mockBloc.state)
+            .thenReturn(PokemonDetailSuccess(pokemon: base));
         await pumpWidgetUnderTest(tester, pokemon: base);
         await tester.pumpAndSettle();
 
-        when(
-          () => mockBloc.state,
-        ).thenReturn(PokemonDetailSuccess(pokemon: alola));
+        when(() => mockBloc.state)
+            .thenReturn(PokemonDetailSuccess(pokemon: alola));
         await pumpWidgetUnderTest(tester, pokemon: alola);
         await tester.pumpAndSettle();
 
@@ -259,9 +251,8 @@ void main() {
         ];
         final pokemon = buildPokemon(name: 'meowth', forms: forms);
 
-        when(
-          () => mockBloc.state,
-        ).thenReturn(PokemonDetailSuccess(pokemon: pokemon));
+        when(() => mockBloc.state)
+            .thenReturn(PokemonDetailSuccess(pokemon: pokemon));
 
         await pumpWidgetUnderTest(
           tester,
@@ -296,9 +287,8 @@ void main() {
           ];
           final pokemon = buildPokemon(name: 'meowth', forms: forms);
 
-          when(
-            () => mockBloc.state,
-          ).thenReturn(PokemonDetailSuccess(pokemon: pokemon));
+          when(() => mockBloc.state)
+              .thenReturn(PokemonDetailSuccess(pokemon: pokemon));
 
           await pumpWidgetUnderTest(
             tester,
@@ -328,9 +318,8 @@ void main() {
         ];
         final pokemon = buildPokemon(name: 'meowth', forms: forms);
 
-        when(
-          () => mockBloc.state,
-        ).thenReturn(PokemonDetailSuccess(pokemon: pokemon));
+        when(() => mockBloc.state)
+            .thenReturn(PokemonDetailSuccess(pokemon: pokemon));
 
         await pumpWidgetUnderTest(
           tester,

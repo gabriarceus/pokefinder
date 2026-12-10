@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/2_application/application.dart';
@@ -44,7 +43,7 @@ PokedexBloc createPokedexBloc() {
 
 /// Creates a [LoadCubit] wired to the registered repository and starts loading.
 LoadCubit<T> createLoadCubit<T>(
-  Future<Either<PokemonFailure, T>> Function(IPokemonRepository repository)
+  Future<Result<T, PokemonFailure>> Function(IPokemonRepository repository)
   loader,
 ) {
   final repository = getIt<IPokemonRepository>();

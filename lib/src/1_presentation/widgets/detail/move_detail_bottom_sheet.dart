@@ -52,9 +52,8 @@ class MoveDetailBottomSheet extends StatelessWidget {
               children: [
                 Text(
                   capitalizedName,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
@@ -146,9 +145,8 @@ class _MoveDetailContent extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Text(
               TextNormalizer.cleanPokeApiText(effectText),
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(height: 1.4),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(height: 1.4),
             ),
           ),
         ),

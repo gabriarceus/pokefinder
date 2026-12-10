@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
@@ -19,15 +18,16 @@ import 'package:pokefinder/src/1_presentation/router/app_routes.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 import 'package:pokefinder/src/4_repository/repositories/mock_pokemon_repository.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 import '../fixtures/pokemon_fixture.dart';
 
 class _RequestedPokemonRepository extends MockPokemonRepository {
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) async {
+  Future<Result<Pokemon, PokemonFailure>> getPokemon(String nameOrId) async {
     final value = parsePokemonRouteParam(nameOrId)!;
-    return right(
+    return Ok(
       buildPokemon(
         id: value == 'pikachu' ? 25 : 1,
         name: value,

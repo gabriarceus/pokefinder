@@ -34,12 +34,11 @@ class PokemonFormDetailsCubit extends Cubit<Map<String, PokemonFormDetails>> {
       PokeApiUrlHelper.pokemonUrl(name),
     );
     if (isClosed) return;
-    result.fold(
-      (failure) => _logger.warning(
-        'Failed to load form $name: $failure',
-        prefix: _prefix,
-      ),
-      (details) => emit({...state, name: details}),
-    );
+    switch (result) {
+      case Err(:final failure):
+        _logger.warning('Failed to load form $name: $failure', prefix: _prefix);
+      case Ok(value: final details):
+        emit({...state, name: details});
+    }
   }
 }

@@ -87,9 +87,8 @@ class _MatchupPageState extends State<MatchupPage> {
                 children: [
                   Text(
                     context.t().matchupDefendingTypes,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -188,9 +187,8 @@ class _MatchupGroup extends StatelessWidget {
         children: [
           Text(
             '$label (${types.length})',
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Wrap(

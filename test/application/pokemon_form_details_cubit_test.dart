@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -34,12 +33,12 @@ void main() {
         () => repository.getFormDetails(
           PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
         ),
-      ).thenAnswer((_) async => right(megaX));
+      ).thenAnswer((_) async => Ok(megaX));
       when(
         () => repository.getFormDetails(
           PokeApiUrlHelper.pokemonUrl('charizard-mega-y'),
         ),
-      ).thenAnswer((_) async => left(const NetworkUnavailableFailure()));
+      ).thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
 
       await cubit.load(const [
         PokemonForm(
@@ -65,7 +64,7 @@ void main() {
       () => repository.getFormDetails(
         PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
       ),
-    ).thenAnswer((_) async => right(megaX));
+    ).thenAnswer((_) async => Ok(megaX));
     const forms = [PokemonForm(name: 'charizard-mega-x', url: 'url/10034/')];
 
     await cubit.load(forms);
@@ -83,7 +82,7 @@ void main() {
       () => repository.getFormDetails(
         PokeApiUrlHelper.pokemonUrl('charizard-mega-x'),
       ),
-    ).thenAnswer((_) async => right(megaX));
+    ).thenAnswer((_) async => Ok(megaX));
 
     await cubit.load(const [
       PokemonForm(name: 'charizard-mega-x', url: 'url/10034/'),

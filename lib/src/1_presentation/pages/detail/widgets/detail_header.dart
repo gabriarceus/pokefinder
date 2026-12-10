@@ -61,10 +61,8 @@ class DetailHeader extends StatelessWidget {
     );
     final number = PokemonDisplayNameFormatter.formatDexNumber(parentSpeciesId);
     final types = [type1, type2].whereType<PokemonType>().toList();
-    final nameStyle = Theme.of(context).textTheme.headlineMedium?.copyWith(
-      fontWeight: FontWeight.w900,
-      color: textColor,
-    );
+    final nameStyle = Theme.of(context).textTheme.headlineMedium
+        ?.copyWith(fontWeight: FontWeight.w900, color: textColor);
 
     // Tapping either chip presets the calculator with this Pokémon's full
     // 1–2 defending types, so the defensive profile stays intact.

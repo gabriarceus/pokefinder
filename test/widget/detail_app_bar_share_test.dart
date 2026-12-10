@@ -13,6 +13,7 @@ import 'package:pokefinder/src/1_presentation/pages/route_error/route_error_page
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/helpers/pokemon_share_link.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 

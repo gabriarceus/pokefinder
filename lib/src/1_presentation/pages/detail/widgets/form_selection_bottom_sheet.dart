@@ -68,9 +68,8 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                 children: [
                   Text(
                     context.t().formSelectorTitle,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                   SwitchListTile.adaptive(
@@ -97,14 +96,12 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.error.withValues(alpha: 0.1),
+                          color: Theme.of(context).colorScheme.error
+                              .withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.error.withValues(alpha: 0.5),
+                            color: Theme.of(context).colorScheme.error
+                                .withValues(alpha: 0.5),
                           ),
                         ),
                         child: Column(
@@ -125,9 +122,9 @@ class _FormSelectionBottomSheetState extends State<FormSelectionBottomSheet> {
                                         .textTheme
                                         .bodyMedium
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.error,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),

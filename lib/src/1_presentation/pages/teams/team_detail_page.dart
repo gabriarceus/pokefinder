@@ -254,6 +254,8 @@ class _TeamMemberTile extends StatelessWidget {
                 member.pokemon.spriteUrl,
                 width: 48,
                 height: 48,
+                cacheWidth: (48 * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) =>
                     const Icon(Icons.catching_pokemon, size: 40),

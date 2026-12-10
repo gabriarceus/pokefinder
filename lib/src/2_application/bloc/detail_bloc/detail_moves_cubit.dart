@@ -63,14 +63,11 @@ class DetailMovesState extends Equatable {
 class DetailMovesCubit extends Cubit<DetailMovesState> {
   /// Starts on the version group of [gameVersion]; see [selectGameVersion].
   DetailMovesCubit({
-    required List<PokemonMove> moves,
-    required MoveNameResolver moveName,
-    required EnLogger logger,
+    required this._moves,
+    required this._moveName,
+    required this._logger,
     String gameVersion = DetailGameVersionState.allVersions,
-  }) : _moves = moves,
-       _moveName = moveName,
-       _logger = logger,
-       super(
+  }) : super(
          const DetailMovesState(
            searchQuery: '',
            selectedMethod: allMethodsFilter,

@@ -113,9 +113,8 @@ class _AlternateFormCard extends StatelessWidget {
 
     void selectForm() {
       final bloc = context.read<PokemonDetailBloc>();
-      if (bloc.state case PokemonDetailSuccess(
-        :final isLoadingForm,
-      ) when !isSelected || isLoadingForm) {
+      if (bloc.state case PokemonDetailSuccess(:final isLoadingForm)
+          when !isSelected || isLoadingForm) {
         bloc.add(SelectPokemonFormEvent(form));
       }
     }
@@ -155,11 +154,17 @@ class _AlternateFormCard extends StatelessWidget {
                 child: spriteUrl.isNotEmpty
                     ? Image.network(
                         spriteUrl,
+                        cacheWidth:
+                            (56 * MediaQuery.devicePixelRatioOf(context))
+                                .round(),
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           if (formId > 0) {
                             return Image.network(
                               PokeApiUrlHelper.spriteUrl(formId),
+                              cacheWidth:
+                                  (56 * MediaQuery.devicePixelRatioOf(context))
+                                      .round(),
                               fit: BoxFit.contain,
                               errorBuilder: (c, e, s) => Icon(
                                 Icons.catching_pokemon,

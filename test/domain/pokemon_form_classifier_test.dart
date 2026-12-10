@@ -564,51 +564,48 @@ void main() {
       );
     });
 
-    test(
-      'keeps qualifiers on default-form G-Max and battle variants while preserving distinct species',
-      () {
-        final entries = PokemonFormClassifier.enrichEntries(const [
-          PokemonIndexEntry(
-            id: 10226,
-            name: 'urshifu-single-strike-gmax',
-            detailUrl: '',
-          ),
-          PokemonIndexEntry(
-            id: 10219,
-            name: 'toxtricity-amped-gmax',
-            detailUrl: '',
-          ),
-          PokemonIndexEntry(
-            id: 10119,
-            name: 'zygarde-50-power-construct',
-            detailUrl: '',
-          ),
-          PokemonIndexEntry(id: 474, name: 'porygon-z', detailUrl: ''),
-        ]);
+    test('keeps qualifiers on default-form G-Max and battle variants while preserving distinct species', () {
+      final entries = PokemonFormClassifier.enrichEntries(const [
+        PokemonIndexEntry(
+          id: 10226,
+          name: 'urshifu-single-strike-gmax',
+          detailUrl: '',
+        ),
+        PokemonIndexEntry(
+          id: 10219,
+          name: 'toxtricity-amped-gmax',
+          detailUrl: '',
+        ),
+        PokemonIndexEntry(
+          id: 10119,
+          name: 'zygarde-50-power-construct',
+          detailUrl: '',
+        ),
+        PokemonIndexEntry(id: 474, name: 'porygon-z', detailUrl: ''),
+      ]);
 
-        expect(
-          entries
-              .firstWhere((e) => e.name == 'urshifu-single-strike-gmax')
-              .displayName,
-          'Gigantamax Urshifu (Single Strike)',
-        );
-        expect(
-          entries
-              .firstWhere((e) => e.name == 'toxtricity-amped-gmax')
-              .displayName,
-          'Gigantamax Toxtricity (Amped)',
-        );
-        final zygarde = entries.firstWhere(
-          (e) => e.name == 'zygarde-50-power-construct',
-        );
-        expect(zygarde.displayName, 'Zygarde (50 Power Construct)');
-        expect(zygarde.formBadgeText, '50 POWER CONSTRUCT');
-        expect(
-          PokemonFormClassifier.resolveSpeciesSlugPrefix('porygon-z'),
-          'porygon-z',
-        );
-      },
-    );
+      expect(
+        entries
+            .firstWhere((e) => e.name == 'urshifu-single-strike-gmax')
+            .displayName,
+        'Gigantamax Urshifu (Single Strike)',
+      );
+      expect(
+        entries
+            .firstWhere((e) => e.name == 'toxtricity-amped-gmax')
+            .displayName,
+        'Gigantamax Toxtricity (Amped)',
+      );
+      final zygarde = entries.firstWhere(
+        (e) => e.name == 'zygarde-50-power-construct',
+      );
+      expect(zygarde.displayName, 'Zygarde (50 Power Construct)');
+      expect(zygarde.formBadgeText, '50 POWER CONSTRUCT');
+      expect(
+        PokemonFormClassifier.resolveSpeciesSlugPrefix('porygon-z'),
+        'porygon-z',
+      );
+    });
 
     test(
       'derives battle badges from the parent prefix, not the last token',

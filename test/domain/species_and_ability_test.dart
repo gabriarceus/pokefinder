@@ -19,8 +19,7 @@ void main() {
           version: 'ruby',
         ),
         PokemonSpeciesFlavorText(
-          text:
-              'È possibile vedere Bulbasaur mentre schiaccia un pisolino sotto il sole.',
+          text: 'È possibile vedere Bulbasaur mentre schiaccia un pisolino sotto il sole.',
           language: 'it',
           version: 'ruby',
         ),
@@ -127,14 +126,11 @@ void main() {
         'it': 'Potenzia le mosse di tipo Erba in difficoltà.',
       },
       effects: {
-        'en':
-            'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× as much regular damage.',
-        'it':
-            'Quando i PS scendono sotto 1/3, la potenza delle mosse Erba aumenta del 50%.',
+        'en': 'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× as much regular damage.',
+        'it': 'Quando i PS scendono sotto 1/3, la potenza delle mosse Erba aumenta del 50%.',
       },
       shortEffects: {
-        'en':
-            'Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less.',
+        'en': 'Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less.',
       },
     );
 

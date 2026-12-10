@@ -138,9 +138,8 @@ void main() {
     test(
       'maps unexpected non-Dio exceptions without leaking details',
       () async {
-        when(
-          () => dio.get<dynamic>(any()),
-        ).thenThrow(Exception('sensitive internal error'));
+        when(() => dio.get<dynamic>(any()))
+            .thenThrow(Exception('sensitive internal error'));
 
         expect(
           () => client.get<Map<String, dynamic>>('/pokemon/test'),
@@ -170,9 +169,8 @@ void main() {
     });
 
     test('allows FormatException to propagate', () async {
-      when(
-        () => dio.get<dynamic>(any()),
-      ).thenThrow(const FormatException('malformed data'));
+      when(() => dio.get<dynamic>(any()))
+          .thenThrow(const FormatException('malformed data'));
 
       expect(
         () => client.get<Map<String, dynamic>>('/pokemon/test'),
@@ -200,30 +198,27 @@ void main() {
       },
     );
 
-    test(
-      'maps a SocketException hidden in DioExceptionType.unknown to a connection error',
-      () async {
-        when(() => dio.get<dynamic>(any())).thenThrow(
-          DioException(
-            requestOptions: requestOptions,
-            type: DioExceptionType.unknown,
-            error: const SocketException('connection reset'),
-          ),
-        );
+    test('maps a SocketException hidden in DioExceptionType.unknown to a connection error', () async {
+      when(() => dio.get<dynamic>(any())).thenThrow(
+        DioException(
+          requestOptions: requestOptions,
+          type: DioExceptionType.unknown,
+          error: const SocketException('connection reset'),
+        ),
+      );
 
-        expect(
-          () => client.get<Map<String, dynamic>>('/pokemon/test'),
-          throwsA(
-            isA<ApiException>()
-                .having((e) => e.isConnectionError, 'isConnectionError', isTrue)
-                .having(
-                  (e) => e.message,
-                  'message',
-                  'Network connection unavailable',
-                ),
-          ),
-        );
-      },
-    );
+      expect(
+        () => client.get<Map<String, dynamic>>('/pokemon/test'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.isConnectionError, 'isConnectionError', isTrue)
+              .having(
+                (e) => e.message,
+                'message',
+                'Network connection unavailable',
+              ),
+        ),
+      );
+    });
   });
 }

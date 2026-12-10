@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
@@ -6,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/ability_detail_bottom_sheet.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -62,18 +62,16 @@ void main() {
       tester,
     ) async {
       when(() => mockPokemonRepository.getAbilityDetail('overgrow')).thenAnswer(
-        (_) async => const Right(
+        (_) async => const Ok(
           AbilityDetail(
             id: 65,
             name: 'overgrow',
             flavorTexts: {'en': 'Ups GRASS moves in a pinch.'},
             effects: {
-              'en':
-                  'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× damage.',
+              'en': 'When this Pokémon has 1/3 or less of its HP remaining, its Grass-type moves inflict 1.5× damage.',
             },
             shortEffects: {
-              'en':
-                  'Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less.',
+              'en': 'Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less.',
             },
           ),
         ),
@@ -106,7 +104,7 @@ void main() {
         () => mockPokemonRepository.getAbilityDetail('chlorophyll'),
       ).thenAnswer(
         (_) async =>
-            const Left(ServerFailure(500, 'Failed to load ability details.')),
+            const Err(ServerFailure(500, 'Failed to load ability details.')),
       );
 
       await pumpTestWidget(tester, abilityName: 'chlorophyll');
@@ -120,7 +118,7 @@ void main() {
       when(
         () => mockPokemonRepository.getAbilityDetail('chlorophyll'),
       ).thenAnswer(
-        (_) async => const Right(
+        (_) async => const Ok(
           AbilityDetail(
             id: 34,
             name: 'chlorophyll',
@@ -146,17 +144,15 @@ void main() {
       tester,
     ) async {
       when(() => mockPokemonRepository.getAbilityDetail('overgrow')).thenAnswer(
-        (_) async => const Right(
+        (_) async => const Ok(
           AbilityDetail(
             id: 65,
             name: 'overgrow',
             flavorTexts: {
-              'it':
-                  'Potenzia le mosse di tipo Erba quando il Pokémon è in difficoltà.',
+              'it': 'Potenzia le mosse di tipo Erba quando il Pokémon è in difficoltà.',
             },
             effects: {
-              'it':
-                  'Quando questo Pokémon ha un terzo o meno dei suoi PS rimanenti, le sue mosse di tipo Erba infliggono il 50% di danni in più.',
+              'it': 'Quando questo Pokémon ha un terzo o meno dei suoi PS rimanenti, le sue mosse di tipo Erba infliggono il 50% di danni in più.',
             },
             shortEffects: {
               'it': 'Potenzia le mosse di tipo Erba quando i PS sono bassi.',
@@ -175,9 +171,8 @@ void main() {
       await tester.pumpApp(
         locale: const Locale('it'),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(2.0)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(2.0)),
           child: child!,
         ),
         home: Scaffold(

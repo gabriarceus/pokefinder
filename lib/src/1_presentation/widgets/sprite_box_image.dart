@@ -10,9 +10,8 @@ class SpriteBoxImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholderColor = Theme.of(
-      context,
-    ).colorScheme.outline.withValues(alpha: 0.5);
+    final placeholderColor = Theme.of(context).colorScheme.outline
+        .withValues(alpha: 0.5);
     final fallback = Center(
       child: Icon(
         Icons.broken_image_outlined,
@@ -28,6 +27,8 @@ class SpriteBoxImage extends StatelessWidget {
           ? fallback
           : Image.network(
               sprite,
+              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
               fit: BoxFit.contain,
               loadingBuilder: (context, child, progress) {
                 if (progress == null) return child;

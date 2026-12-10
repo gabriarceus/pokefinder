@@ -203,6 +203,10 @@ class PokemonCard extends StatelessWidget {
                           entry.displaySpriteUrl,
                           width: _kImageSize,
                           height: _kImageSize,
+                          cacheWidth:
+                              (_kImageSize *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.medium,
                           loadingBuilder: (context, child, progress) {

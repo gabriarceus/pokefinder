@@ -47,9 +47,8 @@ class RecentHistoryState extends Equatable {
 /// Manages persistent bounded history for recently viewed Pokémon and searches.
 @lazySingleton
 class RecentHistoryCubit extends HydratedCubit<RecentHistoryState> {
-  RecentHistoryCubit(this._logger, {Clock clock = const Clock()})
-    : _clock = clock,
-      super(const RecentHistoryState());
+  RecentHistoryCubit(this._logger, {this._clock = const Clock()})
+    : super(const RecentHistoryState());
 
   static const _prefix = 'RecentHistoryCubit';
   final EnLogger _logger;

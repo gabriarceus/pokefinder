@@ -5,6 +5,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockEnLogger extends Mock implements EnLogger {}
@@ -44,34 +45,31 @@ void main() {
   }
 
   group('FavoritesCubit', () {
-    test(
-      'toggleFavorite adds item when not favorite, then removes when toggled again',
-      () {
-        final cubit = buildCubit();
+    test('toggleFavorite adds item when not favorite, then removes when toggled again', () {
+      final cubit = buildCubit();
 
-        expect(cubit.isFavorite(25), isFalse);
+      expect(cubit.isFavorite(25), isFalse);
 
-        cubit.toggleFavorite(
-          _summary(
-            25,
-            'pikachu',
-            spriteUrl: 'https://example.com/25.png',
-            types: const [PokemonType.electric],
-          ),
-        );
+      cubit.toggleFavorite(
+        _summary(
+          25,
+          'pikachu',
+          spriteUrl: 'https://example.com/25.png',
+          types: const [PokemonType.electric],
+        ),
+      );
 
-        expect(cubit.isFavorite(25), isTrue);
-        expect(cubit.state.favorites.length, equals(1));
-        expect(cubit.state.favorites.first.pokemon.name, equals('pikachu'));
+      expect(cubit.isFavorite(25), isTrue);
+      expect(cubit.state.favorites.length, equals(1));
+      expect(cubit.state.favorites.first.pokemon.name, equals('pikachu'));
 
-        cubit.toggleFavorite(
-          _summary(25, 'pikachu', spriteUrl: 'https://example.com/25.png'),
-        );
+      cubit.toggleFavorite(
+        _summary(25, 'pikachu', spriteUrl: 'https://example.com/25.png'),
+      );
 
-        expect(cubit.isFavorite(25), isFalse);
-        expect(cubit.state.favorites, isEmpty);
-      },
-    );
+      expect(cubit.isFavorite(25), isFalse);
+      expect(cubit.state.favorites, isEmpty);
+    });
 
     test('toggleFavorite adds a favorite and addFavorite replaces it', () {
       final cubit = buildCubit();

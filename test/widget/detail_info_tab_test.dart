@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
@@ -8,6 +7,7 @@ import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/tabs/detail_info_tab.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../fixtures/pokemon_fixture.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
@@ -42,7 +42,7 @@ void main() {
     (tester) async {
       const chainUrl = 'https://pokeapi.co/api/v2/evolution-chain/1/';
       when(() => repository.getPokemonSpecies(any())).thenAnswer(
-        (_) async => right(
+        (_) async => Ok(
           const PokemonSpecies(
             id: 487,
             name: 'giratina',
@@ -53,7 +53,7 @@ void main() {
         ),
       );
       when(() => repository.getEvolutionChain(chainUrl)).thenAnswer(
-        (_) async => right(
+        (_) async => Ok(
           const EvolutionChain(
             id: 1,
             root: EvolutionNode(
@@ -78,9 +78,8 @@ void main() {
       );
       final audio = _MockCryAudioController();
       when(() => audio.state).thenReturn(const CryPlaybackState());
-      when(
-        () => audio.stateStream,
-      ).thenAnswer((_) => const Stream<CryPlaybackState>.empty());
+      when(() => audio.stateStream)
+          .thenAnswer((_) => const Stream<CryPlaybackState>.empty());
       final pokemon = buildPokemon(
         id: 487,
         name: 'giratina-altered',
@@ -124,7 +123,7 @@ void main() {
     tester,
   ) async {
     when(() => repository.getPokemonSpecies(any())).thenAnswer(
-      (_) async => right(
+      (_) async => Ok(
         const PokemonSpecies(
           id: 1,
           name: 'bulbasaur',
@@ -135,9 +134,8 @@ void main() {
     );
     final audio = _MockCryAudioController();
     when(() => audio.state).thenReturn(const CryPlaybackState());
-    when(
-      () => audio.stateStream,
-    ).thenAnswer((_) => const Stream<CryPlaybackState>.empty());
+    when(() => audio.stateStream)
+        .thenAnswer((_) => const Stream<CryPlaybackState>.empty());
 
     final first = buildPokemon(speciesUrl: 'species/a');
     final second = buildPokemon(

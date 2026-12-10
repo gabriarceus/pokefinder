@@ -63,9 +63,8 @@ class AbilityDetailBottomSheet extends StatelessWidget {
                   children: [
                     Text(
                       displayName,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     if (isHidden)
@@ -75,9 +74,9 @@ class AbilityDetailBottomSheet extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.tertiaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .tertiaryContainer,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -85,9 +84,9 @@ class AbilityDetailBottomSheet extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onTertiaryContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onTertiaryContainer,
                               ),
                         ),
                       ),
@@ -147,9 +146,8 @@ class _AbilityDetailContent extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Text(
                 summary,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(height: 1.4),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(height: 1.4),
               ),
             ),
           ),
@@ -164,9 +162,8 @@ class _AbilityDetailContent extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Text(
               battleEffect.isNotEmpty ? battleEffect : '-',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(height: 1.4),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(height: 1.4),
             ),
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/detail_game_version_selector.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../fixtures/pokemon_fixture.dart';
 import '../helpers/pump_app.dart';
 

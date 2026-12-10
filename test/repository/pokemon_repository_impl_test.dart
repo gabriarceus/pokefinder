@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/3_domain/entities/damage_class.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/entities/evolution_chain.dart';
 import 'package:pokefinder/src/3_domain/entities/move_detail.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon.dart';
@@ -150,18 +150,22 @@ void main() {
     bool forceRefresh = false,
     bool isStale = false,
   }) {
-    when(
-      () => cache.get<List<dynamic>>(url, forceRefresh: forceRefresh),
-    ).thenAnswer((_) async => (data: json, isStale: isStale));
+    when(() => cache.get<List<dynamic>>(url, forceRefresh: forceRefresh))
+        .thenAnswer((_) async => (data: json, isStale: isStale));
   }
 
-  /// Unwraps the [Left] of an endpoint result, failing the test on a [Right].
-  PokemonFailure leftOf<T>(Either<PokemonFailure, T> result) =>
-      result.fold((failure) => failure, (_) => fail('expected a left'));
+  /// Unwraps the [Err] of an endpoint result, failing the test on an [Ok].
+  PokemonFailure leftOf<T>(Result<T, PokemonFailure> result) =>
+      switch (result) {
+        Err(:final failure) => failure,
+        Ok() => fail('expected an Err'),
+      };
 
-  /// Unwraps the [Right] of an endpoint result, failing the test on a [Left].
-  T rightOf<T>(Either<PokemonFailure, T> result) =>
-      result.getOrElse(() => throw StateError('expected a right'));
+  /// Unwraps the [Ok] of an endpoint result, failing the test on an [Err].
+  T rightOf<T>(Result<T, PokemonFailure> result) => switch (result) {
+    Ok(:final value) => value,
+    Err() => throw StateError('expected an Ok'),
+  };
 
   /// Minimal `/pokemon` index payload.
   Map<String, dynamic> indexJson(List<Map<String, dynamic>> results) => {
@@ -213,7 +217,7 @@ void main() {
 
         final result = await repository.getPokemon('venusaur');
 
-        expect(result.isLeft(), isTrue);
+        expect(result.isErr, isTrue);
         final failure = leftOf(result);
         expect(failure, isA<InvalidResponseFailure>());
         expect(failure.message, contains('has no types specified'));
@@ -479,29 +483,22 @@ void main() {
 
   group('getPokemon failures', () {
     test('a transport error is mapped to its PokemonFailure', () async {
-      when(
-        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-      ).thenThrow(ApiException(message: 'unauthorized', statusCode: 401));
+      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
+          .thenThrow(ApiException(message: 'unauthorized', statusCode: 401));
 
       final result = await repository.getPokemon('venusaur');
 
-      expect(
-        result,
-        left<PokemonFailure, Pokemon>(const UnauthorizedFailure()),
-      );
+      expect(result, const Err<Pokemon, PokemonFailure>(UnauthorizedFailure()));
     });
 
-    test(
-      'a malformed payload becomes an InvalidResponseFailure instead of throwing',
-      () async {
-        stubJsonPayload(rawPokemonJson(types: const []));
+    test('a malformed payload becomes an InvalidResponseFailure instead of throwing', () async {
+      stubJsonPayload(rawPokemonJson(types: const []));
 
-        final result = await repository.getPokemon('venusaur');
+      final result = await repository.getPokemon('venusaur');
 
-        expect(result.isLeft(), isTrue);
-        expect(leftOf(result), isA<InvalidResponseFailure>());
-      },
-    );
+      expect(result.isErr, isTrue);
+      expect(leftOf(result), isA<InvalidResponseFailure>());
+    });
 
     test(
       'an invalid Pokémon name fails before the cache is consulted',
@@ -545,9 +542,8 @@ void main() {
     /// Runs [getPokemon] with the cache throwing [error] and returns the
     /// resulting failure.
     Future<PokemonFailure> failureFor(Object error) {
-      when(
-        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-      ).thenThrow(error);
+      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
+          .thenThrow(error);
       return repository.getPokemon('venusaur').then(leftOf<Pokemon>);
     }
 
@@ -689,7 +685,7 @@ void main() {
 
         final result = await repository.getFormDetails('form/10033/');
 
-        expect(result.isLeft(), isTrue);
+        expect(result.isErr, isTrue);
         final failure = leftOf(result);
         expect(failure, isA<InvalidResponseFailure>());
         expect(failure.message, contains('has no types specified'));
@@ -832,9 +828,8 @@ void main() {
     });
 
     test('a 404 becomes PokemonNotFoundFailure', () async {
-      when(
-        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-      ).thenThrow(ApiException(message: 'missing', statusCode: 404));
+      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
+          .thenThrow(ApiException(message: 'missing', statusCode: 404));
 
       expect(
         leftOf(await repository.getAbilityDetail('chlorophyll')),
@@ -843,9 +838,8 @@ void main() {
     });
 
     test('a corrupt payload becomes InvalidResponseFailure', () async {
-      when(
-        () => cache.get<Map<String, dynamic>>(any(), forceRefresh: false),
-      ).thenThrow(const FormatException('malformed ability'));
+      when(() => cache.get<Map<String, dynamic>>(any(), forceRefresh: false))
+          .thenThrow(const FormatException('malformed ability'));
 
       expect(
         leftOf(await repository.getAbilityDetail('overgrow')),
@@ -977,20 +971,17 @@ void main() {
       },
     );
 
-    test(
-      'falls back to front_shiny when both artwork and front_default are missing',
-      () async {
-        final json = rawPokemonJson(
-          sprites: {
-            'front_default': null,
-            'front_shiny': 'shiny.png',
-            'other': null,
-          },
-        );
-        final pokemon = await mapPokemon(json);
-        expect(pokemon.sprite, 'shiny.png');
-      },
-    );
+    test('falls back to front_shiny when both artwork and front_default are missing', () async {
+      final json = rawPokemonJson(
+        sprites: {
+          'front_default': null,
+          'front_shiny': 'shiny.png',
+          'other': null,
+        },
+      );
+      final pokemon = await mapPokemon(json);
+      expect(pokemon.sprite, 'shiny.png');
+    });
   });
 
   group('cache maintenance', () {
@@ -1060,7 +1051,7 @@ void main() {
 
       final result = await repository.clearCache();
 
-      expect(result, right<PokemonFailure, Unit>(unit));
+      expect(result, const Ok<void, PokemonFailure>(null));
       verify(() => cache.clear()).called(1);
     });
 
@@ -1077,7 +1068,7 @@ void main() {
 
       final result = await repository.getCacheSize();
 
-      expect(result, right<PokemonFailure, int>(4096));
+      expect(result, const Ok<int, PokemonFailure>(4096));
       verify(() => cache.size()).called(1);
     });
 
@@ -1091,37 +1082,31 @@ void main() {
   });
 
   group('getPokemonIndex', () {
-    test(
-      'requests the index with forceRefresh, pinned, and maps each result to an entry',
-      () async {
-        stubJsonPayloadAt(
+    test('requests the index with forceRefresh, pinned, and maps each result to an entry', () async {
+      stubJsonPayloadAt(
+        PokeApiUrlHelper.pokemonIndexUrl(),
+        indexJson([
+          {'name': 'bulbasaur', 'url': 'https://pokeapi.co/api/v2/pokemon/1/'},
+          {'name': 'ivysaur', 'url': 'https://pokeapi.co/api/v2/pokemon/2/'},
+        ]),
+        forceRefresh: true,
+      );
+
+      final result = await repository.getPokemonIndex(forceRefresh: true);
+
+      final entries = rightOf(result).entries;
+      expect(entries.map((e) => (e.id, e.name, e.detailUrl)), [
+        (1, 'bulbasaur', 'https://pokeapi.co/api/v2/pokemon/1/'),
+        (2, 'ivysaur', 'https://pokeapi.co/api/v2/pokemon/2/'),
+      ]);
+      verify(
+        () => cache.get<Map<String, dynamic>>(
           PokeApiUrlHelper.pokemonIndexUrl(),
-          indexJson([
-            {
-              'name': 'bulbasaur',
-              'url': 'https://pokeapi.co/api/v2/pokemon/1/',
-            },
-            {'name': 'ivysaur', 'url': 'https://pokeapi.co/api/v2/pokemon/2/'},
-          ]),
           forceRefresh: true,
-        );
-
-        final result = await repository.getPokemonIndex(forceRefresh: true);
-
-        final entries = rightOf(result).entries;
-        expect(entries.map((e) => (e.id, e.name, e.detailUrl)), [
-          (1, 'bulbasaur', 'https://pokeapi.co/api/v2/pokemon/1/'),
-          (2, 'ivysaur', 'https://pokeapi.co/api/v2/pokemon/2/'),
-        ]);
-        verify(
-          () => cache.get<Map<String, dynamic>>(
-            PokeApiUrlHelper.pokemonIndexUrl(),
-            forceRefresh: true,
-            evictable: false,
-          ),
-        ).called(1);
-      },
-    );
+          evictable: false,
+        ),
+      ).called(1);
+    });
 
     test('drops results without a resolvable id or a name', () async {
       stubJsonPayloadAt(
@@ -1382,7 +1367,7 @@ void main() {
         expect(catalogRequested, isTrue);
 
         pokemonCompleter.complete((data: rawPokemonJson(), isStale: false));
-        expect((await future).isRight(), isTrue);
+        expect((await future).isOk, isTrue);
       },
     );
 
@@ -1421,7 +1406,7 @@ void main() {
       indexPayload.complete((data: indexJson(const []), isStale: false));
       final results = await Future.wait([first, second]);
 
-      expect(results.every((result) => result.isRight()), isTrue);
+      expect(results.every((result) => result.isOk), isTrue);
     });
 
     test(
@@ -1532,7 +1517,7 @@ void main() {
 
         final result = await repository.getEvolutionChain('chain/352/');
 
-        expect(result.isRight(), isTrue);
+        expect(result.isOk, isTrue);
         final chain = rightOf(result);
         expect(chain.id, 352);
         expect(chain.root.speciesName, 'inkay');

@@ -17,9 +17,8 @@ void main() {
   setUp(() {
     controller = _MockCryAudioController();
     when(() => controller.state).thenReturn(const CryPlaybackState());
-    when(
-      () => controller.stateStream,
-    ).thenAnswer((_) => const Stream<CryPlaybackState>.empty());
+    when(() => controller.stateStream)
+        .thenAnswer((_) => const Stream<CryPlaybackState>.empty());
     when(() => controller.setVolume(any())).thenAnswer((_) async {});
     when(() => controller.toggle(any())).thenAnswer((_) async {});
   });

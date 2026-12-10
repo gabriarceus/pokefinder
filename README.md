@@ -49,7 +49,7 @@ The detail and comparison screens offer a copy-link action that copies the deep 
 - **[go_router](https://pub.dev/packages/go_router)** — navigation between screens
 - **[dio](https://pub.dev/packages/dio)** — HTTP client for PokeAPI, with logging interceptor
 - **[hive_ce](https://pub.dev/packages/hive_ce) + [path_provider](https://pub.dev/packages/path_provider)** — local cache for API responses
-- **[dartz](https://pub.dev/packages/dartz)** — `Either`-based error handling with a sealed `PokemonFailure`
+- **Dart 3 `Result<T, PokemonFailure>`** — sealed `Ok`/`Err` error handling with a sealed `PokemonFailure`
 - **[just_audio](https://pub.dev/packages/just_audio) + [just_audio_media_kit](https://pub.dev/packages/just_audio_media_kit)** — plays the Pokémon cry (`.ogg` on iOS)
 - **[intl](https://pub.dev/packages/intl) + flutter_localizations** — locale-aware formatting and translations (ARB files)
 - **[en_logger](https://pub.dev/packages/en_logger)** — prefixed logging with release-mode redaction

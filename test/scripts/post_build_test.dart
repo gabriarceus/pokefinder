@@ -108,41 +108,35 @@ void main() {
       );
     });
 
-    test(
-      'aborts with exit code 1 when version is missing or empty in pubspec.yaml',
-      () async {
-        await initGitRepo();
+    test('aborts with exit code 1 when version is missing or empty in pubspec.yaml', () async {
+      await initGitRepo();
 
-        await writePubspec('name: test_app\n');
-        await commitAll('add pubspec without version');
+      await writePubspec('name: test_app\n');
+      await commitAll('add pubspec without version');
 
-        final result = await runScript(tempDir);
+      final result = await runScript(tempDir);
 
-        expect(result.exitCode, equals(1));
-        expect(
-          result.stderr.toString(),
-          contains('invalid or missing version in pubspec.yaml'),
-        );
-      },
-    );
+      expect(result.exitCode, equals(1));
+      expect(
+        result.stderr.toString(),
+        contains('invalid or missing version in pubspec.yaml'),
+      );
+    });
 
-    test(
-      'aborts with exit code 1 when version is blank whitespace in pubspec.yaml',
-      () async {
-        await initGitRepo();
+    test('aborts with exit code 1 when version is blank whitespace in pubspec.yaml', () async {
+      await initGitRepo();
 
-        await writePubspec('name: test_app\nversion: "   "\n');
-        await commitAll('add pubspec with blank version');
+      await writePubspec('name: test_app\nversion: "   "\n');
+      await commitAll('add pubspec with blank version');
 
-        final result = await runScript(tempDir);
+      final result = await runScript(tempDir);
 
-        expect(result.exitCode, equals(1));
-        expect(
-          result.stderr.toString(),
-          contains('version in pubspec.yaml cannot be empty'),
-        );
-      },
-    );
+      expect(result.exitCode, equals(1));
+      expect(
+        result.stderr.toString(),
+        contains('version in pubspec.yaml cannot be empty'),
+      );
+    });
 
     test('aborts when the exact tag is already present', () async {
       await initGitRepo();

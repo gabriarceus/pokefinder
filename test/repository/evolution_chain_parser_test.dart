@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokefinder/src/4_repository/models/raw_evolution_chain/raw_evolution_chain.dart';
 
@@ -7,8 +8,7 @@ void main() {
     test(
       'parses linear evolution chain (Charmander -> Charmeleon -> Charizard)',
       () {
-        final json =
-            jsonDecode('''
+        final json = jsonDecode('''
       {
         "id": 2,
         "chain": {
@@ -51,8 +51,7 @@ void main() {
           ]
         }
       }
-      ''')
-                as Map<String, dynamic>;
+      ''') as Map<String, dynamic>;
 
         final raw = RawEvolutionChain.fromJson(json);
         expect(raw.id, 2);
@@ -74,8 +73,7 @@ void main() {
     test(
       'parses branched evolution chain (Eevee with 8 evolution branches)',
       () {
-        final json =
-            jsonDecode('''
+        final json = jsonDecode('''
       {
         "id": 67,
         "chain": {
@@ -129,8 +127,7 @@ void main() {
           ]
         }
       }
-      ''')
-                as Map<String, dynamic>;
+      ''') as Map<String, dynamic>;
 
         final raw = RawEvolutionChain.fromJson(json);
         expect(raw.id, 67);
@@ -167,11 +164,8 @@ void main() {
       },
     );
 
-    test(
-      'parses complex triggers (Trade with held item, location, stats comparison)',
-      () {
-        final json =
-            jsonDecode('''
+    test('parses complex triggers (Trade with held item, location, stats comparison)', () {
+      final json = jsonDecode('''
       {
         "id": 97,
         "chain": {
@@ -192,19 +186,16 @@ void main() {
           ]
         }
       }
-      ''')
-                as Map<String, dynamic>;
+      ''') as Map<String, dynamic>;
 
-        final raw = RawEvolutionChain.fromJson(json);
-        final steelix = raw.chain.evolvesTo.first;
-        expect(steelix.evolutionDetails.first.trigger?.name, 'trade');
-        expect(steelix.evolutionDetails.first.heldItem?.name, 'metal-coat');
-      },
-    );
+      final raw = RawEvolutionChain.fromJson(json);
+      final steelix = raw.chain.evolvesTo.first;
+      expect(steelix.evolutionDetails.first.trigger?.name, 'trade');
+      expect(steelix.evolutionDetails.first.heldItem?.name, 'metal-coat');
+    });
 
     test('parses min_beauty and min_affection in evolution details', () {
-      final json =
-          jsonDecode('''
+      final json = jsonDecode('''
       {
         "id": 178,
         "chain": {
@@ -230,8 +221,7 @@ void main() {
           ]
         }
       }
-      ''')
-              as Map<String, dynamic>;
+      ''') as Map<String, dynamic>;
 
       final raw = RawEvolutionChain.fromJson(json);
       final milotic = raw.chain.evolvesTo.first;

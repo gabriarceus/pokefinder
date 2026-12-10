@@ -194,6 +194,12 @@ class _RecentPokemonCard extends StatelessWidget {
                         child: pokemon.spriteUrl.isNotEmpty
                             ? Image.network(
                                 pokemon.spriteUrl,
+                                cacheWidth:
+                                    (56 *
+                                            MediaQuery.devicePixelRatioOf(
+                                              context,
+                                            ))
+                                        .round(),
                                 fit: BoxFit.contain,
                                 errorBuilder: (_, _, _) => placeholder,
                                 excludeFromSemantics: true,

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/_app_bar.dart';
+
 import '../helpers/pump_app.dart';
 
 void main() {
@@ -107,9 +108,8 @@ void main() {
       await tester.pumpApp(
         router: router,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(2.0)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(2.0)),
           child: child!,
         ),
       );

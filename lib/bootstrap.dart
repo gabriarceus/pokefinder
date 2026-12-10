@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/bootstrap.config.dart';
+import 'package:pokefinder/src/4_repository/helpers/json_isolate_codec.dart';
 import 'package:pokefinder/src/4_repository/interceptors/logging_interceptor.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -64,6 +65,8 @@ abstract class RegisterModule {
         receiveTimeout: const Duration(seconds: 15),
       ),
     );
+    dio.transformer = BackgroundTransformer()
+      ..jsonDecodeCallback = decodeJsonInBackground;
     dio.interceptors.add(
       LoggingInterceptor(logger: logger, verbose: kDebugMode),
     );

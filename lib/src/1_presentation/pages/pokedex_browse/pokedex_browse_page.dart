@@ -154,16 +154,16 @@ class _PokedexBrowsePageState extends State<PokedexBrowsePage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: BlocSelector<PokedexBloc, PokedexState, String>(
-                selector: (state) => state.filters.query,
-                builder: (context, query) {
+              child: BlocSelector<PokedexBloc, PokedexState, bool>(
+                selector: (state) => state.filters.query.isNotEmpty,
+                builder: (context, hasQuery) {
                   return TextField(
                     controller: _searchController,
                     focusNode: _searchFocusNode,
                     decoration: InputDecoration(
                       hintText: t.searchPokedexPlaceholder,
                       prefixIcon: const Icon(Icons.search),
-                      suffixIcon: query.isNotEmpty
+                      suffixIcon: hasQuery
                           ? IconButton(
                               tooltip: t.clear,
                               icon: const Icon(Icons.clear),

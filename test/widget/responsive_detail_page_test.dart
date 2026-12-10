@@ -11,6 +11,7 @@ import 'package:pokefinder/src/1_presentation/widgets/detail/cry_play_button.dar
 import 'package:pokefinder/src/1_presentation/widgets/type_chip.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_type.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -69,9 +70,8 @@ void main() {
         builder: textScaleFactor == null
             ? null
             : (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
                 child: child!,
               ),
       );

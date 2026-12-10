@@ -34,9 +34,8 @@ class ComparisonSingleStats extends StatelessWidget {
         const Divider(height: 16),
         Text(
           '${t.compareTotal}: ${MeasurementFormatter.formatInteger(total, locale: locale)}',
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
       ],
     );

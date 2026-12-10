@@ -52,9 +52,8 @@ class TeamsState extends Equatable {
 /// are allowed with a warning so forms (distinct slugs) stay distinct.
 @lazySingleton
 class TeamsCubit extends HydratedCubit<TeamsState> {
-  TeamsCubit(this._logger, {Clock clock = const Clock()})
-    : _clock = clock,
-      super(const TeamsState());
+  TeamsCubit(this._logger, {this._clock = const Clock()})
+    : super(const TeamsState());
 
   static const _prefix = 'TeamsCubit';
   final EnLogger _logger;

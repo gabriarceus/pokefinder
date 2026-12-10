@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 
@@ -148,24 +147,22 @@ class MockPokemonRepository implements IPokemonRepository {
   int _cacheSizeBytes = 512 * 1024;
 
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) async {
+  Future<Result<Pokemon, PokemonFailure>> getPokemon(String nameOrId) async {
     final canonical = parsePokemonRouteParam(nameOrId);
-    if (canonical == null) return left(const BadRequestFailure());
+    if (canonical == null) return const Err(BadRequestFailure());
     await Future<void>.delayed(const Duration(seconds: 1));
     final pokemon = _find(canonical);
-    return pokemon == null
-        ? left(const PokemonNotFoundFailure())
-        : right(pokemon);
+    return pokemon == null ? const Err(PokemonNotFoundFailure()) : Ok(pokemon);
   }
 
   @override
-  Future<Either<PokemonFailure, PokemonFormDetails>> getFormDetails(
+  Future<Result<PokemonFormDetails, PokemonFailure>> getFormDetails(
     String url,
   ) async {
     final pokemon = _find(_canonicalFromUrl(url));
-    if (pokemon == null) return left(const PokemonNotFoundFailure());
+    if (pokemon == null) return const Err(PokemonNotFoundFailure());
 
-    return right(
+    return Ok(
       PokemonFormDetails(
         id: pokemon.id,
         name: pokemon.name,
@@ -176,9 +173,9 @@ class MockPokemonRepository implements IPokemonRepository {
   }
 
   @override
-  Future<Either<PokemonFailure, List<PokemonEncounter>>> getEncounters(
+  Future<Result<List<PokemonEncounter>, PokemonFailure>> getEncounters(
     String url,
-  ) async => const Right([
+  ) async => const Ok([
     PokemonEncounter(
       rawLocationAreaName: 'kanto-route-1-area',
       versions: ['red', 'blue'],
@@ -186,9 +183,9 @@ class MockPokemonRepository implements IPokemonRepository {
   ]);
 
   @override
-  Future<Either<PokemonFailure, PokemonIndex>> getPokemonIndex({
+  Future<Result<PokemonIndex, PokemonFailure>> getPokemonIndex({
     bool forceRefresh = false,
-  }) async => Right((
+  }) async => Ok((
     isStale: false,
     entries: PokemonFormClassifier.enrichEntries([
       for (final pokemon in _pokemon)
@@ -205,16 +202,16 @@ class MockPokemonRepository implements IPokemonRepository {
   ));
 
   @override
-  Future<Either<PokemonFailure, Set<int>>> getPokemonIdsForType(
+  Future<Result<Set<int>, PokemonFailure>> getPokemonIdsForType(
     PokemonType type,
-  ) async => Right({
+  ) async => Ok({
     for (final pokemon in _pokemon)
       if (pokemon.type1 == type || pokemon.type2 == type) pokemon.id,
   });
 
   @override
-  Future<Either<PokemonFailure, MoveDetail>> getMoveDetail(String name) async =>
-      Right(
+  Future<Result<MoveDetail, PokemonFailure>> getMoveDetail(String name) async =>
+      Ok(
         MoveDetail(
           id: 1,
           name: name,
@@ -231,22 +228,20 @@ class MockPokemonRepository implements IPokemonRepository {
       );
 
   @override
-  Future<Either<PokemonFailure, PokemonSpecies>> getPokemonSpecies(
+  Future<Result<PokemonSpecies, PokemonFailure>> getPokemonSpecies(
     String url,
-  ) async => const Right(
+  ) async => const Ok(
     PokemonSpecies(
       id: 1,
       name: 'bulbasaur',
       flavorTexts: [
         PokemonSpeciesFlavorText(
-          text:
-              'A strange seed was planted on its back at birth. The plant sprouts and grows with this Pokémon.',
+          text: 'A strange seed was planted on its back at birth. The plant sprouts and grows with this Pokémon.',
           language: 'en',
           version: 'red',
         ),
         PokemonSpeciesFlavorText(
-          text:
-              'Alla nascita gli è stato piantato un seme strano sul dorso. Il seme cresce insieme al corpo.',
+          text: 'Alla nascita gli è stato piantato un seme strano sul dorso. Il seme cresce insieme al corpo.',
           language: 'it',
           version: 'sword',
         ),
@@ -261,9 +256,9 @@ class MockPokemonRepository implements IPokemonRepository {
   );
 
   @override
-  Future<Either<PokemonFailure, EvolutionChain>> getEvolutionChain(
+  Future<Result<EvolutionChain, PokemonFailure>> getEvolutionChain(
     String url,
-  ) async => Right(
+  ) async => Ok(
     EvolutionChain(
       id: 1,
       root: EvolutionNode(
@@ -301,27 +296,27 @@ class MockPokemonRepository implements IPokemonRepository {
   );
 
   @override
-  Future<Either<PokemonFailure, AbilityDetail>> getAbilityDetail(
+  Future<Result<AbilityDetail, PokemonFailure>> getAbilityDetail(
     String name,
   ) async {
     final canonical = _canonicalFromUrl(name);
     for (final ability in _abilities) {
       if (ability.name == canonical || ability.id.toString() == canonical) {
-        return right(ability);
+        return Ok(ability);
       }
     }
-    return left(const PokemonNotFoundFailure());
+    return const Err(PokemonNotFoundFailure());
   }
 
   @override
-  Future<Either<PokemonFailure, Unit>> clearCache() async {
+  Future<Result<void, PokemonFailure>> clearCache() async {
     _cacheSizeBytes = 0;
-    return const Right(unit);
+    return const Ok(null);
   }
 
   @override
-  Future<Either<PokemonFailure, int>> getCacheSize() async =>
-      Right(_cacheSizeBytes);
+  Future<Result<int, PokemonFailure>> getCacheSize() async =>
+      Ok(_cacheSizeBytes);
 
   static Pokemon? _find(String canonical) {
     for (final pokemon in _pokemon) {

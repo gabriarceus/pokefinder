@@ -233,6 +233,8 @@ class _PokemonNodeCard extends StatelessWidget {
                 height: 64,
                 child: Image.network(
                   node.spriteUrl,
+                  cacheWidth: (64 * MediaQuery.devicePixelRatioOf(context))
+                      .round(),
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => Icon(
                     Icons.catching_pokemon,
@@ -286,10 +288,8 @@ class _TriggerArrow extends StatelessWidget {
               ),
               child: Text(
                 label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: accentColor,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(fontWeight: FontWeight.bold, color: accentColor),
               ),
             ),
             const SizedBox(height: 4),

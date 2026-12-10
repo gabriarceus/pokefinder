@@ -6,7 +6,7 @@ import 'package:pokefinder/src/4_repository/datasources/abstract/api_client.dart
 
 @LazySingleton(as: ApiClient)
 class DioApiClient implements ApiClient {
-  DioApiClient({Dio? dio}) : _dio = dio ?? Dio();
+  DioApiClient({required this._dio});
 
   final Dio _dio;
 

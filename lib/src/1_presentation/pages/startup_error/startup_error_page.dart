@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokefinder/l10n/app_localizations.dart';
 import 'package:pokefinder/src/1_presentation/extensions/language_ext.dart';
-import 'package:pokefinder/src/1_presentation/helpers/localization_delegates.dart';
 import 'package:pokefinder/src/1_presentation/theme/app_palette.dart';
 
 /// Standalone fallback application shown when storage or dependency bootstrap fails.
@@ -17,7 +16,7 @@ class StartupErrorApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppPalette.lightTheme,
       darkTheme: AppPalette.darkTheme,
-      localizationsDelegates: appLocalizationsDelegates,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: StartupErrorPage(onRetry: onRetry, errorMessage: errorMessage),
     );

@@ -99,9 +99,8 @@ class _AddToTeamSheet extends StatelessWidget {
     final teamId = cubit.createTeam(name);
     final result = cubit.addMember(teamId: teamId, pokemon: pokemon);
     if (!context.mounted) return;
-    Navigator.of(
-      context,
-    ).pop(AddToTeamOutcome(result: result, teamId: teamId, teamName: name));
+    Navigator.of(context)
+        .pop(AddToTeamOutcome(result: result, teamId: teamId, teamName: name));
   }
 
   @override

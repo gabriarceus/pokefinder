@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +8,7 @@ import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
 import 'package:pokefinder/src/1_presentation/widgets/detail/evolution_chain_widget.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -142,7 +142,7 @@ void main() {
           () => mockPokemonRepository.getEvolutionChain(
             'https://pokeapi.co/api/v2/evolution-chain/1/',
           ),
-        ).thenAnswer((_) async => const Right(sampleLinearChain));
+        ).thenAnswer((_) async => const Ok(sampleLinearChain));
 
         await mockNetworkImagesFor(() async {
           await pumpChain(
@@ -174,7 +174,7 @@ void main() {
         () => mockPokemonRepository.getEvolutionChain(
           'https://pokeapi.co/api/v2/evolution-chain/67/',
         ),
-      ).thenAnswer((_) async => const Right(sampleBranchedChain));
+      ).thenAnswer((_) async => const Ok(sampleBranchedChain));
 
       await mockNetworkImagesFor(() async {
         await pumpChain(
@@ -198,7 +198,7 @@ void main() {
           'https://pokeapi.co/api/v2/evolution-chain/1/',
         ),
       ).thenAnswer(
-        (_) async => const Left(ServerFailure(500, 'Error loading chain')),
+        (_) async => const Err(ServerFailure(500, 'Error loading chain')),
       );
 
       await mockNetworkImagesFor(() async {
@@ -217,7 +217,7 @@ void main() {
           () => mockPokemonRepository.getEvolutionChain(
             'https://pokeapi.co/api/v2/evolution-chain/1/',
           ),
-        ).thenAnswer((_) async => const Right(sampleLinearChain));
+        ).thenAnswer((_) async => const Ok(sampleLinearChain));
 
         await tester.tap(find.byIcon(Icons.refresh_rounded));
         await tester.pumpAndSettle();
@@ -232,12 +232,10 @@ void main() {
     ) async {
       const linearUrl = 'https://pokeapi.co/api/v2/evolution-chain/1/';
       const branchedUrl = 'https://pokeapi.co/api/v2/evolution-chain/67/';
-      when(
-        () => mockPokemonRepository.getEvolutionChain(linearUrl),
-      ).thenAnswer((_) async => const Right(sampleLinearChain));
-      when(
-        () => mockPokemonRepository.getEvolutionChain(branchedUrl),
-      ).thenAnswer((_) async => const Right(sampleBranchedChain));
+      when(() => mockPokemonRepository.getEvolutionChain(linearUrl))
+          .thenAnswer((_) async => const Ok(sampleLinearChain));
+      when(() => mockPokemonRepository.getEvolutionChain(branchedUrl))
+          .thenAnswer((_) async => const Ok(sampleBranchedChain));
 
       final url = ValueNotifier<String>(linearUrl);
 
@@ -275,7 +273,7 @@ void main() {
           () => mockPokemonRepository.getEvolutionChain(
             'https://pokeapi.co/api/v2/evolution-chain/1/',
           ),
-        ).thenAnswer((_) async => const Right(sampleLinearChain));
+        ).thenAnswer((_) async => const Ok(sampleLinearChain));
 
         await mockNetworkImagesFor(() async {
           await pumpChain(
@@ -335,7 +333,7 @@ void main() {
         () => mockPokemonRepository.getEvolutionChain(
           'https://pokeapi.co/api/v2/evolution-chain/338/',
         ),
-      ).thenAnswer((_) async => const Right(chain));
+      ).thenAnswer((_) async => const Ok(chain));
 
       await mockNetworkImagesFor(() async {
         await pumpChain(
@@ -419,7 +417,7 @@ void main() {
         () => mockPokemonRepository.getEvolutionChain(
           'https://pokeapi.co/api/v2/evolution-chain/138/',
         ),
-      ).thenAnswer((_) async => const Right(chain));
+      ).thenAnswer((_) async => const Ok(chain));
 
       await mockNetworkImagesFor(() async {
         await pumpChain(
@@ -499,7 +497,7 @@ void main() {
         () => mockPokemonRepository.getEvolutionChain(
           'https://pokeapi.co/api/v2/evolution-chain/407/',
         ),
-      ).thenAnswer((_) async => const Right(chain));
+      ).thenAnswer((_) async => const Ok(chain));
 
       await mockNetworkImagesFor(() async {
         await pumpChain(
@@ -542,7 +540,7 @@ void main() {
           () => mockPokemonRepository.getEvolutionChain(
             'https://pokeapi.co/api/v2/evolution-chain/37/',
           ),
-        ).thenAnswer((_) async => const Right(chain));
+        ).thenAnswer((_) async => const Ok(chain));
 
         await mockNetworkImagesFor(() async {
           await pumpChain(

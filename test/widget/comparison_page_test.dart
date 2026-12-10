@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,7 +78,7 @@ void main() {
       final name = invocation.positionalArguments.first as String;
       return switch (name) {
         'bulbasaur' => Future.value(
-          right(
+          Ok(
             buildPokemon(
               id: 1,
               name: 'bulbasaur',
@@ -89,7 +88,7 @@ void main() {
           ),
         ),
         'pikachu' => Future.value(
-          right(
+          Ok(
             buildPokemon(
               id: 25,
               name: 'pikachu',
@@ -99,7 +98,7 @@ void main() {
           ),
         ),
         'charmander' => Future.value(
-          right(
+          Ok(
             buildPokemon(
               id: 4,
               name: 'charmander',
@@ -108,7 +107,7 @@ void main() {
             ),
           ),
         ),
-        _ => Future.value(left(const PokemonNotFoundFailure())),
+        _ => Future.value(Err(const PokemonNotFoundFailure())),
       };
     });
   }
@@ -145,9 +144,8 @@ void main() {
       builder: textScaleFactor == null
           ? null
           : (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
               child: child!,
             ),
     );
@@ -310,9 +308,8 @@ void main() {
     testWidgets('renders placeholder icon for an empty sprite URL', (
       tester,
     ) async {
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => right(buildPokemon(sprite: '')));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(buildPokemon(sprite: '')));
       final cubit = ComparisonCubit(logger, repository)
         ..addEntry(_bulbasaurEntry.summary);
 
@@ -339,9 +336,8 @@ void main() {
     testWidgets('resolves an unloadable sprite URL to the placeholder icon', (
       tester,
     ) async {
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => right(buildPokemon(sprite: 'broken.png')));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(buildPokemon(sprite: 'broken.png')));
       final cubit = ComparisonCubit(logger, repository)
         ..addEntry(_bulbasaurEntry.summary);
 
@@ -453,10 +449,9 @@ void main() {
       tester,
     ) async {
       await mockNetworkImagesFor(() async {
-        final pending = Completer<Either<PokemonFailure, Pokemon>>();
-        when(
-          () => repository.getPokemon(any()),
-        ).thenAnswer((_) => pending.future);
+        final pending = Completer<Result<Pokemon, PokemonFailure>>();
+        when(() => repository.getPokemon(any()))
+            .thenAnswer((_) => pending.future);
         final cubit = ComparisonCubit(logger, repository)
           ..addEntry(_bulbasaurEntry.summary);
 
@@ -470,7 +465,7 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         expect(find.text('Bulbasaur'), findsOneWidget);
 
-        pending.complete(right(buildPokemon()));
+        pending.complete(Ok(buildPokemon()));
         await tester.settleBounded();
 
         expect(find.byType(CircularProgressIndicator), findsNothing);

@@ -65,7 +65,7 @@ that pass about 400 lines by responsibility.
 ## Repository and cache
 
 Dio → `PokeApiCache` → `PokemonRepositoryImpl` → bloc. Fallible calls return
-`Either<PokemonFailure, T>` (dartz).
+`Result<T, PokemonFailure>` (`Ok` / `Err`).
 
 - `PokeApiCache` uses a 24-hour cache window, stale-if-error fallback and request sharing by
   URL and type. Its epoch prevents an in-flight request from writing after `clear()`.

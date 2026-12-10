@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:injectable/injectable.dart' hide test;
@@ -8,14 +7,15 @@ import 'package:pokefinder/src/1_presentation/pages/detail/widgets/detail_header
 import 'package:pokefinder/src/1_presentation/router/app_router.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 import 'package:pokefinder/src/4_repository/repositories/mock_pokemon_repository.dart';
+
 import '../fixtures/pokemon_fixture.dart';
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
 class _MovesRepository extends MockPokemonRepository {
   @override
-  Future<Either<PokemonFailure, Pokemon>> getPokemon(String nameOrId) async {
-    return right(
+  Future<Result<Pokemon, PokemonFailure>> getPokemon(String nameOrId) async {
+    return Ok(
       buildPokemon(
         speciesName: 'bulbasaur',
         moves: const [

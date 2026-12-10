@@ -101,11 +101,12 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
     final generation = ++_cacheGeneration;
     final result = await _repository.getCacheSize();
     if (isClosed || generation != _cacheGeneration) return;
-    result.fold(
-      (failure) =>
-          _logger.error('Failed to get cache size: $failure', prefix: _prefix),
-      (bytes) => emit(state.copyWith(cacheSizeBytes: bytes)),
-    );
+    switch (result) {
+      case Err(:final failure):
+        _logger.error('Failed to get cache size: $failure', prefix: _prefix);
+      case Ok(value: final bytes):
+        emit(state.copyWith(cacheSizeBytes: bytes));
+    }
   }
 
   /// Clears repository cache and refreshes cache size.
@@ -115,19 +116,17 @@ class PreferencesCubit extends HydratedCubit<PreferencesState> {
     _logger.info('Clearing application cache', prefix: _prefix);
     final result = await _repository.clearCache();
     if (isClosed) return false;
-    return result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         _logger.error('Failed to clear cache: $failure', prefix: _prefix);
         return false;
-      },
-      (_) async {
+      case Ok():
         // Invalidate refreshes still holding a pre-clear byte count.
         _cacheGeneration++;
         emit(state.copyWith(cacheSizeBytes: 0));
         await refreshCacheSize();
         return true;
-      },
-    );
+    }
   }
 
   @override

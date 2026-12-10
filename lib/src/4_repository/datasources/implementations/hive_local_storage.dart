@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:injectable/injectable.dart';
 import 'package:meta/meta.dart';
 import 'package:pokefinder/src/4_repository/datasources/abstract/local_storage.dart';
+import 'package:pokefinder/src/4_repository/helpers/json_isolate_codec.dart';
 
 /// Hive box name used for JSON cache entries.
 const _kBoxName = 'data_cache';
@@ -30,10 +32,9 @@ class HiveLocalStorage implements LocalStorage {
 
   @visibleForTesting
   HiveLocalStorage.withMaxEntries({
-    Clock clock = const Clock(),
-    required int maxEntries,
-  }) : _clock = clock,
-       _maxEntries = maxEntries;
+    this._clock = const Clock(),
+    required this._maxEntries,
+  });
 
   final Clock _clock;
   final int _maxEntries;
@@ -44,12 +45,13 @@ class HiveLocalStorage implements LocalStorage {
   /// Keys known to be pinned, so eviction skips them without reading them.
   final Set<String> _pinnedKeys = <String>{};
 
-  /// Lazily opened Hive box, shared across all read/write calls.
-  Box<String>? _box;
+  /// Lazily opened Hive lazy box, shared across all read/write calls so
+  /// cached JSON strings stay on disk instead of resident in RAM.
+  LazyBox<String>? _box;
 
   /// The single in-flight open: concurrent callers join the same open (and
   /// the same corruption recovery) instead of racing on the box file.
-  Future<Box<String>>? _openingBox;
+  Future<LazyBox<String>>? _openingBox;
 
   /// Serializes mutations ([write], [delete], [clear], [dispose]) so concurrent
   /// callers cannot push the box past [_maxEntries] or race with disposal.
@@ -58,7 +60,7 @@ class HiveLocalStorage implements LocalStorage {
   bool _disposed = false;
 
   /// Opens (or returns the already-opened) Hive box and initializes access tracking.
-  Future<Box<String>> _getBox() async {
+  Future<LazyBox<String>> _getBox() async {
     if (_disposed) {
       throw StateError('HiveLocalStorage has been disposed');
     }
@@ -75,7 +77,7 @@ class HiveLocalStorage implements LocalStorage {
     }
   }
 
-  Future<Box<String>> _openAndTrack() async {
+  Future<LazyBox<String>> _openAndTrack() async {
     final box = await _openBox();
     if (_disposed) {
       if (box.isOpen) await box.close();
@@ -92,14 +94,14 @@ class HiveLocalStorage implements LocalStorage {
   ///
   /// The API cache is disposable, so the safe recovery is to delete the
   /// corrupt box and start from a clean one.
-  Future<Box<String>> _openBox() async {
+  Future<LazyBox<String>> _openBox() async {
     try {
-      return await Hive.openBox<String>(_kBoxName);
+      return await Hive.openLazyBox<String>(_kBoxName);
     } on HiveError {
       await Hive.deleteBoxFromDisk(_kBoxName);
       _accessOrder.clear();
       _pinnedKeys.clear();
-      return await Hive.openBox<String>(_kBoxName);
+      return await Hive.openLazyBox<String>(_kBoxName);
     }
   }
 
@@ -122,12 +124,12 @@ class HiveLocalStorage implements LocalStorage {
     if (_disposed || !box.isOpen) {
       throw StateError('HiveLocalStorage has been disposed');
     }
-    final raw = box.get(key);
+    final raw = await box.get(key);
     if (raw == null) return null;
 
-    final dynamic decoded;
+    final Object? decoded;
     try {
-      decoded = jsonDecode(raw);
+      decoded = await decodeJsonInBackground(raw);
     } catch (_) {
       return _discard(key, raw);
     }
@@ -160,7 +162,7 @@ class HiveLocalStorage implements LocalStorage {
       _synchronized(() async {
         if (_disposed) return null;
         final box = await _getBox();
-        if (box.get(key) != expectedRaw) return null;
+        if (await box.get(key) != expectedRaw) return null;
         await box.delete(key);
         _accessOrder.remove(key);
         _pinnedKeys.remove(key);
@@ -194,9 +196,9 @@ class HiveLocalStorage implements LocalStorage {
       });
 
   /// Evicts least-recently-used entries until [box] is below [_maxEntries].
-  Future<void> _evictLru(Box<String> box) async {
+  Future<void> _evictLru(LazyBox<String> box) async {
     while (box.length >= _maxEntries) {
-      final candidateKey = _nextEvictionCandidate(box);
+      final candidateKey = await _nextEvictionCandidate(box);
       if (candidateKey == null) return;
       _accessOrder.remove(candidateKey);
       await box.delete(candidateKey);
@@ -205,7 +207,7 @@ class HiveLocalStorage implements LocalStorage {
 
   /// The least-recently used key present in [box] and not pinned, or null
   /// when only pinned entries remain. Ghost keys are purged along the way.
-  String? _nextEvictionCandidate(Box<String> box) {
+  Future<String?> _nextEvictionCandidate(LazyBox<String> box) async {
     final ghosts = <String>[];
     String? candidate;
     for (final key in _accessOrder) {
@@ -213,7 +215,7 @@ class HiveLocalStorage implements LocalStorage {
         ghosts.add(key);
         continue;
       }
-      if (_isEvictable(box, key)) {
+      if (await _isEvictable(box, key)) {
         candidate = key;
         break;
       }
@@ -226,7 +228,7 @@ class HiveLocalStorage implements LocalStorage {
 
     for (final rawKey in box.keys) {
       final key = rawKey.toString();
-      if (!_accessOrder.contains(key) && _isEvictable(box, key)) {
+      if (!_accessOrder.contains(key) && await _isEvictable(box, key)) {
         return key;
       }
     }
@@ -234,11 +236,12 @@ class HiveLocalStorage implements LocalStorage {
   }
 
   /// Whether [key] can be evicted, learning the stored pinned flag on first look.
-  bool _isEvictable(Box<String> box, String key) {
+  Future<bool> _isEvictable(LazyBox<String> box, String key) async {
     if (_pinnedKeys.contains(key)) return false;
     // After a restart the set is empty: the stored envelope is the source.
     // The pinned flag is the last field written by [write].
-    if (box.get(key)?.endsWith('"$_kPinnedKey":true}') ?? false) {
+    final raw = await box.get(key);
+    if (raw?.endsWith('"$_kPinnedKey":true}') ?? false) {
       _pinnedKeys.add(key);
       return false;
     }
@@ -267,11 +270,11 @@ class HiveLocalStorage implements LocalStorage {
     if (_disposed || !box.isOpen) {
       throw StateError('HiveLocalStorage has been disposed');
     }
-    var totalBytes = 0;
-    for (final value in box.values) {
-      totalBytes += utf8.encode(value).length;
-    }
-    return totalBytes;
+    if (box.isEmpty) return 0;
+    final path = box.path;
+    if (path == null) return 0;
+    final file = File(path);
+    return await file.exists() ? await file.length() : 0;
   }
 
   /// Closes the Hive box so a disposed instance releases its file handle.

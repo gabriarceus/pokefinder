@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +15,7 @@ import 'package:pokefinder/src/1_presentation/widgets/home/pokeball_widget.dart'
 import 'package:pokefinder/src/1_presentation/widgets/home/poke_text_field.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -250,9 +250,8 @@ void main() {
           builder: textScaleFactor == null
               ? null
               : (context, child) => MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
                   child: child!,
                 ),
         );
@@ -334,14 +333,12 @@ void main() {
 
         when(() => mockRepo.getPokemonIndex()).thenAnswer(
           (_) async =>
-              const Right((entries: <PokemonIndexEntry>[], isStale: false)),
+              const Ok((entries: <PokemonIndexEntry>[], isStale: false)),
         );
-        when(
-          () => mockRepo.getEncounters(any()),
-        ).thenAnswer((_) async => const Right(<PokemonEncounter>[]));
-        when(
-          () => mockRepo.getPokemon(any()),
-        ).thenAnswer((_) async => const Left(PokemonNotFoundFailure()));
+        when(() => mockRepo.getEncounters(any()))
+            .thenAnswer((_) async => const Ok(<PokemonEncounter>[]));
+        when(() => mockRepo.getPokemon(any()))
+            .thenAnswer((_) async => const Err(PokemonNotFoundFailure()));
 
         await mockNetworkImagesFor(() async {
           await pumpHomePage(tester);

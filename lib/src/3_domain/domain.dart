@@ -11,6 +11,7 @@ export 'entities/pokemon_index_entry.dart';
 export 'entities/pokemon_type.dart';
 export 'entities/pokedex_sort_order.dart';
 export 'entities/pokedex_filters.dart';
+export 'entities/result.dart';
 export 'failures/pokemon_failure.dart';
 export 'repositories/i_pokemon_repository.dart';
 export 'services/cry_audio_controller.dart';

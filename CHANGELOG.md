@@ -16,7 +16,8 @@ All notable changes to this project will be documented in this file, following t
 - Detail, evolution, Pokédex, teams, comparison, settings and router screens now handle forms, localized search, deep links, SnackBars, and small or scaled layouts more reliably.
 - Shared grid, empty-state, card and surface components keep screens consistent.
 - Android release signing fails fast across single- and multi-flavor `prodRelease` Gradle tasks, and iOS dev and prod builds expose distinct names with English and Italian localizations.
-- Upgraded the Flutter SDK to 3.50.2 (Dart 3.14.2) and updated project dependencies (`material_ui`, `go_router`, `hive_ce`, `bloc`, `flutter_bloc`, `bloc_concurrency`, `hydrated_bloc`, `build_runner`, and `injectable_generator`).
+- Upgraded the Flutter SDK to 3.50.2 (Dart 3.14.2), bumped the Dart SDK constraint to `^3.14.0`, and updated project dependencies (`material_ui`, `go_router`, `hive_ce`, `bloc`, `flutter_bloc`, `bloc_concurrency`, `hydrated_bloc`, `build_runner`, and `injectable_generator`).
+- Replaced `dartz` (`Either`/`Unit`) with a native Dart 3 sealed `Result<T, F>` (`Ok`/`Err`), narrowed widget rebuild scopes with `BlocSelector`, added `cacheWidth` to network images, offloaded large Dio and Hive JSON decoding to background isolates (`Isolate.run`), and switched `HiveLocalStorage` to a `LazyBox` with O(1) cache size reporting.
 
 ### Fixed
 
@@ -28,7 +29,7 @@ All notable changes to this project will be documented in this file, following t
 
 ### Removed
 
-- `flutter_spinkit`, redundant domain/application/widget wrappers and barrels, brittle configuration meta-tests, and stale configuration.
+- `flutter_spinkit`, `dartz`, the obsolete `appLocalizationsDelegates` helper, redundant domain/application/widget wrappers and barrels, brittle configuration meta-tests, and stale configuration.
 
 ## [1.0.0-rc2] - 2026-11-14
 

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -40,9 +39,8 @@ void main() {
   setUp(() {
     logger = _MockEnLogger();
     repository = _MockPokemonRepository();
-    when(
-      () => repository.getPokemon(any()),
-    ).thenAnswer((_) async => right(buildPokemon()));
+    when(() => repository.getPokemon(any()))
+        .thenAnswer((_) async => Ok(buildPokemon()));
   });
 
   ComparisonCubit buildCubit() => ComparisonCubit(logger, repository);
@@ -52,12 +50,11 @@ void main() {
       test(
         '${clearSelection ? 'clear' : 'remove'} and re-add discard the previous request',
         () async {
-          final first = Completer<Either<PokemonFailure, Pokemon>>();
-          final second = Completer<Either<PokemonFailure, Pokemon>>();
+          final first = Completer<Result<Pokemon, PokemonFailure>>();
+          final second = Completer<Result<Pokemon, PokemonFailure>>();
           var calls = 0;
-          when(
-            () => repository.getPokemon(any()),
-          ).thenAnswer((_) => ++calls == 1 ? first.future : second.future);
+          when(() => repository.getPokemon(any()))
+              .thenAnswer((_) => ++calls == 1 ? first.future : second.future);
           final cubit = buildCubit();
           addTearDown(cubit.close);
 
@@ -70,14 +67,14 @@ void main() {
           cubit.addEntry(_bulbasaur.summary);
 
           final pokemon = buildPokemon();
-          second.complete(right(pokemon));
+          second.complete(Ok(pokemon));
           await pumpEventQueue();
           expect(
             cubit.state.detailOf(_bulbasaur.summary),
             LoadSuccess(pokemon),
           );
 
-          first.complete(left(const NetworkUnavailableFailure('obsolete')));
+          first.complete(Err(const NetworkUnavailableFailure('obsolete')));
           await pumpEventQueue();
           expect(
             cubit.state.detailOf(_bulbasaur.summary),
@@ -90,18 +87,17 @@ void main() {
     test(
       'a retry discards a previous request for the same selection',
       () async {
-        final first = Completer<Either<PokemonFailure, Pokemon>>();
-        final second = Completer<Either<PokemonFailure, Pokemon>>();
+        final first = Completer<Result<Pokemon, PokemonFailure>>();
+        final second = Completer<Result<Pokemon, PokemonFailure>>();
         var calls = 0;
-        when(
-          () => repository.getPokemon(any()),
-        ).thenAnswer((_) => ++calls == 1 ? first.future : second.future);
+        when(() => repository.getPokemon(any()))
+            .thenAnswer((_) => ++calls == 1 ? first.future : second.future);
         final cubit = buildCubit();
         addTearDown(cubit.close);
         cubit.addEntry(_bulbasaur.summary);
         final retry = cubit.loadDetails(_bulbasaur.summary);
 
-        first.complete(left(const NetworkUnavailableFailure('obsolete')));
+        first.complete(Err(const NetworkUnavailableFailure('obsolete')));
         await pumpEventQueue();
         expect(
           cubit.state.detailOf(_bulbasaur.summary),
@@ -109,7 +105,7 @@ void main() {
         );
 
         final pokemon = buildPokemon();
-        second.complete(right(pokemon));
+        second.complete(Ok(pokemon));
         await retry;
         expect(cubit.state.detailOf(_bulbasaur.summary), LoadSuccess(pokemon));
       },
@@ -237,9 +233,8 @@ void main() {
       cubit.addEntry(_bulbasaur.summary);
       await pumpEventQueue();
 
-      final captured = verify(
-        () => repository.getPokemon(captureAny()),
-      ).captured;
+      final captured = verify(() => repository.getPokemon(captureAny()))
+          .captured;
       expect(captured, ['bulbasaur']);
     });
 
@@ -247,9 +242,9 @@ void main() {
       when(() => repository.getPokemon(any())).thenAnswer((invocation) {
         final name = invocation.positionalArguments.first as String;
         if (name == 'charmander') {
-          return Future.value(left(const NetworkUnavailableFailure('offline')));
+          return Future.value(Err(const NetworkUnavailableFailure('offline')));
         }
-        return Future.value(right(buildPokemon()));
+        return Future.value(Ok(buildPokemon()));
       });
 
       final cubit = buildCubit();

@@ -124,20 +124,17 @@ void main() {
       expect(names(catalog, 'lavaggio'), isEmpty);
     });
 
-    test(
-      'does not match canonical species on substrings of internal canonical enum name',
-      () {
-        final catalog = [
-          const PokemonIndexEntry(id: 1, name: 'bulbasaur', detailUrl: ''),
-          const PokemonIndexEntry(id: 4, name: 'charmander', detailUrl: ''),
-          const PokemonIndexEntry(id: 10, name: 'caterpie', detailUrl: ''),
-          const PokemonIndexEntry(id: 95, name: 'onix', detailUrl: ''),
-        ];
+    test('does not match canonical species on substrings of internal canonical enum name', () {
+      final catalog = [
+        const PokemonIndexEntry(id: 1, name: 'bulbasaur', detailUrl: ''),
+        const PokemonIndexEntry(id: 4, name: 'charmander', detailUrl: ''),
+        const PokemonIndexEntry(id: 10, name: 'caterpie', detailUrl: ''),
+        const PokemonIndexEntry(id: 95, name: 'onix', detailUrl: ''),
+      ];
 
-        expect(names(catalog, 'ca'), ['caterpie']);
-        expect(names(catalog, 'on'), ['onix']);
-        expect(names(catalog, 'an'), ['charmander']);
-      },
-    );
+      expect(names(catalog, 'ca'), ['caterpie']);
+      expect(names(catalog, 'on'), ['onix']);
+      expect(names(catalog, 'an'), ['charmander']);
+    });
   });
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -13,11 +12,11 @@ class _MockEnLogger extends Mock implements EnLogger {}
 void main() {
   late _MockEnLogger logger;
   late LoadCubit<int> cubit;
-  late Either<PokemonFailure, int> result;
+  late Result<int, PokemonFailure> result;
 
   setUp(() {
     logger = _MockEnLogger();
-    result = right(7);
+    result = Ok(7);
     cubit = LoadCubit(() async => result, logger);
   });
 
@@ -39,7 +38,7 @@ void main() {
   });
 
   test('load emits the failure and logs it', () async {
-    result = left(const NetworkUnavailableFailure());
+    result = Err(const NetworkUnavailableFailure());
 
     await cubit.load();
 
@@ -48,9 +47,9 @@ void main() {
   });
 
   test('load after a failure recovers', () async {
-    result = left(const NetworkUnavailableFailure());
+    result = Err(const NetworkUnavailableFailure());
     await cubit.load();
-    result = right(7);
+    result = Ok(7);
 
     await cubit.load();
 
@@ -58,19 +57,19 @@ void main() {
   });
 
   test('a stale load cannot overwrite a newer result', () async {
-    final stale = Completer<Either<PokemonFailure, int>>();
-    final fresh = Completer<Either<PokemonFailure, int>>();
+    final stale = Completer<Result<int, PokemonFailure>>();
+    final fresh = Completer<Result<int, PokemonFailure>>();
     var calls = 0;
     cubit = LoadCubit(() => ++calls == 1 ? stale.future : fresh.future, logger);
 
     final first = cubit.load();
     final second = cubit.load();
 
-    fresh.complete(right(7));
+    fresh.complete(Ok(7));
     await second;
     expect(cubit.state, const LoadSuccess(7));
 
-    stale.complete(left(const NetworkUnavailableFailure()));
+    stale.complete(Err(const NetworkUnavailableFailure()));
     await first;
     expect(cubit.state, const LoadSuccess(7));
   });

@@ -11,14 +11,11 @@ const _kMaxAge = Duration(hours: 24);
 @lazySingleton
 class PokeApiCache {
   PokeApiCache({
-    required ApiClient apiClient,
-    required LocalStorage localStorage,
-    required EnLogger logger,
-    Clock clock = const Clock(),
-  }) : _apiClient = apiClient,
-       _localStorage = localStorage,
-       _logger = logger,
-       _clock = clock;
+    required this._apiClient,
+    required this._localStorage,
+    required this._logger,
+    this._clock = const Clock(),
+  });
 
   static const _prefix = 'PokeApiCache';
 

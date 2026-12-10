@@ -16,6 +16,7 @@ import 'package:pokefinder/src/1_presentation/widgets/sprite_box_image.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
 import 'package:pokefinder/src/4_repository/services/cry_audio_controller_impl.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 
 class _MockCryAudioController extends Mock implements CryAudioController {}
@@ -187,9 +188,8 @@ void main() {
     setUp(() {
       audioController = _MockCryAudioController();
       when(() => audioController.state).thenReturn(const CryPlaybackState());
-      when(
-        () => audioController.stateStream,
-      ).thenAnswer((_) => const Stream<CryPlaybackState>.empty());
+      when(() => audioController.stateStream)
+          .thenAnswer((_) => const Stream<CryPlaybackState>.empty());
       when(() => audioController.setVolume(any())).thenAnswer((_) async {});
       when(() => audioController.play(any())).thenAnswer((_) async {});
       when(() => audioController.stop()).thenAnswer((_) async {});
@@ -289,9 +289,8 @@ void main() {
       await tester.ensureVisible(cryButton);
       await tester.pump();
       final volumeApplied = Completer<void>();
-      when(
-        () => audioController.setVolume(0.25),
-      ).thenAnswer((_) => volumeApplied.future);
+      when(() => audioController.setVolume(0.25))
+          .thenAnswer((_) => volumeApplied.future);
 
       await tester.tap(cryButton);
       await tester.pump();

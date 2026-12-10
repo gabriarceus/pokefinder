@@ -158,16 +158,14 @@ class _TeamSummarySectionState extends State<TeamSummarySection> {
           const Divider(height: 16),
           Text(
             '${t.teamStatsSum}: ${MeasurementFormatter.formatInteger(summary.totalSum, locale: locale)}',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
             '${t.teamStatsAverage}: ${NumberFormat('0.0', locale).format(summary.totalAverage)}',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ],
         for (var i = 0; i < widget.members.length; i++)
@@ -228,9 +226,8 @@ class _TeamStatHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold);
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(fontWeight: FontWeight.bold);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(

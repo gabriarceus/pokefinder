@@ -159,8 +159,8 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
     );
     if (emit.isDone) return;
 
-    result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         _logger.error(
           'Failed to fetch Pokédex index: $failure',
           prefix: _prefix,
@@ -178,22 +178,22 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
         } else {
           emit(state.copyWith(isRefreshing: false));
         }
-      },
-      (index) => emit(
-        state.copyWith(
-          status: PokedexStatus.success,
-          isRefreshing: false,
-          isStale: index.isStale,
-          allEntries: index.entries,
-          filteredEntries: _filter(
-            index.entries,
-            state.filters,
-            state.typeIdMap,
+      case Ok(value: final index):
+        emit(
+          state.copyWith(
+            status: PokedexStatus.success,
+            isRefreshing: false,
+            isStale: index.isStale,
+            allEntries: index.entries,
+            filteredEntries: _filter(
+              index.entries,
+              state.filters,
+              state.typeIdMap,
+            ),
+            failure: null,
           ),
-          failure: null,
-        ),
-      ),
-    );
+        );
+    }
   }
 
   Future<void> _onSearchQueryChanged(
@@ -271,8 +271,8 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
     _typeRequests.remove(type);
     final loadingTypes = {...state.loadingTypes}..remove(type);
 
-    result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         _logger.warning(
           'Could not load IDs for type ${type.name}: $failure',
           prefix: _prefix,
@@ -292,8 +292,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
             ),
           ),
         );
-      },
-      (ids) {
+      case Ok(value: final ids):
         final typeIdMap = {...state.typeIdMap, type: ids};
         emit(
           state.copyWith(
@@ -306,8 +305,7 @@ class PokedexBloc extends Bloc<PokedexEvent, PokedexState> {
             ),
           ),
         );
-      },
-    );
+    }
   }
 
   void _onSelectRandomPokemon(

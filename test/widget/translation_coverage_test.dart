@@ -8,6 +8,7 @@ import 'package:pokefinder/l10n/items_db.dart';
 import 'package:pokefinder/l10n/locations_db.dart';
 import 'package:pokefinder/l10n/moves_db.dart';
 import 'package:pokefinder/l10n/translation_helper.dart';
+
 import '../helpers/pump_app.dart';
 
 /// Coverage contract for bulk slug translations (abilities, moves, items,

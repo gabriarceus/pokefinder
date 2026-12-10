@@ -13,8 +13,7 @@ const _prefix = 'HTTP';
 /// - Request headers and body (payload sent)
 /// - Response body (payload received)
 class LoggingInterceptor extends Interceptor {
-  LoggingInterceptor({required EnLogger logger, this.verbose = false})
-    : _logger = logger;
+  LoggingInterceptor({required this._logger, this.verbose = false});
 
   final EnLogger _logger;
 

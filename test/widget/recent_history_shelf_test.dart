@@ -36,9 +36,8 @@ void main() {
         home: Scaffold(body: RecentHistoryShelf(onSelectQuery: _ignoreQuery)),
         cubits: cubits,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(2.0)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(2.0)),
           child: child!,
         ),
       );

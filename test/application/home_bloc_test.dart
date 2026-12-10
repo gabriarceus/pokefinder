@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokefinder/src/2_application/bloc/home_bloc/home_bloc.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/src/3_domain/entities/pokemon_index_entry.dart';
 import 'package:pokefinder/src/3_domain/failures/pokemon_failure.dart';
 import 'package:pokefinder/src/3_domain/repositories/i_pokemon_repository.dart';
@@ -36,9 +36,9 @@ void main() {
     ];
 
     test('successfully fetches the index and clears indexFailure', () async {
-      when(() => pokemonRepository.getPokemonIndex()).thenAnswer(
-        (_) async => const Right((entries: entries, isStale: false)),
-      );
+      when(
+        () => pokemonRepository.getPokemonIndex(),
+      ).thenAnswer((_) async => const Ok((entries: entries, isStale: false)));
 
       bloc.add(LoadIndex());
       await pumpEventQueue();
@@ -49,9 +49,9 @@ void main() {
     });
 
     test('raises isIndexLoading before the entries arrive', () async {
-      when(() => pokemonRepository.getPokemonIndex()).thenAnswer(
-        (_) async => const Right((entries: entries, isStale: false)),
-      );
+      when(
+        () => pokemonRepository.getPokemonIndex(),
+      ).thenAnswer((_) async => const Ok((entries: entries, isStale: false)));
 
       final seen = <bool>[];
       final sub = bloc.stream.map((s) => s.isIndexLoading).listen(seen.add);
@@ -66,9 +66,8 @@ void main() {
     test(
       'a failure records indexFailure while leaving search operable',
       () async {
-        when(
-          () => pokemonRepository.getPokemonIndex(),
-        ).thenAnswer((_) async => left(const UnexpectedFailure('offline')));
+        when(() => pokemonRepository.getPokemonIndex())
+            .thenAnswer((_) async => Err(const UnexpectedFailure('offline')));
 
         bloc.add(LoadIndex());
         await pumpEventQueue();
@@ -87,12 +86,12 @@ void main() {
     );
 
     test('an older failure cannot overwrite a newer success', () async {
-      final stale = Completer<Either<PokemonFailure, PokemonIndex>>();
+      final stale = Completer<Result<PokemonIndex, PokemonFailure>>();
       var calls = 0;
       when(() => pokemonRepository.getPokemonIndex()).thenAnswer(
         (_) => ++calls == 1
             ? stale.future
-            : Future.value(const Right((entries: entries, isStale: false))),
+            : Future.value(const Ok((entries: entries, isStale: false))),
       );
 
       bloc.add(LoadIndex());
@@ -101,7 +100,7 @@ void main() {
       await pumpEventQueue();
       expect(bloc.state.pokemonIndex, entries);
 
-      stale.complete(left(const UnexpectedFailure('offline')));
+      stale.complete(Err(const UnexpectedFailure('offline')));
       await pumpEventQueue();
 
       expect(bloc.state.indexFailure, isNull);

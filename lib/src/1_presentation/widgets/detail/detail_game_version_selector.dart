@@ -29,9 +29,8 @@ class DetailGameVersionSelector extends StatelessWidget {
               vertical: 4.0,
             ),
             decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: accentColor.withValues(alpha: 0.25)),
             ),

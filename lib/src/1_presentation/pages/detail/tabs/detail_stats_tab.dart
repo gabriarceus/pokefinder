@@ -77,9 +77,8 @@ class DetailStatsTab extends StatelessWidget {
                   if (isCompact)
                     Text(
                       '${t.compareTotal}: ${MeasurementFormatter.formatInteger(total, locale: locale)}',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     )
                   else
                     _StatValuesRow(
@@ -143,9 +142,9 @@ class _StatRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest,
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest,
               color: statBarColor(value),
               minHeight: 8,
             ),

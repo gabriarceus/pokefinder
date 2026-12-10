@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,9 +55,8 @@ void main() {
       builder: textScale == 1.0
           ? null
           : (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
               child: child!,
             ),
       home: Scaffold(
@@ -92,14 +90,13 @@ void main() {
       when(() => repository.getPokemon(any())).thenAnswer((invocation) async {
         final name = invocation.positionalArguments.first as String;
         return switch (name) {
-          'venusaur' => right(base),
-          'venusaur-mega' => right(mega),
-          _ => left(const NetworkUnavailableFailure()),
+          'venusaur' => Ok(base),
+          'venusaur-mega' => Ok(mega),
+          _ => Err(const NetworkUnavailableFailure()),
         };
       });
-      when(
-        () => repository.getEncounters(any()),
-      ).thenAnswer((_) async => const Right(<PokemonEncounter>[]));
+      when(() => repository.getEncounters(any()))
+          .thenAnswer((_) async => const Ok(<PokemonEncounter>[]));
 
       final detailBloc = PokemonDetailBloc(repository, EnLogger());
       addTearDown(detailBloc.close);
@@ -112,9 +109,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // The accent color follows the loaded form's live type (Fire).
-      final expectedAccent = TypeColorScheme.getColorFromType(
-        PokemonType.fire,
-      ).readableOn(Brightness.light);
+      final expectedAccent = TypeColorScheme.getColorFromType(PokemonType.fire)
+          .readableOn(Brightness.light);
       expect(
         tester.widget<Icon>(find.byIcon(Icons.check_circle)).color,
         expectedAccent,

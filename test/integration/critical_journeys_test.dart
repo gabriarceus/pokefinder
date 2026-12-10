@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
@@ -6,6 +5,7 @@ import 'package:injectable/injectable.dart' hide test;
 import 'package:mocktail/mocktail.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:pokefinder/bootstrap.dart';
+import 'package:pokefinder/src/3_domain/entities/result.dart';
 import 'package:pokefinder/main.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/detail_page.dart';
 import 'package:pokefinder/src/1_presentation/pages/detail/failure.dart';
@@ -80,7 +80,7 @@ void main() {
 
     // Default stubs
     when(() => repository.getPokemonIndex()).thenAnswer(
-      (_) async => const Right((
+      (_) async => const Ok((
         entries: [
           PokemonIndexEntry(id: 25, name: 'pikachu', detailUrl: ''),
           PokemonIndexEntry(id: 1, name: 'bulbasaur', detailUrl: ''),
@@ -89,24 +89,17 @@ void main() {
         isStale: false,
       )),
     );
-    when(
-      () => repository.getEncounters(any()),
-    ).thenAnswer((_) async => const Right([]));
-    when(
-      () => repository.getFormDetails(any()),
-    ).thenAnswer((_) async => left(const NetworkUnavailableFailure()));
-    when(
-      () => repository.getPokemonSpecies(any()),
-    ).thenAnswer((_) async => left(const NetworkUnavailableFailure()));
-    when(
-      () => repository.getEvolutionChain(any()),
-    ).thenAnswer((_) async => left(const NetworkUnavailableFailure()));
-    when(
-      () => repository.clearCache(),
-    ).thenAnswer((_) async => const Right(unit));
-    when(
-      () => repository.getCacheSize(),
-    ).thenAnswer((_) async => const Right(1024));
+    when(() => repository.getEncounters(any()))
+        .thenAnswer((_) async => const Ok([]));
+    when(() => repository.getFormDetails(any()))
+        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+    when(() => repository.getPokemonSpecies(any()))
+        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+    when(() => repository.getEvolutionChain(any()))
+        .thenAnswer((_) async => Err(const NetworkUnavailableFailure()));
+    when(() => repository.clearCache()).thenAnswer((_) async => const Ok(null));
+    when(() => repository.getCacheSize())
+        .thenAnswer((_) async => const Ok(1024));
   });
 
   Future<void> pumpAppWithRouter(
@@ -136,9 +129,8 @@ void main() {
         name: 'pikachu',
         type1: PokemonType.electric,
       );
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(pikachu));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(pikachu));
 
       await pumpAppWithRouter(tester, initialLocation: AppRoutes.home);
 
@@ -171,9 +163,8 @@ void main() {
     testWidgets(
       'not found failure displays recovery UI and allows edit search back to home',
       (tester) async {
-        when(
-          () => repository.getPokemon(any()),
-        ).thenAnswer((_) async => Left(PokemonNotFoundFailure()));
+        when(() => repository.getPokemon(any()))
+            .thenAnswer((_) async => Err(PokemonNotFoundFailure()));
 
         await pumpAppWithRouter(tester, initialLocation: AppRoutes.home);
 
@@ -216,7 +207,7 @@ void main() {
       final pokemon = buildPokemon(id: 25, name: 'pikachu');
       when(() => repository.getPokemon(any())).thenAnswer((_) async {
         callCount++;
-        return callCount == 1 ? Left(PokemonNotFoundFailure()) : Right(pokemon);
+        return callCount == 1 ? Err(PokemonNotFoundFailure()) : Ok(pokemon);
       });
 
       await pumpAppWithRouter(
@@ -249,9 +240,8 @@ void main() {
         name: 'bulbasaur',
         isStale: true,
       );
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(cachedBulbasaur));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(cachedBulbasaur));
 
       await pumpAppWithRouter(
         tester,
@@ -266,9 +256,8 @@ void main() {
     testWidgets(
       'displays offline error state when uncached Pokémon is searched offline',
       (tester) async {
-        when(
-          () => repository.getPokemon(any()),
-        ).thenAnswer((_) async => const Left(NetworkUnavailableFailure()));
+        when(() => repository.getPokemon(any()))
+            .thenAnswer((_) async => const Err(NetworkUnavailableFailure()));
 
         await pumpAppWithRouter(
           tester,
@@ -289,9 +278,8 @@ void main() {
   group('Journey 4: Direct /pokemon/:nameOrId route navigation', () {
     testWidgets('direct route with name resolves to Detail', (tester) async {
       final bulbasaur = buildPokemon(id: 1, name: 'bulbasaur');
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(bulbasaur));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(bulbasaur));
 
       await pumpAppWithRouter(
         tester,
@@ -306,9 +294,8 @@ void main() {
       tester,
     ) async {
       final pikachu = buildPokemon(id: 25, name: 'pikachu');
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(pikachu));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(pikachu));
 
       await pumpAppWithRouter(tester, initialLocation: AppRoutes.pokemon('25'));
 
@@ -351,11 +338,11 @@ void main() {
       var attempts = 0;
       when(() => repository.getPokemon(any())).thenAnswer((invocation) async {
         final name = invocation.positionalArguments.first as String;
-        if (name != _megaForm.name) return Right(venusaur);
+        if (name != _megaForm.name) return Ok(venusaur);
         attempts++;
         return attempts == 1
-            ? const Left(NetworkUnavailableFailure())
-            : Right(_megaPokemon);
+            ? const Err(NetworkUnavailableFailure())
+            : Ok(_megaPokemon);
       });
       await pumpAppWithRouter(
         tester,
@@ -411,8 +398,8 @@ void main() {
       );
       when(() => repository.getPokemon(any())).thenAnswer((invocation) async {
         final name = invocation.positionalArguments.first as String;
-        if (name != _megaForm.name) return Right(venusaur);
-        return const Left(NetworkUnavailableFailure());
+        if (name != _megaForm.name) return Ok(venusaur);
+        return const Err(NetworkUnavailableFailure());
       });
       await pumpAppWithRouter(
         tester,
@@ -458,12 +445,10 @@ void main() {
           _megaForm,
         ],
       );
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(venusaur));
-      when(
-        () => repository.getPokemon(_megaForm.name),
-      ).thenAnswer((_) async => Right(_megaPokemon));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(venusaur));
+      when(() => repository.getPokemon(_megaForm.name))
+          .thenAnswer((_) async => Ok(_megaPokemon));
 
       await pumpAppWithRouter(
         tester,
@@ -523,12 +508,10 @@ void main() {
           _megaForm,
         ],
       );
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(venusaur));
-      when(
-        () => repository.getPokemon(_megaForm.name),
-      ).thenAnswer((_) async => const Left(UnexpectedFailure('Form failed')));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(venusaur));
+      when(() => repository.getPokemon(_megaForm.name))
+          .thenAnswer((_) async => const Err(UnexpectedFailure('Form failed')));
 
       await pumpAppWithRouter(
         tester,
@@ -588,12 +571,10 @@ void main() {
           ),
         ],
       );
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(bulbasaur));
-      when(
-        () => repository.getMoveDetail('tackle'),
-      ).thenAnswer((_) async => const Right(_tackleMoveDetail));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(bulbasaur));
+      when(() => repository.getMoveDetail('tackle'))
+          .thenAnswer((_) async => const Ok(_tackleMoveDetail));
 
       await pumpAppWithRouter(
         tester,
@@ -634,16 +615,15 @@ void main() {
             ),
           ],
         );
-        when(
-          () => repository.getPokemon(any()),
-        ).thenAnswer((_) async => Right(bulbasaur));
+        when(() => repository.getPokemon(any()))
+            .thenAnswer((_) async => Ok(bulbasaur));
 
         var moveCalls = 0;
         when(() => repository.getMoveDetail('tackle')).thenAnswer((_) async {
           moveCalls++;
           return moveCalls == 1
-              ? const Left(NetworkUnavailableFailure())
-              : const Right(_tackleMoveDetail);
+              ? const Err(NetworkUnavailableFailure())
+              : const Ok(_tackleMoveDetail);
         });
 
         await pumpAppWithRouter(
@@ -727,9 +707,8 @@ void main() {
     testWidgets('clearing cache successfully shows confirmation snackbar', (
       tester,
     ) async {
-      when(
-        () => repository.clearCache(),
-      ).thenAnswer((_) async => const Right(unit));
+      when(() => repository.clearCache())
+          .thenAnswer((_) async => const Ok(null));
 
       // B4: cache clearing moved from the drawer to Settings.
       await pumpAppWithRouter(tester, initialLocation: AppRoutes.settings);
@@ -775,9 +754,8 @@ void main() {
         name: 'pikachu',
         type1: PokemonType.electric,
       );
-      when(
-        () => repository.getPokemon(any()),
-      ).thenAnswer((_) async => Right(pikachu));
+      when(() => repository.getPokemon(any()))
+          .thenAnswer((_) async => Ok(pikachu));
 
       await pumpAppWithRouter(
         tester,

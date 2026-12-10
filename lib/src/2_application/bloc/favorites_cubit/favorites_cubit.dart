@@ -64,9 +64,8 @@ class FavoritesState extends Equatable {
 /// Manages persistent favorited Pokémon bookmarks.
 @lazySingleton
 class FavoritesCubit extends HydratedCubit<FavoritesState> {
-  FavoritesCubit(this._logger, {Clock clock = const Clock()})
-    : _clock = clock,
-      super(const FavoritesState());
+  FavoritesCubit(this._logger, {this._clock = const Clock()})
+    : super(const FavoritesState());
 
   static const _prefix = 'FavoritesCubit';
   final EnLogger _logger;

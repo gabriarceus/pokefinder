@@ -67,21 +67,21 @@ class HomeBloc extends Bloc<HomeBlocEvent, HomeBlocState> {
     emit(state.copyWith(isIndexLoading: true));
     final result = await _pokemonRepository.getPokemonIndex();
     if (emit.isDone) return;
-    result.fold(
-      (failure) {
+    switch (result) {
+      case Err(:final failure):
         _logger.error(
           'Failed to fetch pokemon index: $failure',
           prefix: _prefix,
         );
         emit(state.copyWith(indexFailure: failure, isIndexLoading: false));
-      },
-      (index) => emit(
-        state.copyWith(
-          pokemonIndex: index.entries,
-          indexFailure: null,
-          isIndexLoading: false,
-        ),
-      ),
-    );
+      case Ok(value: final index):
+        emit(
+          state.copyWith(
+            pokemonIndex: index.entries,
+            indexFailure: null,
+            isIndexLoading: false,
+          ),
+        );
+    }
   }
 }

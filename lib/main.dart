@@ -103,18 +103,20 @@ class MyApp extends StatelessWidget {
         BlocProvider.value(value: getIt<ComparisonCubit>()),
         BlocProvider.value(value: getIt<TeamsCubit>()),
       ],
-      child: BlocBuilder<PreferencesCubit, PreferencesState>(
-        builder: (context, prefState) {
-          return BlocBuilder<LanguageCubit, LanguageState>(
-            builder: (context, langState) {
+      child: BlocSelector<PreferencesCubit, PreferencesState, ThemeMode>(
+        selector: (state) => state.themeMode,
+        builder: (context, themeMode) {
+          return BlocSelector<LanguageCubit, LanguageState, Locale?>(
+            selector: (state) => state.locale,
+            builder: (context, locale) {
               return MaterialApp.router(
                 routerConfig: router ?? appRouter,
-                themeMode: prefState.themeMode,
+                themeMode: themeMode,
                 theme: AppPalette.lightTheme,
                 darkTheme: AppPalette.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
-                locale: langState.locale,
+                locale: locale,
                 debugShowCheckedModeBanner: false,
               );
             },

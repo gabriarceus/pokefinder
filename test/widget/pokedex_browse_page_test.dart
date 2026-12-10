@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart';
 import 'package:en_logger/en_logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +14,7 @@ import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card.dart'
 import 'package:pokefinder/src/1_presentation/widgets/pokedex/pokemon_card_skeleton.dart';
 import 'package:pokefinder/src/2_application/application.dart';
 import 'package:pokefinder/src/3_domain/domain.dart';
+
 import '../helpers/in_memory_hydrated_storage.dart';
 import '../helpers/pump_app.dart';
 
@@ -59,9 +59,8 @@ void main() {
   setUp(() {
     bloc = _MockPokedexBloc();
     final repository = _MockPokemonRepository();
-    when(
-      () => repository.getPokemon(any()),
-    ).thenAnswer((_) async => left(const UnexpectedFailure('offline')));
+    when(() => repository.getPokemon(any()))
+        .thenAnswer((_) async => Err(const UnexpectedFailure('offline')));
     HydratedBloc.storage = InMemoryHydratedStorage();
     cubits = TestAppCubits(
       comparison: ComparisonCubit(_MockEnLogger(), repository),
@@ -213,43 +212,40 @@ void main() {
       },
     );
 
-    testWidgets(
-      'a type filter failure is surfaced as a snack bar and no longer hides the '
-      'empty results view',
-      (tester) async {
-        final initialState = const PokedexState().copyWith(
-          status: PokedexStatus.success,
-          allEntries: sampleEntries,
-          filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
-          loadingTypes: {PokemonType.fire},
-        );
-        when(() => bloc.state).thenReturn(initialState);
+    testWidgets('a type filter failure is surfaced as a snack bar and no longer hides the '
+        'empty results view', (tester) async {
+      final initialState = const PokedexState().copyWith(
+        status: PokedexStatus.success,
+        allEntries: sampleEntries,
+        filters: PokedexFilters(selectedTypes: {PokemonType.fire}),
+        loadingTypes: {PokemonType.fire},
+      );
+      when(() => bloc.state).thenReturn(initialState);
 
-        await pumpPage(tester, const Size(400, 800));
-        await tester.pump();
-        expect(find.byType(SnackBar), findsNothing);
+      await pumpPage(tester, const Size(400, 800));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsNothing);
 
-        // The ids never arrive: the type is dropped and the failure is reported.
-        final failedState = initialState.copyWith(
-          filters: const PokedexFilters(),
-          loadingTypes: const {},
-          typeFilterFailure: const NetworkUnavailableFailure('No internet'),
-        );
-        when(() => bloc.state).thenReturn(failedState);
-        streamController.add(failedState);
-        await tester.pump();
+      // The ids never arrive: the type is dropped and the failure is reported.
+      final failedState = initialState.copyWith(
+        filters: const PokedexFilters(),
+        loadingTypes: const {},
+        typeFilterFailure: const NetworkUnavailableFailure('No internet'),
+      );
+      when(() => bloc.state).thenReturn(failedState);
+      streamController.add(failedState);
+      await tester.pump();
 
-        expect(find.byType(SnackBar), findsOneWidget);
-        expect(
-          find.text('No internet connection. Please check your network.'),
-          findsOneWidget,
-        );
-        expect(
-          find.text('No Pokémon found matching your filters'),
-          findsOneWidget,
-        );
-      },
-    );
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.text('No internet connection. Please check your network.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('No Pokémon found matching your filters'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('renders error view with retry button on failure', (
       tester,

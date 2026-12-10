@@ -49,33 +49,29 @@ void main() {
       lcov.writeAsStringSync(buffer.toString());
     }
 
-    test(
-      'excludes generated files without dropping hand-written *g.dart files',
-      () async {
-        writeLcov([
-          ('lib/src/example.dart', 10, 10),
-          (
-            'lib/src/1_presentation/widgets/dialogs/confirmation_dialog.dart',
-            10,
-            5,
-          ),
-          ('lib/src/1_presentation/pages/teams/team_name_dialog.dart', 10, 6),
-          ('lib/src/example.g.dart', 90, 90),
-          ('lib/l10n/app_localizations_en.dart', 50, 50),
-          (r'lib\l10n\app_localizations_it.dart', 20, 20),
-          ('lib/bootstrap.config.dart', 5, 5),
-          ('lib/src/3_domain/helpers/canonical_species_data.dart', 5, 5),
-        ]);
+    test('excludes generated files without dropping hand-written *g.dart files', () async {
+      writeLcov([
+        ('lib/src/example.dart', 10, 10),
+        (
+          'lib/src/1_presentation/widgets/dialogs/confirmation_dialog.dart',
+          10,
+          5,
+        ),
+        ('lib/src/1_presentation/pages/teams/team_name_dialog.dart', 10, 6),
+        ('lib/src/example.g.dart', 90, 90),
+        ('lib/l10n/app_localizations_en.dart', 50, 50),
+        (r'lib\l10n\app_localizations_it.dart', 20, 20),
+        ('lib/bootstrap.config.dart', 5, 5),
+        ('lib/src/3_domain/helpers/canonical_species_data.dart', 5, 5),
+      ]);
 
-        final result = await runCoverage(['71'], lcovPath: lcov.path);
+      final result = await runCoverage(['71'], lcovPath: lcov.path);
 
-        // Hand-written only: 21/30 = 70%. Dropping the *dialog.dart files yields
-        // 100%, and keeping generated files yields 95.5%; either bug passes 71%.
-        expect(result.exitCode, equals(1));
-        expect(result.stderr.toString(), contains('70.0000'));
-      },
-      skip: skipOnWindows,
-    );
+      // Hand-written only: 21/30 = 70%. Dropping the *dialog.dart files yields
+      // 100%, and keeping generated files yields 95.5%; either bug passes 71%.
+      expect(result.exitCode, equals(1));
+      expect(result.stderr.toString(), contains('70.0000'));
+    }, skip: skipOnWindows);
 
     test('passes when the raw coverage meets the threshold', () async {
       writeLcov([('lib/src/example.dart', 10, 7)]);

@@ -76,7 +76,7 @@ void main() {
   });
 
   test('evicts corrupt JSON string safely', () async {
-    final box = await Hive.openBox<String>('data_cache');
+    final box = await Hive.openLazyBox<String>('data_cache');
     await box.put('corrupt_key', '{not a valid json');
 
     final entry = await storage.readEntry<Map<String, dynamic>>('corrupt_key');
@@ -85,7 +85,7 @@ void main() {
   });
 
   test('evicts non-map JSON string safely', () async {
-    final box = await Hive.openBox<String>('data_cache');
+    final box = await Hive.openLazyBox<String>('data_cache');
     await box.put('array_key', '[1, 2, 3]');
 
     final entry = await storage.readEntry<Map<String, dynamic>>('array_key');
@@ -94,7 +94,7 @@ void main() {
   });
 
   test('evicts envelope with obsolete or invalid schema version', () async {
-    final box = await Hive.openBox<String>('data_cache');
+    final box = await Hive.openLazyBox<String>('data_cache');
     await box.put(
       'obsolete_key',
       jsonEncode({
@@ -110,7 +110,7 @@ void main() {
   });
 
   test('evicts envelope with malformed storedAt timestamp', () async {
-    final box = await Hive.openBox<String>('data_cache');
+    final box = await Hive.openLazyBox<String>('data_cache');
     await box.put(
       'bad_timestamp',
       jsonEncode({
@@ -138,7 +138,7 @@ void main() {
 
       // A schema-drifted entry is evicted, like every other malformed one, so
       // it is not re-decoded on every read.
-      final box = await Hive.openBox<String>('data_cache');
+      final box = await Hive.openLazyBox<String>('data_cache');
       expect(box.containsKey('str_key'), isFalse);
     },
   );
@@ -150,14 +150,14 @@ void main() {
       const payload = {'name': 'pikachu'};
       await storage.write(key, payload);
 
-      final box = await Hive.openBox<String>('data_cache');
-      final rawBefore = box.get(key);
+      final box = await Hive.openLazyBox<String>('data_cache');
+      final rawBefore = await box.get(key);
 
       simulatedTime = simulatedTime.add(const Duration(minutes: 5));
       final entry = await storage.readEntry<Map<String, dynamic>>(key);
 
       expect(entry?.data, payload);
-      final rawAfter = box.get(key);
+      final rawAfter = await box.get(key);
       expect(rawAfter, equals(rawBefore));
     },
   );
@@ -178,7 +178,7 @@ void main() {
     simulatedTime = simulatedTime.add(const Duration(seconds: 1));
     await storage.write('k4', 'val4');
 
-    final box = await Hive.openBox<String>('data_cache');
+    final box = await Hive.openLazyBox<String>('data_cache');
     expect(box.length, 3);
     expect(box.containsKey('k1'), isTrue);
     expect(box.containsKey('k2'), isFalse); // Evicted!
@@ -193,7 +193,7 @@ void main() {
       await storage.write(key, key);
     }
 
-    final box = await Hive.openBox<String>('data_cache');
+    final box = await Hive.openLazyBox<String>('data_cache');
     expect(box.containsKey('index'), isTrue);
     expect(box.containsKey('k1'), isFalse);
 
@@ -236,7 +236,7 @@ void main() {
 
         // A plain open fails on the corrupt file...
         await expectLater(
-          Hive.openBox<String>('data_cache'),
+          Hive.openLazyBox<String>('data_cache'),
           throwsA(isA<HiveError>()),
         );
 
@@ -245,7 +245,7 @@ void main() {
         final entry = await storage.readEntry<String>('k2');
         expect(entry?.data, 'v2');
 
-        final box = await Hive.openBox<String>('data_cache');
+        final box = await Hive.openLazyBox<String>('data_cache');
         expect(box.containsKey('k1'), isFalse);
         expect(box.containsKey('k2'), isTrue);
       },
@@ -305,7 +305,7 @@ void main() {
         await fresh.write(key, key);
       }
 
-      final box = await Hive.openBox<String>('data_cache');
+      final box = await Hive.openLazyBox<String>('data_cache');
       expect(box.length, 3);
       expect(box.containsKey('k1'), isFalse);
       expect(box.containsKey('k8'), isTrue);
@@ -332,7 +332,7 @@ void main() {
         await fresh.write(key, key);
       }
 
-      final box = await Hive.openBox<String>('data_cache');
+      final box = await Hive.openLazyBox<String>('data_cache');
       expect(box.length, 3);
       expect(box.containsKey('k5'), isTrue);
     });
@@ -345,7 +345,7 @@ void main() {
       for (var i = 0; i < 10; i++) storage.write('k$i', 'v$i'),
     ]);
 
-    final box = await Hive.openBox<String>('data_cache');
+    final box = await Hive.openLazyBox<String>('data_cache');
     expect(box.length, lessThanOrEqualTo(3));
   });
 
@@ -360,4 +360,25 @@ void main() {
       expect(() => storage.readEntry<String>('k1'), throwsStateError);
     },
   );
+
+  test(
+    'getByteSize reports 0 when empty and positive size after writes',
+    () async {
+      expect(await storage.getByteSize(), 0);
+
+      await storage.write('k1', {'name': 'pikachu', 'id': 25});
+      expect(await storage.getByteSize(), greaterThan(0));
+
+      await storage.clear();
+      expect(await storage.getByteSize(), 0);
+    },
+  );
+
+  test('reads back large payloads decoded via background isolate', () async {
+    final largePayload = {'blob': 'x' * 40000};
+    await storage.write('large_key', largePayload);
+
+    final entry = await storage.readEntry<Map<String, dynamic>>('large_key');
+    expect(entry?.data, largePayload);
+  });
 }

@@ -277,9 +277,9 @@ class _DetailSuccessView extends StatelessWidget {
                       typeColor.withValues(alpha: 0.24),
                       Theme.of(context).colorScheme.surface,
                     ),
-                    onSecondaryContainer: Theme.of(
-                      context,
-                    ).colorScheme.onSurface,
+                    onSecondaryContainer: Theme.of(context)
+                        .colorScheme
+                        .onSurface,
                   ),
                 ),
                 child: TabBarView(

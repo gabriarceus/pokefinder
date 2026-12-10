@@ -47,10 +47,13 @@ class PokemonListCubit extends Cubit<List<LoadState<Pokemon>>> {
     final result = await _repository.getPokemon(name);
     if (isClosed || !identical(_requests[name], request)) return;
     _requests.remove(name);
-    result.fold((failure) {
-      _logger.error('Failed to load $name: $failure', prefix: _prefix);
-      _setAll(name, LoadFailure(failure));
-    }, (pokemon) => _setAll(name, LoadSuccess(pokemon)));
+    switch (result) {
+      case Err(:final failure):
+        _logger.error('Failed to load $name: $failure', prefix: _prefix);
+        _setAll(name, LoadFailure(failure));
+      case Ok(value: final pokemon):
+        _setAll(name, LoadSuccess(pokemon));
+    }
   }
 
   /// Sets [load] on every entry of [name]; a name no longer listed is ignored.

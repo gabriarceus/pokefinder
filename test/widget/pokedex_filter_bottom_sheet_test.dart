@@ -145,9 +145,8 @@ void main() {
         await tester.tap(find.text('Gen 1'));
         await tester.pump();
 
-        verify(
-          () => bloc.add(const PokedexGenerationFilterChangedEvent(1)),
-        ).called(1);
+        verify(() => bloc.add(const PokedexGenerationFilterChangedEvent(1)))
+            .called(1);
       },
     );
 
@@ -231,9 +230,8 @@ void main() {
         await tester.tap(switchFinder);
         await tester.pump();
 
-        verify(
-          () => bloc.add(const PokedexCosmeticToggleChangedEvent(true)),
-        ).called(1);
+        verify(() => bloc.add(const PokedexCosmeticToggleChangedEvent(true)))
+            .called(1);
       },
     );
 
@@ -260,34 +258,31 @@ void main() {
       },
     );
 
-    testWidgets(
-      'the single close action reports the result count and dismisses the sheet '
-      'without applying anything',
-      (tester) async {
-        useTallScreen(tester);
+    testWidgets('the single close action reports the result count and dismisses the sheet '
+        'without applying anything', (tester) async {
+      useTallScreen(tester);
 
-        when(() => bloc.state).thenReturn(
-          const PokedexState().copyWith(
-            status: PokedexStatus.success,
-            filteredEntries: sampleEntries,
-          ),
-        );
+      when(() => bloc.state).thenReturn(
+        const PokedexState().copyWith(
+          status: PokedexStatus.success,
+          filteredEntries: sampleEntries,
+        ),
+      );
 
-        await pumpModalHost(tester);
-        await tester.tap(find.text('open'));
-        await tester.pumpAndSettle();
+      await pumpModalHost(tester);
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
 
-        expect(find.byType(PokedexFilterBottomSheet), findsOneWidget);
-        expect(find.text('Show 3 results'), findsOneWidget);
+      expect(find.byType(PokedexFilterBottomSheet), findsOneWidget);
+      expect(find.text('Show 3 results'), findsOneWidget);
 
-        clearInteractions(bloc);
-        await tester.tap(find.text('Show 3 results'));
-        await tester.pumpAndSettle();
+      clearInteractions(bloc);
+      await tester.tap(find.text('Show 3 results'));
+      await tester.pumpAndSettle();
 
-        expect(find.byType(PokedexFilterBottomSheet), findsNothing);
-        // Filters already applied live: closing dispatches no event at all.
-        verifyNever(() => bloc.add(any()));
-      },
-    );
+      expect(find.byType(PokedexFilterBottomSheet), findsNothing);
+      // Filters already applied live: closing dispatches no event at all.
+      verifyNever(() => bloc.add(any()));
+    });
   });
 }
